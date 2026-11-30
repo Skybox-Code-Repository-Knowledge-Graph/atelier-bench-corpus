@@ -2,7 +2,9 @@
 //! name: the trait in scope, a trait path, the type argument of an impl block,
 //! the type the caller asks for, the receiver's own type before a reference to
 //! it, and the target of `collect()` and `sum()`. In each pair below the
-//! look-alike is written first.
+//! look-alike is written first, except in `resolution-trait-path-call`, where
+//! the answer (`impl Verbose for Ticket`) comes before its look-alike
+//! (`impl Brief for Ticket`); that trace passes only in the path form.
 
 use std::iter::Sum;
 

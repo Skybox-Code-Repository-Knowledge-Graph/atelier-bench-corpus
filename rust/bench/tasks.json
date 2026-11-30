@@ -900,7 +900,7 @@
         {
             "id": "resolution-parse-from-str",
             "surface": "resolution",
-            "note": "FromStr dispatch: \"12.34\".parse() is str::parse::<F>, which calls F::from_str, and F is Money because of the let annotation, so the body that runs is from_str of the impl FromStr for Money block; the lane declares no parse fn.",
+            "note": "FromStr dispatch: \"12.34\".parse() is str::parse::<F>, which calls F::from_str, and F is Money because of the let annotation, so the body that runs is from_str of the impl FromStr for Money block; atelier-core declares no parse fn, and the lane's only `parse`, `Command::parse` in atelier-app, belongs to another type.",
             "from": {
                 "file": "crates/atelier-core/src/money.rs",
                 "needle": "let parsed: Money = \"12.34\".parse().expect(\"parses\");",
