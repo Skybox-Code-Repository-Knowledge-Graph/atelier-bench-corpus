@@ -535,28 +535,30 @@ const installedVersion = (root) => /inputs\.skybox_version \|\| '(\d+\.\d+\.\d+)
 /**
  * Write a TOOL-SURFACE.md into the copy: each lane's first extractor is a route parser scored by the
  * lane's first task, the others are `other` and not yet, and no server is pinned. `edit` changes
- * the model before it is written.
+ * the model before it is written. `quotedBefore` and a lane's `before` are lines put ahead of the
+ * table of that section; a lane's `extra` are lines put after it.
  */
 function writeSurface(root, edit = () => {}) {
     const model = {
         versionLines: [`Pinned version: \`${installedVersion(root)}\``],
         quoted: structuredClone(QUOTED),
+        quotedBefore: [],
         lanes: Object.fromEntries(LANES.map((lane) => {
             const first = readJson(root, `${lane}/bench/tasks.json`).tasks[0].id;
             const rows = QUOTED[LANGUAGE[lane]].map((extractor, index) => index === 0
                 ? { extractor, klass: "route parser", scoredBy: `\`${first}\``, gap: "", notYet: "" }
                 : { extractor, klass: "other", scoredBy: "", gap: "", notYet: "not yet" });
-            return [lane, { rows, servers: ["not pinned yet"], extra: [] }];
+            return [lane, { rows, servers: ["not pinned yet"], before: [], extra: [] }];
         })),
         separator: "| --- | --- | --- | --- | --- |",
     };
     edit(model);
     const out = ["# Tool surface (test copy)", "", "## Scope (ruling R1)", "", ...model.versionLines, "", "## Framework extractors (ruling R2)", "",
-        "```", "npm view (not run by this test)", "Pinned version: `0.0.1`", "```", "",
+        "```", "npm view (not run by this test)", "Pinned version: `0.0.1`", "```", "", ...model.quotedBefore,
         "| Language | Framework extractors |", "| --- | --- |",
         ...Object.entries(model.quoted).map(([language, list]) => `| ${language} | ${list.join(", ")} |`), "", "## Per-lane coverage", ""];
-    for (const [lane, { rows, servers, extra }] of Object.entries(model.lanes)) {
-        out.push(`### ${lane}`, "", "| Extractor | Class | Scored by (task ids) | Deliberate gap (README line) | Not yet |", model.separator);
+    for (const [lane, { rows, servers, before, extra }] of Object.entries(model.lanes)) {
+        out.push(`### ${lane}`, "", ...before, "| Extractor | Class | Scored by (task ids) | Deliberate gap (README text) | Not yet |", model.separator);
         out.push(...rows.map((row) => `| ${row.extractor} | ${row.klass} | ${row.scoredBy} | ${row.gap} | ${row.notYet} |`), "");
         out.push(...extra, ...servers.map((server) => `Language server (E.5): ${server}`), "");
     }
@@ -578,6 +580,18 @@ test("guard: TOOL-SURFACE.md of the checked shape passes, with a quoted gap and 
     });
     const result = run(root, "--write", "--matrix-only");
     assert.equal(result.status, 0, result.stderr);
+});
+
+// m7 of the PR #236 delta review: a notes table put ahead of the table the guard reads was read as
+// that table ("go rows are [a]").
+test("guard: the first table of a section is the one the guard reads there, or it is refused as another table", (t) => {
+    const notes = ["| Note | Text |", "| --- | --- |", "| a | b |", ""];
+    assertRefused(t, (root) => writeSurface(root, (model) => {
+        model.lanes.go.before = notes;
+    }), /^matrix: FAIL bench\/TOOL-SURFACE\.md: the first table under "go" must be the one whose header starts "Extractor \| Class" \(it starts "Note \| Text"\); put any other table after it$/m);
+    assertRefused(t, (root) => writeSurface(root, (model) => {
+        model.quotedBefore = notes;
+    }), /^matrix: FAIL bench\/TOOL-SURFACE\.md: the first table under "Framework extractors \(ruling R2\)" must be the one whose header starts "Language \| Framework extractors" \(it starts "Note \| Text"\)/);
 });
 
 test("guard: TOOL-SURFACE.md names only task ids its lanes have", (t) => {
@@ -683,6 +697,17 @@ test("guard: TOOL-SURFACE.md pins the version score-tools.yml installs, once, an
     assertRefused(t, (root) => writeSurface(root, (model) => {
         model.versionLines = [];
     }), /needs exactly one "Pinned version:" line outside a code block \(0 found\)/);
+    // SKYBOX_EXTRACTORS is the list of ONE version: a workflow that installs another is refused even
+    // when the file's Pinned version follows the workflow.
+    assertRefused(t, (root) => {
+        const workflow = join(root, ".github", "workflows", "score-tools.yml");
+        const installed = installedVersion(root);
+        const [major, minor, patch] = installed.split(".").map(Number);
+        const next = `${major}.${minor}.${patch + 1}`;
+        writeFileSync(workflow, readFileSync(workflow, "utf8").replace(`inputs.skybox_version || '${installed}'`, `inputs.skybox_version || '${next}'`));
+        assert.equal(installedVersion(root), next);
+        writeSurface(root);
+    }, /^matrix: FAIL bench\/TOOL-SURFACE\.md: \.github\/workflows\/score-tools\.yml installs skybox \d+\.\d+\.\d+, but SKYBOX_EXTRACTORS in bench\/check-matrix\.mjs is the list of \d+\.\d+\.\d+;/);
 
     const pinRefused = /go language server: name the server with its version, then end the line with ; source "<go\/README\.md text of 5 or more words that names that server and pins that version>"/;
     const withPinText = (server) => (root) => {

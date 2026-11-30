@@ -252,7 +252,8 @@ function staticProblem(lanes) {
  *     .github/workflows/score-tools.yml installs and SKYBOX_EXTRACTORS pins;
  *   - its quoted extractor list for each lane's language equals SKYBOX_EXTRACTORS, and each lane's
  *     coverage table ("### <lane>" under "## Per-lane coverage") has one row per extractor of that
- *     list, in that order;
+ *     list, in that order. Both are the FIRST table of their section (markdownTables reads no
+ *     other), told by the start of the header: another table put first is refused as such;
  *   - each row fills exactly one of Scored by (backticked ids, each in the lane's tasks.json),
  *     Deliberate gap (double-quoted lane README text that names the extractor as a whole word and
  *     holds the word "gap"; never for a route parser, ruling R3) and Not yet (`not yet`);
@@ -290,8 +291,23 @@ function toolSurfaceProblem(lanes) {
         return `${where}: ${relative(SCORE_TOOLS_PATH)} installs skybox ${installed}, but SKYBOX_EXTRACTORS in bench/check-matrix.mjs is the list of ${SKYBOX_EXTRACTORS.version}; re-run the npm view command at ${installed} and update both`;
     }
 
-    const quoted = new Map((tables.get("Framework extractors (ruling R2)")?.rows ?? [])
-        .map(([language, list = ""]) => [language, list.split(", ")]));
+    // A section's first table is the only one read (markdownTables), so it must be the table this
+    // guard expects there, told by the start of its header: a notes table put first is refused by
+    // that name, not read as the rows.
+    const firstTable = (key, ...head) => {
+        const found = tables.get(key);
+        if (found === undefined || found.header === null) {
+            return { rows: [] };
+        }
+        return head.every((cell, index) => found.header[index] === cell)
+            ? { rows: found.rows }
+            : { problem: `${where}: the first table under "${key.split(" > ").at(-1)}" must be the one whose header starts "${head.join(" | ")}" (it starts "${found.header.slice(0, head.length).join(" | ")}"); put any other table after it` };
+    };
+    const quotedList = firstTable("Framework extractors (ruling R2)", "Language", "Framework extractors");
+    if (quotedList.problem !== undefined) {
+        return quotedList.problem;
+    }
+    const quoted = new Map(quotedList.rows.map(([language, list = ""]) => [language, list.split(", ")]));
     const serverPrefix = "Language server (E.5): ";
 
     for (const lane of lanes) {
@@ -304,7 +320,11 @@ function toolSurfaceProblem(lanes) {
         if ((quoted.get(language) ?? []).join("\n") !== expected.join("\n")) {
             return `${where}: the quoted ${language} list is [${(quoted.get(language) ?? []).join(", ")}], but skybox ${SKYBOX_EXTRACTORS.version} ships [${expected.join(", ")}] (SKYBOX_EXTRACTORS, ruling R2)`;
         }
-        const rows = tables.get(`Per-lane coverage > ${lane.name}`)?.rows ?? [];
+        const coverage = firstTable(`Per-lane coverage > ${lane.name}`, "Extractor", "Class");
+        if (coverage.problem !== undefined) {
+            return coverage.problem;
+        }
+        const rows = coverage.rows;
         if (rows.length === 0) {
             return `${where}: no coverage table for lane ${lane.name} (a "### ${lane.name}" section under "## Per-lane coverage")`;
         }
