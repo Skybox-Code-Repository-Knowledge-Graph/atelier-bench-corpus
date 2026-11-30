@@ -76,6 +76,8 @@ const SKYBOX_EXTRACTORS = {
 // A README quote in bench/TOOL-SURFACE.md (a deliberate gap, a language-server source) has at least
 // this many words, so a fragment such as "a" or a bare name cannot stand in for a statement.
 const QUOTE_MIN_WORDS = 5;
+// A deliberate-gap quote says so: the word "gap" or "gaps", in any case, joined to no other letter.
+const GAP_WORD = /(?<![A-Za-z0-9])gaps?(?![A-Za-z0-9])/i;
 const KNOWN_ARGS = ["--write", "--matrix-only"];
 
 // Known lane verify commands. A lane is included only when its directory carries
@@ -240,13 +242,18 @@ function staticProblem(lanes) {
  *     coverage table ("### <lane>" under "## Per-lane coverage") has one row per extractor of that
  *     list, in that order;
  *   - each row fills exactly one of Scored by (backticked ids, each in the lane's tasks.json),
- *     Deliberate gap (double-quoted lane README text that names the extractor; never for a route
- *     parser, ruling R3) and Not yet (`not yet`);
+ *     Deliberate gap (double-quoted lane README text that names the extractor as a whole word and
+ *     holds the word "gap"; never for a route parser, ruling R3) and Not yet (`not yet`);
  *   - each lane section has one `Language server (E.5): ` line, `not pinned yet` or a server with
- *     its version, ending in `; source "<lane README text>"` that carries that version.
- * A quote has at least QUOTE_MIN_WORDS words.
- * NOT proven: that a listed task really exercises the extractor (a reviewer's read, ruling R16), or
- * that SKYBOX_EXTRACTORS is what the package prints (re-run the command in the file).
+ *     its version, ending in `; source "<lane README text>"` that carries every version the line
+ *     names and names the server: the line's first word and every name the line backticks, each
+ *     as a whole word.
+ * A quote has at least QUOTE_MIN_WORDS words. Names match in any case (hasWord); versions match
+ * as written.
+ * NOT proven: that a listed task really exercises the extractor (a reviewer's read, ruling R16);
+ * that SKYBOX_EXTRACTORS is what the package prints (re-run the command in the file); that a quote
+ * holding the name and "gap" is a sentence declaring the gap; or that the line's first word is
+ * the server's name when the line opens with another word (the names it backticks then carry it).
  */
 function toolSurfaceProblem(lanes) {
     const where = relative(TOOL_SURFACE_PATH);
@@ -295,11 +302,13 @@ function toolSurfaceProblem(lanes) {
 
         const ids = new Set(readLaneTasks(lane).keys());
         const readme = existsSync(join(REPO_ROOT, lane.name, "README.md")) ? readFileSync(join(REPO_ROOT, lane.name, "README.md"), "utf8") : "";
-        // Lane README text, double-quoted, of QUOTE_MIN_WORDS words or more, holding every `needs`.
-        const quotes = (quote, needs) => quote !== undefined
+        // Lane README text, double-quoted, of QUOTE_MIN_WORDS words or more, holding every one of
+        // `words` as a whole word (any case) and every one of `parts` as written.
+        const quotes = (quote, words, parts = []) => quote !== undefined
             && readme.includes(quote)
             && quote.trim().split(/\s+/).length >= QUOTE_MIN_WORDS
-            && needs.every((need) => quote.toLowerCase().includes(need.toLowerCase()));
+            && words.every((word) => hasWord(quote, word))
+            && parts.every((part) => quote.includes(part));
         for (const [extractor, klass, scoredBy = "", gap = "", notYet = ""] of rows) {
             const at = `${where}: ${lane.name} ${extractor}`;
             if (!EXTRACTOR_CLASSES.has(klass)) {
@@ -323,8 +332,9 @@ function toolSurfaceProblem(lanes) {
             }
             // The extractor's own name, without a generic tail: "Reqwest HTTP" -> Reqwest, "Inertia (PHP side)" -> Inertia.
             const name = extractor.replace(/\s*\(.*\)$/, "").replace(/ (?:routes|HTTP)$/, "");
-            if (gap !== "" && !quotes(/^"(.+)"$/.exec(gap)?.[1], [name])) {
-                return `${at}: Deliberate gap must quote, in double quotes, ${lane.name}/README.md text of ${QUOTE_MIN_WORDS} or more words that names ${name} as a deliberate gap`;
+            const gapQuote = /^"(.+)"$/.exec(gap)?.[1];
+            if (gap !== "" && !(quotes(gapQuote, [name]) && GAP_WORD.test(gapQuote))) {
+                return `${at}: Deliberate gap must quote, in double quotes, ${lane.name}/README.md text of ${QUOTE_MIN_WORDS} or more words that names ${name} as a deliberate gap (the name as a whole word, and the word "gap")`;
             }
             if (notYet !== "" && notYet !== "not yet") {
                 return `${at}: the Not yet cell reads ${JSON.stringify(notYet)}; write "not yet" or fill another cell`;
@@ -339,12 +349,20 @@ function toolSurfaceProblem(lanes) {
         if (server !== "not pinned yet") {
             const [, named = "", source] = /^(.*); source "(.+)"$/.exec(server) ?? [];
             const versions = named.match(/\d+\.\d+(?:\.\d+)*/g) ?? [];
-            if (versions.length === 0 || !quotes(source, versions)) {
-                return `${where}: ${lane.name} language server: name the server with its version, then end the line with ; source "<${lane.name}/README.md text of ${QUOTE_MIN_WORDS} or more words that pins that version>", or write "not pinned yet"`;
+            // The server's name: the line's first word, and every name the line backticks.
+            const names = [named.trim().split(/\s+/)[0].replaceAll("`", ""), ...[...named.matchAll(/`([^`]+)`/g)].map(([, name]) => name)];
+            if (versions.length === 0 || !quotes(source, names, versions)) {
+                return `${where}: ${lane.name} language server: name the server with its version, then end the line with ; source "<${lane.name}/README.md text of ${QUOTE_MIN_WORDS} or more words that names that server and pins that version>" (the text must hold the line's first word and every name the line backticks, as whole words, and every version the line names), or write "not pinned yet"`;
             }
         }
     }
     return undefined;
+}
+
+/** Whether `text` holds `word` as a whole word, in any case: no letter or digit joined to either end. */
+function hasWord(text, word) {
+    const literal = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(?<![A-Za-z0-9])${literal}(?![A-Za-z0-9])`, "i").test(text);
 }
 
 /**

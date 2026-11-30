@@ -449,6 +449,34 @@ test("guard: a deliberate gap quotes README text that names the extractor, and a
     }, /python FastAPI: a route parser cannot be a deliberate gap/);
 });
 
+// m2 of the PR #236 delta review: the name used to match as a substring ("restyled" for resty), and
+// nothing required the text to speak of a gap.
+test("guard: a deliberate gap names the extractor as a whole word and says it is a gap", (t) => {
+    const gap = (lane, extractor, text) => (root) => {
+        appendText(root, `${lane}/README.md`, `\n${text}\n`);
+        writeSurface(root, (model) => setGap(model, lane, extractor, `"${text}"`));
+    };
+    const refused = (lane, extractor, name) => new RegExp(`^matrix: FAIL bench/TOOL-SURFACE\\.md: ${lane} ${escape(extractor)}: Deliberate gap must quote, in double quotes, ${lane}/README\\.md text of 5 or more words that names ${name} as a deliberate gap`);
+    // "restyled" holds the letters of resty; it does not name it.
+    assertRefused(t, gap("go", "resty", "The gap in the tables below was restyled in the last pass."), refused("go", "resty", "resty"));
+    // Naming the extractor is not declaring a gap.
+    assertRefused(t, gap("rust", "Reqwest HTTP", "Reqwest is what every outbound call in this lane uses."), refused("rust", "Reqwest HTTP", "Reqwest"));
+    assertRefused(t, gap("rust", "Reqwest HTTP", "Reqwest closes the stopgap other clients leave in this lane."), refused("rust", "Reqwest HTTP", "Reqwest"));
+
+    for (const [lane, extractor, text] of [
+        ["python", "SQLAlchemy", "sqlalchemy is a deliberate gap: this lane has no database layer."], // any case
+        ["rust", "Reqwest HTTP", "Reqwest is a deliberate gap: this lane makes no outbound call."], // the name without its generic tail
+        ["php", "Inertia (PHP side)", "Inertia is a deliberate gap: it is not installed in this lane."],
+        ["php", "Guzzle", "Guzzle and Inertia are deliberate GAPS of this lane."], // plural, any case
+        ["go", "resty", "Deliberate gap (resty): the lane makes no outgoing call."], // punctuation around the name
+    ]) {
+        const root = scratch(t);
+        gap(lane, extractor, text)(root);
+        const result = run(root, "--write", "--matrix-only");
+        assert.equal(result.status, 0, `${extractor}: ${result.stderr}`);
+    }
+});
+
 test("guard: TOOL-SURFACE.md pins the version score-tools.yml installs, once, and quotes each pinned server", (t) => {
     assertRefused(t, (root) => writeSurface(root, (model) => {
         model.versionLines = ["Pinned version: `999.0.0`"];
@@ -464,7 +492,7 @@ test("guard: TOOL-SURFACE.md pins the version score-tools.yml installs, once, an
         model.versionLines = [];
     }), /needs exactly one "Pinned version:" line outside a code block \(0 found\)/);
 
-    const pinRefused = /go language server: name the server with its version, then end the line with ; source "<go\/README\.md text of 5 or more words that pins that version>"/;
+    const pinRefused = /go language server: name the server with its version, then end the line with ; source "<go\/README\.md text of 5 or more words that names that server and pins that version>"/;
     const withPinText = (server) => (root) => {
         appendText(root, "go/README.md", `\n${GO_PIN}\n`);
         writeSurface(root, (model) => {
@@ -480,4 +508,38 @@ test("guard: TOOL-SURFACE.md pins the version score-tools.yml installs, once, an
         model.lanes.php.servers = ["not pinned yet", "not pinned yet"];
     }), /the php section needs exactly one "Language server \(E\.5\): \.\.\." line \(2 found\)/);
     assertRefused(t, (root) => rmSync(join(root, SURFACE)), /^matrix: FAIL bench\/TOOL-SURFACE\.md is missing/);
+});
+
+// m1 of the PR #236 delta review: a version that a README sentence about ANOTHER tool pins used to
+// pass as the server's pin.
+test("guard: an E.5 source names the server as a whole word, in any case, besides every version", (t) => {
+    const pinRefused = /^matrix: FAIL bench\/TOOL-SURFACE\.md: go language server: name the server with its version, .* that names that server and pins that version>"/;
+    const pinned = (text, server) => (root) => {
+        appendText(root, "go/README.md", `\n${text}\n`);
+        writeSurface(root, (model) => {
+            model.lanes.go.servers = [`${server}; source "${text}"`];
+        });
+    };
+    // README text that pins another tool: the version is there, the server is not.
+    assertRefused(t, pinned("This lane builds with the Go toolchain 1.23.4 and nothing newer.", "gopls 1.23.4"), pinRefused);
+    // The name inside a longer word is not the name.
+    assertRefused(t, pinned("The goplsx helper 0.24.0 is not the language server.", "gopls 0.24.0"), pinRefused);
+    // Every version the line names, not one of them.
+    assertRefused(t, pinned(GO_PIN, "gopls v0.24.0 on go 1.23.4"), pinRefused);
+    // The first word is needed even when the line also backticks a name the text holds.
+    assertRefused(t, pinned("Built with `go` 1.23.4; the linter pinned beside it is at 0.24.0 here.", "gopls 0.24.0 over `go` 1.23.4"), pinRefused);
+    // A line that opens with another word names its server in backticks: every backticked name is needed.
+    const service = "the language service of `tsc-core` 9.8.7, started by `tsc-language-server` 9.9.9";
+    assertRefused(t, pinned("the build uses `tsc-core` 9.8.7 and the bundler `packer` 9.9.9 in this lane", service), pinRefused);
+
+    for (const [text, server] of [
+        ["the language service of the pinned `tsc-core` 9.8.7, started by the devDependency `tsc-language-server` 9.9.9", service],
+        ["Gopls v0.24.0 is the language server this lane's stack starts.", "gopls v0.24.0"],
+        ["The stack starts `gopls` at v0.24.0, built with go 1.23.4.", "`gopls` v0.24.0 on go 1.23.4"],
+    ]) {
+        const root = scratch(t);
+        pinned(text, server)(root);
+        const result = run(root, "--write", "--matrix-only");
+        assert.equal(result.status, 0, `${server}: ${result.stderr}`);
+    }
 });
