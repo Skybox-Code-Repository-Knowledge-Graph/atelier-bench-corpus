@@ -54,6 +54,7 @@
       "surface": "call_hierarchy",
       "lanes": [
         "php",
+        "rust",
         "typescript",
         "javascript"
       ]
@@ -743,6 +744,7 @@
     "def-generic-pinned-method": {
       "surface": "definition",
       "lanes": [
+        "rust",
         "typescript",
         "go"
       ]
@@ -978,6 +980,7 @@
     "def-match-class-pattern": {
       "surface": "definition",
       "lanes": [
+        "rust",
         "python"
       ]
     },
@@ -1247,7 +1250,8 @@
     "def-readonly-promoted": {
       "surface": "definition",
       "lanes": [
-        "php"
+        "php",
+        "rust"
       ]
     },
     "def-reexport-two-levels": {
@@ -1661,6 +1665,7 @@
     "def-typed-dict-key": {
       "surface": "definition",
       "lanes": [
+        "rust",
         "typescript",
         "python"
       ]
@@ -2507,6 +2512,7 @@
       "surface": "references",
       "lanes": [
         "php",
+        "rust",
         "python",
         "go"
       ]

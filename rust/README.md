@@ -97,6 +97,7 @@ cargo run -p atelier-app -- seed
 cargo run -p atelier-app -- export-report gross-profit
 cargo run -p atelier-app -- recalculate-inventory
 node --test bench/lsp-check.test.mjs                 # the language-server check's own tests
+node --test bench/keyed-counts.test.mjs              # recounts the keyed counts from the .rs files, as text (no cargo)
 rustup component add rust-analyzer && node bench/lsp-check.mjs   # box E.5 report
 ```
 
@@ -108,7 +109,7 @@ HTTP surface: `GET /report/{reference}` (e.g. `AT-2026-000001`), `GET /api/order
 
 | Artifact | Role |
 | --- | --- |
-| `bench/tasks.json` | 113 needle-based accuracy tasks (`from` → `expect` file/needle pairs): 59 shared canonical ids (three or more lanes), 3 two-lane ids (`def-crate-const`, `parse-negative-bad-generics`, `refs-rule-registry`) and 51 one-lane ids (box D.2 below) |
+| `bench/tasks.json` | 119 needle-based accuracy tasks (`from` → `expect` file/needle pairs): 65 shared canonical ids (three or more lanes), 6 two-lane ids (`def-crate-const`, `def-match-class-pattern`, `def-operator-overload`, `def-readonly-promoted`, `parse-negative-bad-generics`, `refs-rule-registry`) and 48 one-lane ids (box D.2 below). Six of the 119 are ids carried from the common candidates of the python, php and typescript lanes (issue #223: `def-match-class-pattern`, `def-typed-dict-key`, `refs-trait-usage`, `card-complete-hub`, `def-readonly-promoted`, `def-generic-pinned-method`) |
 | `bench/lsp-check.mjs` | Runs rust-analyzer over the hover, document_symbol, call_hierarchy and implementation keys and prints one verdict per task; never changes a key. Its committed output is `bench/lsp-check.md` |
 | `bench/verify-tasks` | Self-check that every task needle still resolves to exactly one line (`optional_sites` included), every `repeated_sites` needle to exactly its `lines` count (a whole number, 2 or more), every references `exact_count` equals its `known_sites` entries plus the sum of `lines` with no line counted twice, and every `must_not_include` entry written as text or as a `.*` pattern occurs in the code of the lane's sources (outside `//` and `/* */` comments and string and char literals) |
 
