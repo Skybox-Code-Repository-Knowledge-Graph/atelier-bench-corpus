@@ -9,8 +9,8 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { closeSync, cpSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { chmodSync, closeSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { devNull, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
@@ -46,9 +46,12 @@ function stubVerifiers(source) {
     return stubbed;
 }
 
-/** A temp copy of what check-matrix reads, verifiers stubbed. Removed when the test ends. */
-function scratch(t) {
-    const root = mkdtempSync(join(tmpdir(), "check-matrix-"));
+/**
+ * A temp copy of what check-matrix reads, verifiers stubbed. Removed when the test ends. `parent`
+ * is the directory the copy is made in (the OS temp directory unless a test needs another).
+ */
+function scratch(t, parent = tmpdir()) {
+    const root = mkdtempSync(join(parent, "check-matrix-"));
     t.after(() => rmSync(root, { recursive: true, force: true }));
     for (const path of ["bench", ".gitattributes", ".github", ...LANES]) {
         if (existsSync(join(REPO_ROOT, path))) {
@@ -60,7 +63,44 @@ function scratch(t) {
     return root;
 }
 
+// No user or system git configuration or attributes reach a git this file starts, directly or
+// through check-matrix: what git answers then depends on the temp repository alone.
+const HERMETIC_GIT = { GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_ATTR_NOSYSTEM: "1" };
+// GIT_LOCATING_ENV of bench/check-matrix.mjs: what an exported environment (a git hook's) uses to
+// point git at ITS repository, work tree and index.
+const GIT_LOCATING_ENV = ["GIT_DIR", "GIT_WORK_TREE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE", "GIT_NAMESPACE", "GIT_PREFIX"];
+
+/** This process's environment, hermetic, without what an exported environment uses to point git at ITS repository. */
+function hermeticEnv(extra = {}) {
+    return Object.fromEntries(Object.entries({ ...process.env, ...HERMETIC_GIT, ...extra }).filter(([name]) => !GIT_LOCATING_ENV.includes(name)));
+}
+
+/**
+ * git in `cwd`, for the repository found there: this file's own git calls never follow an exported
+ * GIT_DIR or GIT_INDEX_FILE, or `git init` and `git add -A` would write to the caller's repository.
+ */
+function git(cwd, ...argv) {
+    const result = spawnSync("git", argv, { cwd, encoding: "utf8", env: hermeticEnv() });
+    assert.equal(result.status, 0, `git ${argv.join(" ")}: ${result.stderr}`);
+    return result.stdout;
+}
+
+/** Make the copy a git work tree of its own, every file added. */
+function gitInit(root) {
+    git(root, "init", "-q");
+    git(root, "add", "-A");
+}
+
+/**
+ * check-matrix on the copy. The environment is this process's own (so an exported GIT_DIR reaches
+ * the script, which must not follow it) plus HERMETIC_GIT, plus `extraEnv` (runWith).
+ */
 function run(root, ...args) {
+    return runWith(root, {}, ...args);
+}
+
+function runWith(root, extraEnv, ...args) {
     // stdout goes to a file, not a pipe: check-matrix.mjs used to end in process.exit() right after
     // printing its grid (~25 KB), and through a pipe on Linux CI the tail of it was lost (the #221
     // pattern, seen on PR #236's first run). A file is written synchronously, whatever the script does.
@@ -68,7 +108,9 @@ function run(root, ...args) {
     const out = openSync(outPath, "w");
     let result;
     try {
-        result = spawnSync(process.execPath, [join(root, "bench", "check-matrix.mjs"), ...args], { cwd: root, encoding: "utf8", stdio: ["ignore", out, "pipe"] });
+        result = spawnSync(process.execPath, [join(root, "bench", "check-matrix.mjs"), ...args], {
+            cwd: root, encoding: "utf8", stdio: ["ignore", out, "pipe"], env: { ...process.env, ...HERMETIC_GIT, ...extraEnv },
+        });
     } finally {
         closeSync(out);
     }
@@ -274,6 +316,10 @@ test("guard: a list task's count equals its implementations list", (t) => {
     }), new RegExp(`^matrix: FAIL ${splitLane}:${escape(split.id)}: exact_count ${exact} disagrees with extends_count \\+ implements_count ${extendsCount + implementsCount + 1}`));
 });
 
+const TARGET = "bench/conformance/src/crlf.txt";
+const NESTED = "bench/conformance/src/.gitattributes";
+const UNSET_LINE = `${TARGET} -text\n`;
+
 test("guard: .gitattributes keeps crlf.txt -text, as the last line that sets text for it", (t) => {
     const normalised = /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt/;
     assertRefused(t, (root) => {
@@ -282,8 +328,8 @@ test("guard: .gitattributes keeps crlf.txt -text, as the last line that sets tex
         assert.ok(text.includes("bench/conformance/src/crlf.txt -text\n"));
         writeFileSync(path, text.replace("bench/conformance/src/crlf.txt -text\n", ""));
     }, normalised);
-    assertRefused(t, (root) => appendText(root, ".gitattributes", "*.txt text\n"), /\(the last line setting text for it is "\*\.txt text"\)/);
-    assertRefused(t, (root) => appendText(root, ".gitattributes", "bench/** text eol=lf\n"), /\(the last line setting text for it is "bench\/\*\* text eol=lf"\)/);
+    assertRefused(t, (root) => appendText(root, ".gitattributes", "*.txt text\n"), /\(git check-attr says text: set\)/);
+    assertRefused(t, (root) => appendText(root, ".gitattributes", "bench/** text eol=lf\n"), /\(git check-attr says text: set\)/);
     assertRefused(t, (root) => rmSync(join(root, ".gitattributes")), /^matrix: FAIL \.gitattributes is missing/);
 
     // Lines that do not match the file, or that do not set text, leave it alone.
@@ -293,31 +339,326 @@ test("guard: .gitattributes keeps crlf.txt -text, as the last line that sets tex
     assert.equal(result.status, 0, result.stderr);
 });
 
-test("guard: .gitattributes as git reads it: a double star matching no directory, and a nested .gitattributes", (t) => {
-    const cases = [
-        ["a /**/ pattern", (root) => appendText(root, ".gitattributes", "bench/conformance/src/**/crlf.txt text\n")],
-        ["a nested file", (root) => writeFileSync(join(root, "bench", "conformance", "src", ".gitattributes"), "crlf.txt text\n")],
-    ];
-    // Outside a work tree (the copy is no git repository): the parser reads every .gitattributes on the path.
-    for (const [label, mutate] of cases) {
-        assertRefused(t, mutate, /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt \(the last line setting text for it is /, label);
-    }
-    // In a work tree git itself is asked.
-    const gitInit = (root) => {
-        for (const argv of [["init", "-q"], ["add", "-A"]]) {
-            assert.equal(spawnSync("git", argv, { cwd: root }).status, 0, `git ${argv.join(" ")}`);
-        }
+test("guard: git reads the .gitattributes files of the copy: a double star matching no directory, a nested file, a comment on a line", (t) => {
+    const verdict = (value) => new RegExp(`^matrix: FAIL \\.gitattributes lets git normalise the line endings of ${escape(TARGET)} \\(git check-attr says text: ${value}\\)`);
+    const swapUnsetLine = (line) => (root) => {
+        const path = join(root, ".gitattributes");
+        writeFileSync(path, readFileSync(path, "utf8").replace(UNSET_LINE, line));
     };
-    for (const [label, mutate] of cases) {
-        assertRefused(t, (root) => {
-            gitInit(root);
-            mutate(root);
-        }, /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt \(git check-attr says text: set\)/, label);
-    }
-    const root = scratch(t);
-    gitInit(root);
+    // The copy is a plain directory, as a `git archive` extract is: git still answers.
+    assertRefused(t, (root) => appendText(root, ".gitattributes", "bench/conformance/src/**/crlf.txt text\n"), verdict("set"));
+    assertRefused(t, (root) => writeFileSync(join(root, NESTED), "crlf.txt text\n"), verdict("set"));
+    // The two lines the PR #246 reviews showed a hand-written reader passing and git refusing.
+    assertRefused(t, swapUnsetLine("bench/**\\/conformance/src/crlf.txt -text\n"), verdict("auto"));
+    assertRefused(t, swapUnsetLine(`${TARGET} -text # keep the CRLF bytes\n`), verdict("auto"));
+    // Only `unset` passes: with the `-text` line gone git says `auto` (the `* text=auto` line), and
+    // with no line left for the file it says `unspecified`.
+    assertRefused(t, swapUnsetLine(""), verdict("auto"));
+    assertRefused(t, (root) => writeFileSync(join(root, ".gitattributes"), "*.md diff=markdown\n"), verdict("unspecified"));
+    const result = run(scratch(t), "--write", "--matrix-only");
+    assert.equal(result.status, 0, result.stderr);
+});
+
+// m8 and m3 of the PR #236 delta review, (b) of the PR #246 bounce 2: a copy unpacked inside another
+// work tree is judged by its own files. The outer repository would change the answer if it were
+// asked: its $GIT_DIR/info/attributes (the strongest source of attributes there is) sets `text` for
+// every path, which no .gitattributes of the copy can undo.
+test("guard: a copy unpacked inside another git work tree is judged by its own files, not by that repository's", (t) => {
+    const outer = mkdtempSync(join(tmpdir(), "check-matrix-outer-"));
+    t.after(() => rmSync(outer, { recursive: true, force: true }));
+    git(outer, "init", "-q");
+    writeFileSync(join(outer, ".gitattributes"), "* text eol=crlf\n");
+    mkdirSync(join(outer, ".git", "info"), { recursive: true });
+    writeFileSync(join(outer, ".git", "info", "attributes"), "* text\n");
+
+    // The outer repository tracks none of the copy's files, and sets text for them all: the copy still passes.
+    const root = scratch(t, outer);
+    assert.equal(git(root, "check-attr", "text", "--", TARGET).trim().endsWith(": text: set"), true, "the outer repository would refuse the file");
     const result = run(root, "--write", "--matrix-only");
     assert.equal(result.status, 0, result.stderr);
+
+    // And what refuses it is the copy's own file.
+    const nested = scratch(t, outer);
+    writeFileSync(join(nested, NESTED), "crlf.txt -text\n");
+    assert.equal(run(nested, "--write", "--matrix-only").status, 0, "a nested file that unsets text is no refusal");
+    writeFileSync(join(nested, NESTED), "crlf.txt text\n");
+    const refused = run(nested, "--write", "--matrix-only");
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt \(git check-attr says text: set\)/);
+});
+
+test("guard: an exported GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE (a hook's environment) change nothing", (t) => {
+    const foreign = mkdtempSync(join(tmpdir(), "check-matrix-foreign-"));
+    t.after(() => rmSync(foreign, { recursive: true, force: true }));
+    git(foreign, "init", "-q");
+    writeFileSync(join(foreign, "keep.txt"), "keep\n");
+    git(foreign, "add", "keep.txt");
+    // An untracked file: a `git add -A` that follows the exported GIT_DIR / GIT_WORK_TREE would stage it.
+    writeFileSync(join(foreign, "untracked.txt"), "untracked\n");
+    const foreignConfig = readFileSync(join(foreign, ".git", "config"), "utf8");
+
+    // Export them for the rest of this test, as git does for a hook: to this file's own git calls
+    // and, through run(), to check-matrix.
+    const exported = { GIT_DIR: join(foreign, ".git"), GIT_WORK_TREE: foreign, GIT_INDEX_FILE: join(foreign, ".git", "index") };
+    const before = Object.fromEntries(Object.keys(exported).map((name) => [name, process.env[name]]));
+    Object.assign(process.env, exported);
+    t.after(() => {
+        for (const [name, value] of Object.entries(before)) {
+            if (value === undefined) {
+                delete process.env[name];
+            } else {
+                process.env[name] = value;
+            }
+        }
+    });
+
+    // One path for every copy: git is asked about the copy, never about the exported repository, a
+    // copy that is a work tree of its own included.
+    const plain = run(scratch(t), "--write", "--matrix-only");
+    assert.equal(plain.status, 0, plain.stderr);
+    const own = scratch(t);
+    gitInit(own);
+    const ownResult = run(own, "--write", "--matrix-only");
+    assert.equal(ownResult.status, 0, ownResult.stderr);
+    const setNested = (copy) => writeFileSync(join(copy, NESTED), "crlf.txt text\n");
+    assertRefused(t, setNested, /\(git check-attr says text: set\)/);
+    assertRefused(t, (copy) => {
+        gitInit(copy);
+        setNested(copy);
+    }, /\(git check-attr says text: set\)/);
+
+    // Neither this file's `git init` / `git add -A` nor check-matrix wrote to the exported repository.
+    assert.equal(git(foreign, "ls-files"), "keep.txt\n");
+    assert.equal(readFileSync(join(foreign, ".git", "config"), "utf8"), foreignConfig);
+});
+
+// (d) of the PR #246 bounce 2: the user's attributes file ($XDG_CONFIG_HOME/git/attributes) is not read.
+// The copy's own lines leave `text` unspecified for the file, so nothing of the repository masks it:
+// a user file that unsets it is what would make the guard pass.
+test("guard: a user attributes file that unsets text for the file is ignored", (t) => {
+    const xdg = mkdtempSync(join(tmpdir(), "check-matrix-xdg-"));
+    t.after(() => rmSync(xdg, { recursive: true, force: true }));
+    mkdirSync(join(xdg, "git"));
+    writeFileSync(join(xdg, "git", "attributes"), `${TARGET} -text\n`);
+
+    const repository = scratch(t);
+    writeFileSync(join(repository, ".gitattributes"), "*.md diff=markdown\n");
+    gitInit(repository);
+    // The probe path is sound: a git that does read the user file says `unset`.
+    const readsUserFile = spawnSync("git", ["check-attr", "text", "--", TARGET], {
+        cwd: repository, encoding: "utf8", env: hermeticEnv({ XDG_CONFIG_HOME: xdg }),
+    });
+    assert.match(readsUserFile.stdout, /: text: unset\s*$/);
+
+    const root = scratch(t);
+    writeFileSync(join(root, ".gitattributes"), "*.md diff=markdown\n");
+    const result = runWith(root, { XDG_CONFIG_HOME: xdg }, "--write", "--matrix-only");
+    assert.equal(result.status, 1, `not refused: ${lastLine(result.stdout)}`);
+    assert.match(result.stderr, /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt \(git check-attr says text: unspecified\)/);
+});
+
+// I-1, m-1, m-2 and m-3 of the PR #246 round 3 review: what the caller's environment can still say to
+// the git of the attribute question. A template makes `git init` seed the scratch git directory
+// (its info/attributes outranks every .gitattributes); configuration carried in the environment
+// (attr.tree, GIT_ATTR_SOURCE) changes what check-attr reads; a relative TMPDIR is read against two
+// working directories.
+const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+
+test("guard: a git template the caller names (GIT_TEMPLATE_DIR, init.templateDir through the environment) does not seed the git directory the guard asks", (t) => {
+    const template = mkdtempSync(join(tmpdir(), "check-matrix-template-"));
+    t.after(() => rmSync(template, { recursive: true, force: true }));
+    mkdirSync(join(template, "info"));
+    writeFileSync(join(template, "info", "attributes"), "* -text\n");
+    const refusedWith = (env, label) => {
+        const root = scratch(t);
+        writeFileSync(join(root, NESTED), "crlf.txt text\n");
+        const result = runWith(root, env, "--write", "--matrix-only");
+        assert.equal(result.status, 1, `${label}: not refused: ${lastLine(result.stdout)}`);
+        assert.match(result.stderr, /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt \(git check-attr says text: set\)/, label);
+    };
+    refusedWith({ GIT_TEMPLATE_DIR: template }, "GIT_TEMPLATE_DIR");
+    refusedWith({ GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "init.templateDir", GIT_CONFIG_VALUE_0: template }, "GIT_CONFIG_COUNT");
+    refusedWith({ GIT_CONFIG_PARAMETERS: `'init.templatedir=${template}'` }, "GIT_CONFIG_PARAMETERS");
+});
+
+// `git init --template=` itself: a git whose DEFAULT template holds an info/attributes (a shim that
+// puts the template back into the environment after check-matrix cleaned it) must not seed the
+// scratch git directory, whatever the environment says.
+test("guard: a template a git brings of its own (not through the environment) does not seed the git directory the guard asks", (t) => {
+    if (process.platform === "win32") {
+        return;
+    }
+    const template = mkdtempSync(join(tmpdir(), "check-matrix-template-"));
+    t.after(() => rmSync(template, { recursive: true, force: true }));
+    mkdirSync(join(template, "info"));
+    writeFileSync(join(template, "info", "attributes"), "* -text\n");
+    const realGit = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
+    const shimDir = mkdtempSync(join(tmpdir(), "check-matrix-shim-"));
+    t.after(() => rmSync(shimDir, { recursive: true, force: true }));
+    writeFileSync(join(shimDir, "git"), `#!/bin/sh\nGIT_TEMPLATE_DIR='${template}' exec '${realGit}' "$@"\n`);
+    chmodSync(join(shimDir, "git"), 0o755);
+    const root = scratch(t);
+    writeFileSync(join(root, NESTED), "crlf.txt text\n");
+    const result = runWith(root, { PATH: `${shimDir}:${process.env.PATH}` }, "--write", "--matrix-only");
+    assert.equal(result.status, 1, `not refused: ${lastLine(result.stdout)}`);
+    assert.match(result.stderr, /\(git check-attr says text: set\)/);
+});
+
+test("guard: configuration the environment carries (GIT_ATTR_SOURCE, attr.tree) does not change the verdict on the committed file", (t) => {
+    const passes = (env, label) => {
+        const result = runWith(scratch(t), env, "--write", "--matrix-only");
+        assert.equal(result.status, 0, `${label}: ${result.stderr}`);
+    };
+    passes({ GIT_ATTR_SOURCE: EMPTY_TREE }, "GIT_ATTR_SOURCE");
+    passes({ GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "attr.tree", GIT_CONFIG_VALUE_0: EMPTY_TREE }, "attr.tree through GIT_CONFIG_COUNT");
+    passes({ GIT_CONFIG_PARAMETERS: `'attr.tree=${EMPTY_TREE}'` }, "attr.tree through GIT_CONFIG_PARAMETERS");
+});
+
+test("guard: the user's git configuration (GIT_CONFIG_GLOBAL) is not read by the attribute question", (t) => {
+    const dir = mkdtempSync(join(tmpdir(), "check-matrix-config-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const config = join(dir, "gitconfig");
+    writeFileSync(config, `[attr]\n\ttree = ${EMPTY_TREE}\n`);
+    const result = runWith(scratch(t), { GIT_CONFIG_GLOBAL: config }, "--write", "--matrix-only");
+    assert.equal(result.status, 0, result.stderr);
+});
+
+test("guard: a relative TMPDIR gives the right verdict and leaves nothing in the tree", (t) => {
+    for (const nested of [undefined, "crlf.txt text\n"]) {
+        const root = scratch(t);
+        if (nested !== undefined) {
+            writeFileSync(join(root, NESTED), nested);
+        }
+        const files = readdirSync(root, { recursive: true }).sort();
+        const result = runWith(root, { TMPDIR: "." }, "--write", "--matrix-only");
+        assert.equal(result.status, nested === undefined ? 0 : 1, result.stderr);
+        assert.deepEqual(readdirSync(root, { recursive: true }).sort(), files, "nothing is left in the tree");
+    }
+});
+
+// (e) of the PR #246 bounce 2, and requirement 2: the guard fails closed, and leaves nothing behind.
+// A `git` that is missing, exits non-zero or prints nothing readable is a refusal that says so; the
+// temporary directory (TMPDIR of the run) is empty after every kind of run, and the copy is unchanged.
+test("guard: when git cannot answer the run is refused by name, and nothing is left behind or written into the tree", (t) => {
+    const listing = (dir) => readdirSync(dir, { recursive: true }).sort();
+    const tempDir = () => {
+        const dir = mkdtempSync(join(tmpdir(), "check-matrix-tmp-"));
+        t.after(() => rmSync(dir, { recursive: true, force: true }));
+        return dir;
+    };
+    const shim = (body) => {
+        const dir = tempDir();
+        const path = join(dir, "git");
+        writeFileSync(path, `#!/bin/sh\n${body}\n`);
+        chmodSync(path, 0o755);
+        return dir;
+    };
+    const refusedBy = (env, pattern, label) => {
+        const root = scratch(t);
+        const temp = tempDir();
+        const files = listing(root);
+        const result = runWith(root, { ...env, TMPDIR: temp }, "--write", "--matrix-only");
+        assert.equal(result.status, 1, `${label}: not refused: ${lastLine(result.stdout)}`);
+        assert.match(result.stderr, pattern, label);
+        assert.deepEqual(listing(temp), [], `${label}: the temporary directory is removed`);
+        assert.deepEqual(listing(root), files, `${label}: nothing is written into the checked tree`);
+    };
+    // (e) git not on PATH.
+    refusedBy({ PATH: tempDir() }, /^matrix: FAIL \.gitattributes cannot be checked: git could not be run for init \(.*ENOENT.*\); the check asks git \(on PATH\)/, "git not on PATH");
+    if (process.platform === "win32") {
+        return;
+    }
+    refusedBy({ PATH: shim("exit 3") }, /^matrix: FAIL \.gitattributes cannot be checked: git exited 3 for init/, "git exits non-zero at init");
+    refusedBy({ PATH: shim('case "$*" in *check-attr*) echo "no answer here" >&2; exit 4;; esac; exit 0') }, /cannot be checked: git exited 4 for check-attr with core\.ignorecase=false: no answer here/, "git exits non-zero at check-attr");
+    refusedBy({ PATH: shim("exit 0") }, /cannot be checked: git printed no answer it can read for check-attr with core\.ignorecase=false/, "git prints nothing");
+    refusedBy({ PATH: shim('case "$*" in *check-attr*) echo "bench: text: set up" ;; esac; exit 0') }, /cannot be checked: git printed no answer it can read for check-attr with core\.ignorecase=false/, "git prints something else");
+    // A run git answers leaves the temporary directory empty too, refusal or pass.
+    for (const nested of [undefined, "crlf.txt text\n"]) {
+        const root = scratch(t);
+        const temp = tempDir();
+        if (nested !== undefined) {
+            writeFileSync(join(root, NESTED), nested);
+        }
+        const files = listing(root);
+        const result = runWith(root, { TMPDIR: temp }, "--write", "--matrix-only");
+        assert.equal(result.status, nested === undefined ? 0 : 1, result.stderr);
+        assert.deepEqual(listing(temp), [], "the temporary directory is removed");
+        assert.deepEqual(listing(root), files, "nothing is written into the checked tree");
+    }
+});
+
+// m6 of the PR #236 delta review, as the PR #246 bounce 2 ruled it: git answers every run, so there is
+// no parser to compare. Each row below is put to git itself (a real repository made of the copy,
+// core.ignorecase false and then true) and to check-matrix (a plain copy, no repository): the row states
+// what git answers, so the table pins git, and check-matrix must pass the file exactly when git says
+// `unset` under BOTH settings. A handful of rows, one per kind of difference the reviews found.
+test("guard: .gitattributes is judged as git reads it, under both settings of core.ignorecase", (t) => {
+    const committed = readFileSync(join(REPO_ROOT, ".gitattributes"), "utf8");
+    assert.ok(committed.endsWith("\n") && committed.includes(UNSET_LINE));
+    const swap = (line) => (text) => text.replace(UNSET_LINE, line);
+    const U = "unset";
+    const N = "normalised";
+    // [what the row shows, lines appended to the top-level file (or a function of it), a nested
+    //  file's content, git's answer with core.ignorecase false and true]
+    const rows = [
+        ["the committed file", "", undefined, [U, U]],
+        ["a pattern without a slash", "*.txt text\n", undefined, [N, N]],
+        ["a pattern anchored at the top does not reach the file", "/crlf.txt text\n", undefined, [U, U]],
+        ["a nested file wins over the top-level one", "", "crlf.txt text\n", [N, N]],
+        ["a negated range", "crlf.[!a-s]xt text\n", undefined, [N, N]],
+        ["an unknown POSIX class matches nothing", "crlf.tx[[:letter:]t] text\n", undefined, [U, U]],
+        ["a double-quoted pattern with an octal escape", '"bench/conformance/src/crlf\\056txt" text\n', undefined, [N, N]],
+        ["a macro", "[attr]mine text\ncrlf.txt mine\n", undefined, [N, N]],
+        ["a double-quoted macro definition (M3 of the PR #246 review)", (text) => swap(`${TARGET} keep\n`)(text) + '"[attr]keep" -text\n', undefined, [U, U]],
+        ["binary after text", "crlf.txt text\ncrlf.txt binary\n", undefined, [U, U]],
+        ["the later attribute of one line wins", "crlf.txt text -text\n", undefined, [U, U]],
+        ["text=auto is not unset", `${TARGET} text=auto\n`, undefined, [N, N]],
+        // A line git drops whole: it holds an attribute name git cannot take (I1 of the PR #246 review).
+        ["the unsetting line with a trailing # comment", swap(`${TARGET} -text # keep the CRLF bytes\n`), undefined, [N, N]],
+        ["the unsetting line with eol:crlf", swap(`${TARGET} -text eol:crlf\n`), undefined, [N, N]],
+        // A double star: `**/` takes zero directories, `**\/` one or more, a run of three stars is read as two.
+        ["**\\/ at the start", "**\\/crlf.txt text\n", undefined, [N, N]],
+        ["**\\/ with no directory between (I-A of the PR #246 delta review)", swap("bench/**\\/conformance/src/crlf.txt -text\n"), undefined, [N, N]],
+        ["**/ with no directory between, the control", swap("bench/**/conformance/src/crlf.txt -text\n"), undefined, [U, U]],
+        ["a run of three stars before a slash (m-C)", "***/crlf.txt text\n", undefined, [N, N]],
+        // Whitespace git does not split on (m-D): a no-break space joins the pattern and its attribute.
+        ["the unsetting line joined to its attribute by a no-break space", swap(`${TARGET} -text\n`), undefined, [N, N]],
+        // Case: git's answer depends on core.ignorecase, and the file passes only when `unset` under both.
+        ["a line that sets text, in another case", "CRLF.TXT text\n", undefined, [U, N]],
+        ["[:upper:] is folded", "crlf.tx[[:upper:]] text\n", undefined, [U, N]],
+        ["the only unsetting line, in another case", swap("bench/conformance/src/CRLF.TXT -text\n"), undefined, [N, U]],
+        ["an escaped capital is not folded, so the unsetting line does not undo the setting one", "CRLF.TXT text\ncrlf.\\TXT -text\n", undefined, [U, N]],
+        ["an escaped capital alone matches nothing", "crlf.\\TXT text\n", undefined, [U, U]],
+    ];
+
+    const plain = scratch(t);
+    const repository = scratch(t);
+    gitInit(repository);
+    const gitSays = () => ["false", "true"].map((ignoreCase) => {
+        git(repository, "config", "core.ignorecase", ignoreCase);
+        return /: text: unset\s*$/.test(git(repository, "check-attr", "text", "--", TARGET)) ? U : N;
+    });
+    const checkMatrixSays = () => {
+        const result = run(plain, "--write", "--matrix-only");
+        if (result.status === 0) {
+            return U;
+        }
+        assert.match(result.stderr, /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt /);
+        return N;
+    };
+    for (const [label, top, nested, git_] of rows) {
+        for (const root of [plain, repository]) {
+            writeFileSync(join(root, ".gitattributes"), typeof top === "function" ? top(committed) : committed + top);
+            if (nested === undefined) {
+                rmSync(join(root, NESTED), { force: true });
+            } else {
+                writeFileSync(join(root, NESTED), nested);
+            }
+        }
+        const asGit = gitSays();
+        assert.deepEqual(asGit, git_, `${label}: git's answer (core.ignorecase false, true)`);
+        assert.equal(checkMatrixSays(), asGit.every((state) => state === U) ? U : N, `${label}: check-matrix`);
+    }
 });
 
 // bench/TOOL-SURFACE.md. The committed file passes (the tests above run on it); these tests write
@@ -334,6 +675,15 @@ const QUOTED = {
     Python: ["FastAPI", "Flask", "Django", "SQLAlchemy", "Pydantic"],
     Go: ["net/http", "gorilla/mux", "chi", "gin", "echo", "fiber", "resty"],
 };
+// Ruling R3's classes as the "Classes" table of bench/TOOL-SURFACE.md states them (label, cell), and
+// the class a coverage row therefore gives each extractor.
+const CLASSES = [
+    ["Route parser (E.1)", "Rust: Axum routes. PHP: Laravel routes. TypeScript and JavaScript: Express, NestJS, Hono, Fastify, Remix, SvelteKit, Nuxt, Expo. Python: FastAPI, Flask, Django. Go: net/http, gorilla/mux, chi, gin, echo, fiber"],
+    ["ORM, schema or serialization (E.2)", "PHP: Eloquent. Python: SQLAlchemy, Pydantic"],
+    ["Other", "Rust: Reqwest HTTP. PHP: Guzzle, Inertia (PHP side), Blade. Go: resty"],
+];
+const classOf = (extractor) => (["Eloquent", "SQLAlchemy", "Pydantic"].includes(extractor) ? "ORM, schema or serialization"
+    : ["Reqwest HTTP", "Guzzle", "Inertia (PHP side)", "Blade", "resty"].includes(extractor) ? "other" : "route parser");
 // README text a lane could write for a deliberate gap and for a server pin; appended to the copy's
 // README by the tests that quote it.
 const PYTHON_GAP = "SQLAlchemy is a deliberate gap: the lane has no database layer, only Flask.";
@@ -341,30 +691,36 @@ const GO_PIN = "The language server this lane's stack starts is gopls v0.24.0.";
 const installedVersion = (root) => /inputs\.skybox_version \|\| '(\d+\.\d+\.\d+)'/.exec(readFileSync(join(root, ".github", "workflows", "score-tools.yml"), "utf8"))[1];
 
 /**
- * Write a TOOL-SURFACE.md into the copy: each lane's first extractor is a route parser scored by the
- * lane's first task, the others are `other` and not yet, and no server is pinned. `edit` changes
- * the model before it is written.
+ * Write a TOOL-SURFACE.md into the copy: each lane's first extractor is scored by the lane's first
+ * task, the others are not yet, each row carries its class of ruling R3, and no server is pinned. `edit` changes
+ * the model before it is written. `quotedBefore` and a lane's `before` are lines put ahead of the
+ * table of that section; a lane's `extra` are lines put after it.
  */
 function writeSurface(root, edit = () => {}) {
     const model = {
         versionLines: [`Pinned version: \`${installedVersion(root)}\``],
         quoted: structuredClone(QUOTED),
+        quotedBefore: [],
+        classes: structuredClone(CLASSES),
+        classesBefore: [],
         lanes: Object.fromEntries(LANES.map((lane) => {
             const first = readJson(root, `${lane}/bench/tasks.json`).tasks[0].id;
             const rows = QUOTED[LANGUAGE[lane]].map((extractor, index) => index === 0
-                ? { extractor, klass: "route parser", scoredBy: `\`${first}\``, gap: "", notYet: "" }
-                : { extractor, klass: "other", scoredBy: "", gap: "", notYet: "not yet" });
-            return [lane, { rows, servers: ["not pinned yet"], extra: [] }];
+                ? { extractor, klass: classOf(extractor), scoredBy: `\`${first}\``, gap: "", notYet: "" }
+                : { extractor, klass: classOf(extractor), scoredBy: "", gap: "", notYet: "not yet" });
+            return [lane, { rows, servers: ["not pinned yet"], before: [], extra: [] }];
         })),
         separator: "| --- | --- | --- | --- | --- |",
     };
     edit(model);
     const out = ["# Tool surface (test copy)", "", "## Scope (ruling R1)", "", ...model.versionLines, "", "## Framework extractors (ruling R2)", "",
-        "```", "npm view (not run by this test)", "Pinned version: `0.0.1`", "```", "",
+        "```", "npm view (not run by this test)", "Pinned version: `0.0.1`", "```", "", ...model.quotedBefore,
         "| Language | Framework extractors |", "| --- | --- |",
-        ...Object.entries(model.quoted).map(([language, list]) => `| ${language} | ${list.join(", ")} |`), "", "## Per-lane coverage", ""];
-    for (const [lane, { rows, servers, extra }] of Object.entries(model.lanes)) {
-        out.push(`### ${lane}`, "", "| Extractor | Class | Scored by (task ids) | Deliberate gap (README line) | Not yet |", model.separator);
+        ...Object.entries(model.quoted).map(([language, list]) => `| ${language} | ${list.join(", ")} |`), "",
+        "## Classes (ruling R3)", "", ...model.classesBefore, "| Class | Extractors | What it obliges the lane to carry |", "| --- | --- | --- |",
+        ...model.classes.map(([label, cell]) => `| ${label} | ${cell} | (test copy) |`), "", "## Per-lane coverage", ""];
+    for (const [lane, { rows, servers, before, extra }] of Object.entries(model.lanes)) {
+        out.push(`### ${lane}`, "", ...before, "| Extractor | Class | Scored by (task ids) | Deliberate gap (README text) | Not yet |", model.separator);
         out.push(...rows.map((row) => `| ${row.extractor} | ${row.klass} | ${row.scoredBy} | ${row.gap} | ${row.notYet} |`), "");
         out.push(...extra, ...servers.map((server) => `Language server (E.5): ${server}`), "");
     }
@@ -386,6 +742,57 @@ test("guard: TOOL-SURFACE.md of the checked shape passes, with a quoted gap and 
     });
     const result = run(root, "--write", "--matrix-only");
     assert.equal(result.status, 0, result.stderr);
+});
+
+// m7 of the PR #236 delta review: a notes table put ahead of the table the guard reads was read as
+// that table ("go rows are [a]").
+test("guard: the first table of a section is the one the guard reads there, or it is refused as another table", (t) => {
+    const notes = ["| Note | Text |", "| --- | --- |", "| a | b |", ""];
+    assertRefused(t, (root) => writeSurface(root, (model) => {
+        model.lanes.go.before = notes;
+    }), /^matrix: FAIL bench\/TOOL-SURFACE\.md: the first table under "go" must be the one whose header starts "Extractor \| Class" \(it starts "Note \| Text"\); put any other table after it$/m);
+    assertRefused(t, (root) => writeSurface(root, (model) => {
+        model.quotedBefore = notes;
+    }), /^matrix: FAIL bench\/TOOL-SURFACE\.md: the first table under "Framework extractors \(ruling R2\)" must be the one whose header starts "Language \| Framework extractors" \(it starts "Note \| Text"\)/);
+});
+
+// Orchestrator ruling on relay 2121 (issue #223): a coverage row's Class cell was only checked for
+// being one of the three classes, so a route parser relabelled `other` could take a deliberate gap.
+// The class is read from the file's own "Classes (ruling R3)" table, the one source of it.
+test("guard: a coverage row carries the class the Classes table (ruling R3) gives its extractor", (t) => {
+    const relabelled = /^matrix: FAIL bench\/TOOL-SURFACE\.md: go chi: class "other", but the "Classes \(ruling R3\)" table of this file places chi under "route parser"$/m;
+    assertRefused(t, (root) => writeSurface(root, (model) => {
+        row(model, "go", "chi").klass = "other";
+    }), relabelled);
+    // The relabelled row with a gap quote that would pass for an `other` extractor: still refused.
+    assertRefused(t, (root) => {
+        const text = "chi is a deliberate gap: this lane routes with net/http only.";
+        appendText(root, "go/README.md", `\n${text}\n`);
+        writeSurface(root, (model) => {
+            setGap(model, "go", "chi", `"${text}"`).klass = "other";
+        });
+    }, relabelled);
+    assertRefused(t, (root) => writeSurface(root, (model) => {
+        row(model, "python", "SQLAlchemy").klass = "other";
+    }), /python SQLAlchemy: class "other", but the "Classes \(ruling R3\)" table of this file places SQLAlchemy under "ORM, schema or serialization"/);
+
+    // The table itself: every extractor of the quoted list sits in exactly one class.
+    const cell = (model, label) => model.classes.find(([name]) => name === label);
+    assertRefused(t, (root) => writeSurface(root, (model) => {
+        cell(model, "Route parser (E.1)")[1] = cell(model, "Route parser (E.1)")[1].replace("chi, ", "");
+    }), /^matrix: FAIL bench\/TOOL-SURFACE\.md: the "Classes \(ruling R3\)" table places Go chi in no class; every extractor of the quoted list sits in exactly one class$/m);
+    assertRefused(t, (root) => writeSurface(root, (model) => {
+        cell(model, "Other")[1] += ", chi";
+    }), /the "Classes \(ruling R3\)" table places Go chi in 2 classes \(route parser; other\)/);
+    assertRefused(t, (root) => writeSurface(root, (model) => {
+        model.classes = [];
+    }), /the "Classes \(ruling R3\)" table places PHP Laravel routes in no class/);
+    assertRefused(t, (root) => writeSurface(root, (model) => {
+        model.classes.push(["Client", "Go: resty"]);
+    }), /the "Classes \(ruling R3\)" table has a class "Client" that is not one of: route parser; ORM, schema or serialization; other/);
+    assertRefused(t, (root) => writeSurface(root, (model) => {
+        model.classesBefore = ["| Note | Text |", "| --- | --- |", "| a | b |", ""];
+    }), /the first table under "Classes \(ruling R3\)" must be the one whose header starts "Class \| Extractors" \(it starts "Note \| Text"\)/);
 });
 
 test("guard: TOOL-SURFACE.md names only task ids its lanes have", (t) => {
@@ -449,6 +856,40 @@ test("guard: a deliberate gap quotes README text that names the extractor, and a
     }, /python FastAPI: a route parser cannot be a deliberate gap/);
 });
 
+// m2 of the PR #236 delta review: the name used to match as a substring ("restyled" for resty), and
+// nothing required the text to speak of a gap.
+test("guard: a deliberate gap names the extractor as a whole word and says it is a gap", (t) => {
+    const gap = (lane, extractor, text) => (root) => {
+        appendText(root, `${lane}/README.md`, `\n${text}\n`);
+        writeSurface(root, (model) => setGap(model, lane, extractor, `"${text}"`));
+    };
+    const refused = (lane, extractor, name) => new RegExp(`^matrix: FAIL bench/TOOL-SURFACE\\.md: ${lane} ${escape(extractor)}: Deliberate gap must quote, in double quotes, ${lane}/README\\.md text of 5 or more words that names ${name} as a deliberate gap`);
+    // "restyled" holds the letters of resty; it does not name it.
+    assertRefused(t, gap("go", "resty", "The gap in the tables below was restyled in the last pass."), refused("go", "resty", "resty"));
+    // Naming the extractor is not declaring a gap.
+    assertRefused(t, gap("rust", "Reqwest HTTP", "Reqwest is what every outbound call in this lane uses."), refused("rust", "Reqwest HTTP", "Reqwest"));
+    assertRefused(t, gap("rust", "Reqwest HTTP", "Reqwest closes the stopgap other clients leave in this lane."), refused("rust", "Reqwest HTTP", "Reqwest"));
+    assertRefused(t, gap("rust", "Reqwest HTTP", "Reqwest keeps this lane gapless across every outbound call."), refused("rust", "Reqwest HTTP", "Reqwest"));
+    // m4 of the PR #246 review (M4): a hyphen joins words, so "stop-gap" is no statement of a gap.
+    assertRefused(t, gap("rust", "Reqwest HTTP", "Reqwest is the stop-gap client every outbound call in this lane uses."), refused("rust", "Reqwest HTTP", "Reqwest"));
+    // m-A of the PR #246 delta review: the hyphen is no boundary at either end of a name (go-resty is a module path, not resty) or of the word.
+    assertRefused(t, gap("go", "resty", "go-resty is a deliberate gap: this lane makes no outgoing call"), refused("go", "resty", "resty"));
+    assertRefused(t, gap("rust", "Reqwest HTTP", "Reqwest is gap-free: every outbound call in this lane goes through it."), refused("rust", "Reqwest HTTP", "Reqwest"));
+
+    for (const [lane, extractor, text] of [
+        ["python", "SQLAlchemy", "sqlalchemy is a deliberate gap: this lane has no database layer."], // any case
+        ["rust", "Reqwest HTTP", "Reqwest is a deliberate gap: this lane makes no outbound call."], // the name without its generic tail
+        ["php", "Inertia (PHP side)", "Inertia is a deliberate gap: it is not installed in this lane."],
+        ["php", "Guzzle", "Guzzle and Inertia are deliberate GAPS of this lane."], // plural, any case
+        ["go", "resty", "Deliberate gap (resty): the lane makes no outgoing call."], // punctuation around the name
+    ]) {
+        const root = scratch(t);
+        gap(lane, extractor, text)(root);
+        const result = run(root, "--write", "--matrix-only");
+        assert.equal(result.status, 0, `${extractor}: ${result.stderr}`);
+    }
+});
+
 test("guard: TOOL-SURFACE.md pins the version score-tools.yml installs, once, and quotes each pinned server", (t) => {
     assertRefused(t, (root) => writeSurface(root, (model) => {
         model.versionLines = ["Pinned version: `999.0.0`"];
@@ -463,8 +904,19 @@ test("guard: TOOL-SURFACE.md pins the version score-tools.yml installs, once, an
     assertRefused(t, (root) => writeSurface(root, (model) => {
         model.versionLines = [];
     }), /needs exactly one "Pinned version:" line outside a code block \(0 found\)/);
+    // SKYBOX_EXTRACTORS is the list of ONE version: a workflow that installs another is refused even
+    // when the file's Pinned version follows the workflow.
+    assertRefused(t, (root) => {
+        const workflow = join(root, ".github", "workflows", "score-tools.yml");
+        const installed = installedVersion(root);
+        const [major, minor, patch] = installed.split(".").map(Number);
+        const next = `${major}.${minor}.${patch + 1}`;
+        writeFileSync(workflow, readFileSync(workflow, "utf8").replace(`inputs.skybox_version || '${installed}'`, `inputs.skybox_version || '${next}'`));
+        assert.equal(installedVersion(root), next);
+        writeSurface(root);
+    }, /^matrix: FAIL bench\/TOOL-SURFACE\.md: \.github\/workflows\/score-tools\.yml installs skybox \d+\.\d+\.\d+, but SKYBOX_EXTRACTORS in bench\/check-matrix\.mjs is the list of \d+\.\d+\.\d+;/);
 
-    const pinRefused = /go language server: name the server with its version, then end the line with ; source "<go\/README\.md text of 5 or more words that pins that version>"/;
+    const pinRefused = /go language server: name the server with its version, then end the line with ; source "<go\/README\.md text of 5 or more words that names that server and pins that version>"/;
     const withPinText = (server) => (root) => {
         appendText(root, "go/README.md", `\n${GO_PIN}\n`);
         writeSurface(root, (model) => {
@@ -480,4 +932,45 @@ test("guard: TOOL-SURFACE.md pins the version score-tools.yml installs, once, an
         model.lanes.php.servers = ["not pinned yet", "not pinned yet"];
     }), /the php section needs exactly one "Language server \(E\.5\): \.\.\." line \(2 found\)/);
     assertRefused(t, (root) => rmSync(join(root, SURFACE)), /^matrix: FAIL bench\/TOOL-SURFACE\.md is missing/);
+});
+
+// m1 of the PR #236 delta review: a version that a README sentence about ANOTHER tool pins used to
+// pass as the server's pin.
+test("guard: an E.5 source names the server as a whole word, in any case, besides every version", (t) => {
+    const pinRefused = /^matrix: FAIL bench\/TOOL-SURFACE\.md: go language server: name the server with its version, .* that names that server and pins that version>"/;
+    const pinned = (text, server) => (root) => {
+        appendText(root, "go/README.md", `\n${text}\n`);
+        writeSurface(root, (model) => {
+            model.lanes.go.servers = [`${server}; source "${text}"`];
+        });
+    };
+    // README text that pins another tool: the version is there, the server is not.
+    assertRefused(t, pinned("This lane builds with the Go toolchain 1.23.4 and nothing newer.", "gopls 1.23.4"), pinRefused);
+    // The name inside a longer word is not the name, whichever end the extra letter is on.
+    assertRefused(t, pinned("The goplsx helper 0.24.0 is not the language server.", "gopls 0.24.0"), pinRefused);
+    assertRefused(t, pinned("The xgopls helper 0.24.0 is not the language server.", "gopls 0.24.0"), pinRefused);
+    // Every version the line names, not one of them.
+    assertRefused(t, pinned(GO_PIN, "gopls v0.24.0 on go 1.23.4"), pinRefused);
+    // An article in front does not stand in for the name: every word before the first version is needed.
+    assertRefused(t, pinned("This lane builds with the Go toolchain 1.23.4 and nothing newer.", "the gopls server 1.23.4"), pinRefused);
+    // A line that names no server at all, only a version.
+    assertRefused(t, pinned(GO_PIN, "v0.24.0"), pinRefused);
+    // The words before the first version are needed even when the line also backticks a name the text holds.
+    assertRefused(t, pinned("Built with `go` 1.23.4; the linter pinned beside it is at 0.24.0 here.", "gopls 0.24.0 over `go` 1.23.4"), pinRefused);
+    // A name the line backticks after its first version is needed too.
+    const service = "the language service of `tsc-core` 9.8.7, started by `tsc-language-server` 9.9.9";
+    assertRefused(t, pinned("the language service of `tsc-core` 9.8.7 and the bundler `packer` 9.9.9 in this lane", service), pinRefused);
+
+    for (const [text, server] of [
+        ["the language service of the pinned `tsc-core` 9.8.7, started by the devDependency `tsc-language-server` 9.9.9", service],
+        ["Gopls v0.24.0 is the language server this lane's stack starts.", "gopls v0.24.0"],
+        ["The stack starts `gopls` at v0.24.0, built with go 1.23.4.", "`gopls` v0.24.0 on go 1.23.4"],
+        // Backticks and punctuation around a word of the line are not part of the name.
+        ["The stack starts gopls at v0.24.0 in this lane.", "`gopls`, v0.24.0"],
+    ]) {
+        const root = scratch(t);
+        pinned(text, server)(root);
+        const result = run(root, "--write", "--matrix-only");
+        assert.equal(result.status, 0, `${server}: ${result.stderr}`);
+    }
 });
