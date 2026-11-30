@@ -485,6 +485,15 @@ test("guard: outside a work tree .gitattributes is read as git reads it, and cas
         ["a single member of a bracket expression is not folded", "crlf.tx[T] text\n", undefined, [U, U]],
         ["so a later unsetting line with such a member does not undo a folded setting line", "CRLF.TXT text\ncrlf.tx[T] -text\n", undefined, [U, N]],
         ["the only unsetting line, in another case", (text) => text.replace(unsetLine, "bench/conformance/src/CRLF.TXT -text\n"), undefined, [N, U]],
+        // A line git drops whole: it holds an attribute name git cannot take (I1 of the PR #246 review).
+        ["the unsetting line with a trailing # comment: git drops the line", (text) => text.replace(unsetLine, `${TARGET} -text # keep the CRLF bytes\n`), undefined, [N, N]],
+        ["the unsetting line with eol:crlf (a colon is no name character): dropped too", (text) => text.replace(unsetLine, `${TARGET} -text eol:crlf\n`), undefined, [N, N]],
+        // An escaped character is read as it stands, even when case is folded (M1), and `**\/` is `**/` (M2).
+        ["an escaped capital is not folded: the setting line reaches the file only when case is folded, and the unsetting one does not undo it", "CRLF.TXT text\ncrlf.\\TXT -text\n", undefined, [U, N]],
+        ["an escaped capital alone matches nothing, folded or not", "crlf.\\TXT text\n", undefined, [U, U]],
+        ["**\\/ at the start is **/", "**\\/crlf.txt text\n", undefined, [N, N]],
+        // A double-quoted [attr] line defines a macro, as an unquoted one does (M3).
+        ["a double-quoted macro definition", (text) => text.replace(unsetLine, `${TARGET} keep\n`) + '"[attr]keep" -text\n', undefined, [U, U]],
     ];
 
     const plain = scratch(t);
@@ -725,6 +734,8 @@ test("guard: a deliberate gap names the extractor as a whole word and says it is
     assertRefused(t, gap("rust", "Reqwest HTTP", "Reqwest is what every outbound call in this lane uses."), refused("rust", "Reqwest HTTP", "Reqwest"));
     assertRefused(t, gap("rust", "Reqwest HTTP", "Reqwest closes the stopgap other clients leave in this lane."), refused("rust", "Reqwest HTTP", "Reqwest"));
     assertRefused(t, gap("rust", "Reqwest HTTP", "Reqwest keeps this lane gapless across every outbound call."), refused("rust", "Reqwest HTTP", "Reqwest"));
+    // m4 of the PR #246 review (M4): a hyphen joins words, so "stop-gap" is no statement of a gap.
+    assertRefused(t, gap("rust", "Reqwest HTTP", "Reqwest is the stop-gap client every outbound call in this lane uses."), refused("rust", "Reqwest HTTP", "Reqwest"));
 
     for (const [lane, extractor, text] of [
         ["python", "SQLAlchemy", "sqlalchemy is a deliberate gap: this lane has no database layer."], // any case

@@ -79,8 +79,10 @@ const SKYBOX_EXTRACTORS = {
 // A README quote in bench/TOOL-SURFACE.md (a deliberate gap, a language-server source) has at least
 // this many words, so a fragment such as "a" or a bare name cannot stand in for a statement.
 const QUOTE_MIN_WORDS = 5;
-// A deliberate-gap quote says so: the word "gap" or "gaps", in any case, joined to no other letter.
-const GAP_WORD = /(?<![A-Za-z0-9])gaps?(?![A-Za-z0-9])/i;
+// A deliberate-gap quote says so: the word "gap" or "gaps", in any case, joined to no other letter, digit or hyphen ("stop-gap" is not one).
+const GAP_WORD = /(?<![-A-Za-z0-9])gaps?(?![-A-Za-z0-9])/i;
+// An attribute name git takes in .gitattributes (attr.c attr_name_valid): not a `-`, and no other character.
+const ATTRIBUTE_NAME = /^[A-Za-z0-9_.][-A-Za-z0-9_.]*$/;
 const KNOWN_ARGS = ["--write", "--matrix-only"];
 // The variables through which a caller's environment tells git WHICH repository, work tree and index
 // to use (git exports them to hooks; `git rev-parse --local-env-vars` lists them). check-matrix asks
@@ -436,10 +438,10 @@ function toolSurfaceProblem(lanes) {
     return undefined;
 }
 
-/** Whether `text` holds `word` as a whole word, in any case: no letter or digit joined to either end. */
+/** Whether `text` holds `word` as a whole word, in any case: no letter, digit or hyphen joined to either end. */
 function hasWord(text, word) {
     const literal = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return new RegExp(`(?<![A-Za-z0-9])${literal}(?![A-Za-z0-9])`, "i").test(text);
+    return new RegExp(`(?<![-A-Za-z0-9])${literal}(?![-A-Za-z0-9])`, "i").test(text);
 }
 
 /**
@@ -677,11 +679,15 @@ function duplicateIdProblem(lanes) {
  * unset. In a git work tree git itself is asked (`git check-attr text`). Outside one (a `git
  * archive` or tarball extract) parsedTextAttribute computes the attribute from the .gitattributes
  * files on the path, in git's own order.
- * What that fallback reads as git does: `*`, `?`, the double star (leading or between slashes:
- * zero or more directories; trailing: everything inside), bracket expressions (ranges, `!` or `^`
- * negation, `[:class:]`), a backslash escape, a pattern without a slash matched against the file
- * name, a double-quoted pattern, `[attr]` macros defined in the top-level file (and `binary`),
- * and a later line or a later attribute on a line overriding an earlier one.
+ * What that fallback reads as git does: `*`, `?`, the double star (leading or between slashes, also
+ * written `**\/`: zero or more directories; trailing: everything inside), bracket expressions
+ * (ranges, `!` or `^` negation, `[:class:]`), a backslash escape (the escaped character is read as
+ * it stands, never case-folded), a pattern without a slash matched against the file name, a
+ * double-quoted pattern, `[attr]` macros defined in the top-level file (also double-quoted, as git
+ * reads the prefix on the unquoted name) and `binary`, a later line or a later attribute on a line
+ * overriding an earlier one, and a line git drops whole because one of its attribute names is
+ * invalid (a `#` comment after the attributes, `eol:crlf`) or reserved (`builtin_`), which the
+ * parser skips too.
  * Where it differs from git, and how:
  *   - case: git folds case when core.ignorecase is true (what `git init` sets on a
  *     case-insensitive file system); an extract has no configuration to read. The file passes
@@ -690,7 +696,13 @@ function duplicateIdProblem(lanes) {
  *   - a double-quoted pattern that is never closed, or that holds an escape other than `\\`, is
  *     refused by name (git reads C-style escapes there; the fixture's path needs none);
  *   - $GIT_DIR/info/attributes and the user's and the system's attributes files are not read (an
- *     extract has no $GIT_DIR), nor are git's limits on line length and file size applied.
+ *     extract has no $GIT_DIR), nor are git's limits on line length and file size applied;
+ *   - the `builtin_` reservation is the one git 2.50.1 applies; no table row pins it, since another
+ *     git version may reserve other names;
+ *   - the parser was compared with `git check-attr` on the rows of the test table and on 14 more
+ *     cases (among them a trailing comment, `eol:crlf`, `builtin_x`, the same comment in a nested
+ *     file, an escaped capital, `**\/`, a quoted `[attr]`); a pattern form outside both was not
+ *     compared.
  */
 function crlfAttributesProblem() {
     const target = relative(CRLF_FIXTURE_PATH);
@@ -733,6 +745,12 @@ function parsedTextAttribute(path) {
     return folded.unset ? exact : { unset: false, why: `${folded.why}, which reaches the file when git ignores case (core.ignorecase)` };
 }
 
+/** Whether git takes an attribute token of a .gitattributes line: a name after an optional `-` or `!`, up to any `=`. */
+function gitAttributeTokenIsValid(token) {
+    const name = /^[-!]?([^=]*)/.exec(token)[1];
+    return ATTRIBUTE_NAME.test(name) && !name.startsWith("builtin_");
+}
+
 /** One attribute of a path from the .gitattributes files on it; `ignoreCase` as core.ignorecase. */
 function parsedAttribute(path, attribute, ignoreCase) {
     const dirs = path.split("/").slice(0, -1).map((_, index, parts) => `${parts.slice(0, index + 1).join("/")}/`);
@@ -756,7 +774,12 @@ function parsedAttribute(path, attribute, ignoreCase) {
             const [pattern, ...attributes] = quoted === null
                 ? line.split(/\s+/)
                 : [quoted[1].replaceAll("\\\\", "\\"), ...(quoted[2] ?? "").split(/\s+/).filter((word) => word !== "")];
-            if (quoted === null && pattern.startsWith("[attr]")) {
+            // git drops a line whole when one of its attribute names is invalid (a `#` comment after
+            // the attributes, `eol:crlf`) or reserved (`builtin_`): it warns and reads nothing of it.
+            if (!attributes.every(gitAttributeTokenIsValid)) {
+                continue;
+            }
+            if (pattern.startsWith("[attr]")) { // git reads the prefix on the unquoted name: a quoted `"[attr]x"` defines a macro too
                 // A macro definition counts in the top-level file only; the last one of a name wins.
                 if (dir === "") {
                     macros.set(pattern.slice("[attr]".length), attributes);
@@ -816,9 +839,10 @@ function gitPatternMatches(pattern, path, ignoreCase = false) {
     const literal = (char) => char.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");
     let regex = "";
     for (let index = 0; index < glob.length;) {
-        if (glob.startsWith("**/", index) && (index === 0 || glob[index - 1] === "/")) {
-            regex += "(?:.*/)?"; // `**/` at the start and `/**/` match zero or more directories
-            index += 3;
+        const doubleStar = glob.startsWith("**/", index) ? 3 : glob.startsWith("**\\/", index) ? 4 : 0;
+        if (doubleStar > 0 && (index === 0 || glob[index - 1] === "/")) {
+            regex += "(?:.*/)?"; // `**/` (or `**\/`) at the start and `/**/` match zero or more directories
+            index += doubleStar;
         } else if (glob.startsWith("/**", index) && index + 3 === glob.length) {
             regex += "/.*"; // a trailing `/**` matches everything inside
             index += 3;
@@ -841,7 +865,7 @@ function gitPatternMatches(pattern, path, ignoreCase = false) {
             if (index + 1 === glob.length) {
                 return false; // a backslash that escapes nothing
             }
-            regex += literal(fold(glob[index + 1]));
+            regex += literal(glob[index + 1]); // an escaped character is read as it stands, never folded
             index += 2;
         } else {
             regex += literal(fold(glob[index]));
