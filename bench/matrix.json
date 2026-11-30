@@ -54,7 +54,8 @@
       "surface": "call_hierarchy",
       "lanes": [
         "php",
-        "typescript"
+        "typescript",
+        "javascript"
       ]
     },
     "card-embedded-promotion": {
@@ -641,7 +642,8 @@
     "def-first-class-callable": {
       "surface": "definition",
       "lanes": [
-        "php"
+        "php",
+        "javascript"
       ]
     },
     "def-free-function": {
@@ -1076,6 +1078,7 @@
     "def-name-mangling": {
       "surface": "definition",
       "lanes": [
+        "javascript",
         "python"
       ]
     },
@@ -1113,14 +1116,16 @@
       "surface": "definition",
       "lanes": [
         "php",
-        "typescript"
+        "typescript",
+        "javascript"
       ]
     },
     "def-nullsafe-chain": {
       "surface": "definition",
       "lanes": [
         "php",
-        "typescript"
+        "typescript",
+        "javascript"
       ]
     },
     "def-operator-overload": {
@@ -1988,6 +1993,7 @@
       "surface": "import-precision",
       "lanes": [
         "typescript",
+        "javascript",
         "python"
       ]
     },
@@ -2005,7 +2011,8 @@
     "impl-abstract-report": {
       "surface": "implementation",
       "lanes": [
-        "typescript"
+        "typescript",
+        "javascript"
       ]
     },
     "impl-derived-serialize": {

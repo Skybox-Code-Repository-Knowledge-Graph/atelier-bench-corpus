@@ -4,7 +4,7 @@ Server: `typescript-language-server` 6.1.0 (exact-pinned devDependency) driving 
 
 Command: `node bench/lsp-check.mjs`, run from `javascript/` after `npm ci`; it rewrites the table below and keeps the hand-written part. Each task is asked at its `from` position (hover, prepareCallHierarchy + outgoing/incoming calls, implementation) or on its file (documentSymbol), twice: the first pass warms the project (every file opened, every question asked once) and only the second is reported.
 
-16 tasks: 8 agrees, 6 disagrees, 2 server has no answer.
+18 tasks: 8 agrees, 7 disagrees, 3 server has no answer.
 
 | task | surface | verdict | what the server returned |
 | --- | --- | --- | --- |
@@ -24,6 +24,8 @@ Command: `node bench/lsp-check.mjs`, run from `javascript/` after `npm ci`; it r
 | `hover-setter-clamp` | hover | agrees | hover holds "never drops an already booked slot" |
 | `hover-prototype-method` | hover | agrees | hover holds "Human label such as `Framework 13 (SER-0001)`." |
 | `hover-exports-assignment` | hover | agrees | hover holds "Suffix appended to a metric's rendered number." |
+| `card-complete-hub` | call_hierarchy | server has no answer | no call lines |
+| `impl-abstract-report` | implementation | disagrees | 1 locations against the key's 24; missing 24; extra 1 (packages/bench/src/support/abstractReport.cjs:12) |
 
 First-pass verdicts that differ from the reported pass: 3.
 - `hover-free-function`: pass 1 disagrees, pass 2 agrees
@@ -44,3 +46,5 @@ No key was changed because of this run. Each disagreement and each empty answer 
 | `impl-repository-generic` | 8 locations, each the `@type {import(...).Repository<...>}` annotation line inside a repository file | the annotation is where each repository claims the typedef; the key lists the 8 class declarations those annotations sit on, the declarations an implementation answer names; same 8 files, each class line just below its annotation comment |
 | `docsym-repair-order`, `docsym-report-registry` | every key name, plus object-literal keys, callback and parameter names, and require bindings | the lane's document_symbol rule (notes) counts declarations and leaves those out; recorded as issue #208, where the scorer marks both tasks UNSCORABLE for this server |
 | `hierarchy-incoming-transition` | 8 call lines in `packages/*/src`, without `packages/core/tests/lifecycle.test.js:19` | `jsconfig.json` includes `packages/*/src` only, so the service never opens the test that calls `transitionTo`; the call is in the tree and the key's caller list is right |
+| `card-complete-hub` | no call lines | `jsconfig.json` includes `packages/*/src` only, and both callers of `complete` are test callbacks (`packages/core/tests/lifecycle.test.js:22` and `:31`), which the service never opens; the calls are in the tree and the key's caller list is right |
+| `impl-abstract-report` | 1 location, the class asked about (`packages/bench/src/support/abstractReport.cjs:12`) | asked on a class, the service answers with that class's own declaration and lists no subclass; the 24 classes the key lists each extend `AbstractReport`, 21 directly and 3 through `AbstractPeriodicReport` or `AbstractCompositeReport`, and `packages/app/tests/keyedCounts.test.js` recounts them from the tree |

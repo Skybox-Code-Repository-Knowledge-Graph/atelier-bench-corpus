@@ -97,7 +97,7 @@ Local use:
 ```bash
 npm ci
 npm test                             # node --test, 152 tests
-npm run verify                       # 125 ground-truth tasks
+npm run verify                       # 132 ground-truth tasks
 npm run verify:lint                  # node --check over packages/ + broken-fixture guard + checkJs allowlist gate
 npm run typecheck                    # the pinned tsc on jsconfig.json, raw output (exits 2: the 61 allowlisted diagnostics)
 node packages/app/src/main.js serve 8080
@@ -198,13 +198,13 @@ Common candidates (18 at the wave-3 merge, kept unchanged and not counted). The 
 
 ## Language server (E.5)
 
-`typescript-language-server` 6.1.0 (exact-pinned devDependency) starting the TypeScript language service of the pinned `typescript` 5.7.3 over `jsconfig.json`. `node bench/lsp-check.mjs` asks it every hover, document_symbol, call_hierarchy and implementation key and writes `bench/lsp-check.md`: 16 tasks, 8 agree, 6 disagree, 2 get no answer (asked twice: the first pass, before the project has loaded, answers three tasks differently, and the report lists them). Each disagreement is read against the tree there; no key was changed to match the server.
+`typescript-language-server` 6.1.0 (exact-pinned devDependency) starting the TypeScript language service of the pinned `typescript` 5.7.3 over `jsconfig.json`. `node bench/lsp-check.mjs` asks it every hover, document_symbol, call_hierarchy and implementation key and writes `bench/lsp-check.md`: 18 tasks, 8 agree, 7 disagree, 3 get no answer (asked twice: the first pass, before the project has loaded, answers three tasks differently, and the report lists them). Each disagreement is read against the tree there; no key was changed to match the server.
 
 ## Ground truth
 
 | Artifact | Role |
 | --- | --- |
-| `bench/tasks.json` | 125 needle-based accuracy tasks (`from` → `expect` file/needle pairs). Surfaces: definition 67, resolution 16, references 10, import-precision 5, implementation 5, hover 6, direction 4, call_hierarchy 3, parse-negative 3, cardinality 2, multi-parent 2, document_symbol 2. Every canonical id carried by three or more lanes is carried here. |
+| `bench/tasks.json` | 132 needle-based accuracy tasks (`from` → `expect` file/needle pairs), seven of them ids carried from the common candidates of the python, php and typescript lanes (issue #223: `imp-relative-import`, `def-name-mangling`, `card-complete-hub`, `def-first-class-callable`, `def-new-in-initializer`, `def-nullsafe-chain`, `impl-abstract-report`; shared ids, in no one-lane count). Surfaces: definition 71, resolution 16, references 10, import-precision 6, implementation 6, hover 6, direction 4, call_hierarchy 4, parse-negative 3, cardinality 2, multi-parent 2, document_symbol 2. Every canonical id carried by three or more lanes is carried here. |
 | `bench/lsp-check.md` | One run of the pinned language server over the 16 hover, document_symbol, call_hierarchy and implementation keys, each disagreement read against the tree (regenerate with `node bench/lsp-check.mjs`) |
 | `bench/checkjs-allowlist.txt` | The exact `tsc -p jsconfig.json` diagnostics the gate accepts (61 at the pinned versions); regenerate with `--lint --write-allowlist` |
 | `bench/verify-tasks/verify.mjs` | Self-check that every task needle still resolves to exactly one line |

@@ -1,5 +1,5 @@
 /**
- * Recounts two keyed counts of bench/tasks.json from the tree (issue #223, checklist C and F).
+ * Recounts three keyed counts of bench/tasks.json from the tree (issue #223, checklist C and F).
  * Nothing in the lane compared them with the code: a fourth EXPORTER_MODULES key, or one more
  * `@param` line typed with the application-state typedef, left the verifier, the tests and the
  * score suite green.
@@ -10,11 +10,16 @@
  *   - def-string-key-require: the classes a key of EXPORTER_MODULES can select, one per key, each in
  *     the module Node resolves the key's specifier to; every other exporter module is in
  *     must_not_include.
+ *   - impl-abstract-report: every class under packages/ whose `extends` chain reaches the class the
+ *     task starts on. A class no other class extends is concrete and is counted; a class that is
+ *     itself extended is a base, listed under optional_sites and not counted.
  *
  * Limits, by name: the first recount matches the name as text, so a line that wrote the typedef's
  * name in prose would count (none does today, and the assertion against the keyed lines would name
  * it; this file therefore never writes the name); the second reads the object literal as written,
- * one `key: "specifier"` entry per line.
+ * one `key: "specifier"` entry per line; the third reads `class Name extends Parent` as written on
+ * one line and tells classes apart by name, so a parent reached through an expression (a mixin
+ * call) or two classes of one name would escape it (the lane has neither under that base today).
  */
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -103,5 +108,35 @@ describe("keyed counts follow the tree", () => {
         const exporterDir = "packages/bench/src/exporters";
         const others = readdirSync(join(LANE, exporterDir)).map((entry) => `${exporterDir}/${entry}`).filter((file) => !selected.includes(file));
         assert.deepEqual(others.sort(), [...expect.must_not_include].sort());
+    });
+
+    it("impl-abstract-report: the concrete classes under the base, its abstract intermediates beside them", () => {
+        const { from, expect } = task("impl-abstract-report");
+        const declaration = /\bclass\s+(\w+)\s+extends\s+(\w+)\b/;
+        const classes = sourceFiles(join(LANE, "packages")).flatMap((path) =>
+            linesOf(laneRelative(path)).flatMap((line, index) => {
+                const found = declaration.exec(line);
+
+                return found ? [{ name: found[1], parent: found[2], at: `${laneRelative(path)}:${index + 1}` }] : [];
+            }),
+        );
+        const parentOf = new Map(classes.map((entry) => [entry.name, entry.parent]));
+        const reachesBase = (name) => {
+            for (let parent = parentOf.get(name); parent !== undefined; parent = parentOf.get(parent)) {
+                if (parent === from.symbol) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+        const extended = new Set(classes.map((entry) => entry.parent));
+        const under = classes.filter((entry) => reachesBase(entry.name));
+        const concrete = under.filter((entry) => !extended.has(entry.name)).map((entry) => entry.at);
+        const bases = under.filter((entry) => extended.has(entry.name)).map((entry) => entry.at);
+
+        assert.deepEqual([...concrete].sort(), expect.implementations.map(oneLine).sort());
+        assert.equal(concrete.length, expect.exact_count);
+        assert.deepEqual([...bases].sort(), expect.optional_sites.map(oneLine).sort());
     });
 });
