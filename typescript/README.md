@@ -174,6 +174,10 @@ count and list in the same change.
 **Dispatch counts (run by `npm test`):** `packages/bench/tests/dispatchCounts.test.ts` recounts
 every `resolution` task that states an `exact_count` and no `kind`: the methods of the asked name
 in the classes that implement the contract the candidate's class implements.
+`packages/bench/tests/implementationCounts.test.ts` recounts every `implementation`, `cardinality`
+and `multi-parent` task: the concrete classes that satisfy the asked contract directly or through
+a class they extend (the typed and `satisfies`-checked constants too on `card-rule-contract`), and
+the parents a type names in its own `extends` and `implements` clauses.
 
 **Key and graph guards (run by `npm test`):** `packages/bench/tests/referenceCounts.test.ts`
 recounts every `references` task and `packages/bench/tests/documentSymbols.test.ts` every
