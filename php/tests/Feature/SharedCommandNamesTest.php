@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Bench\Exporters\CsvExporter;
 use App\Models\Part;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Mockery\MockInterface;
 use Tests\TestCase;
 
 /**
@@ -36,6 +38,27 @@ class SharedCommandNamesTest extends TestCase
 
         $this->assertStringContainsString('primary=', $shared);
         $this->assertSame($lane, $shared);
+    }
+
+    /**
+     * Every exporter of the lane renders the same key=value lines, so the output of `csv` is the
+     * output of `json` and the test above cannot tell whether the exporter argument was forwarded
+     * at all. A marked stand-in for the csv exporter can: it is what the container hands out for
+     * that name, and only a command that passes the argument on reaches it.
+     */
+    public function test_export_report_forwards_the_exporter_it_is_given(): void
+    {
+        $this->mock(CsvExporter::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('export')->andReturn('rendered-by-the-csv-exporter');
+        });
+
+        foreach (['atelier:export-report', 'export-report'] as $command) {
+            $this->assertSame(0, Artisan::call($command, ['report' => 'cash-flow', 'exporter' => 'csv']), $command);
+            $this->assertStringContainsString('rendered-by-the-csv-exporter', Artisan::output(), $command);
+
+            $this->assertSame(0, Artisan::call($command, ['report' => 'cash-flow', 'exporter' => 'json']), $command);
+            $this->assertStringNotContainsString('rendered-by-the-csv-exporter', Artisan::output(), $command);
+        }
     }
 
     public function test_export_report_passes_a_failure_through(): void
