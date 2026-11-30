@@ -1,19 +1,21 @@
-"""Recount two keyed counts of bench/tasks.json from the tree (issue #223).
+"""Recount keyed counts of bench/tasks.json from the tree (issue #223).
 
-Both counts were made by hand, and nothing compared them with the code: one more class naming
-the mixin, or one more report class, left the verifier and the suite green.
+The counts were made by hand, and nothing compared them with the code: one more line naming a
+counted symbol, or one more report class, left the verifier and the suite green.
 
-- refs-trait-usage: every line of the lane's .py files that names the mixin class as code, under
-  the references rule of the notes (a load of the name, an attribute access, a name an import
-  statement binds), the class statement asked from excepted. Read from the syntax tree, so a
-  comment or a docstring is never a site.
+- eight references keys, refs-trait-usage among them: every line of the lane's .py files that
+  names the symbol as code, under the references rule of the notes (a load of the name, an
+  attribute access, a name an import statement binds), the line asked from excepted. Read from
+  the syntax tree, so a comment or a docstring is never a site.
+- refs-string-event-name: every line that holds the string literal, the line asked from excepted.
 - impl-abstract-report: every class of the lane that subclasses the report base. A class that
   can be instantiated is counted; one that leaves an abstract method open is an optional site.
   Read from the loaded classes.
 
-Limits, by name: the first recount matches the name, not the binding, so another object of the
-same name would count (the lane has one); a name inside a string annotation is not looked for
-(no line writes this one in a string). The second sees only classes a module of the three
+Limits, by name: the references recount matches the name, not the binding, so another object
+of the same name would count, and it does not look inside string annotations. Three references
+keys are therefore NOT recounted here: refs-money-class (13 of its sites are string forward
+annotations), refs-dunder-call and refs-init-subclass-hook (their sites never spell the name). The second sees only classes a module of the three
 packages defines at import time, and places a class on the first line of its source, which
 for a decorated class would be the decorator (no report class carries one).
 """
@@ -27,6 +29,7 @@ import json
 import pkgutil
 import unittest
 from pathlib import Path
+from typing import Any
 
 LANE = Path(__file__).resolve().parent.parent
 ROOTS = ("atelier_core", "atelier_bench", "atelier_app", "atelier_frameworks", "tests", "bench")
@@ -59,12 +62,53 @@ def lines_naming(symbol: str) -> set[str]:
     return found
 
 
-class KeyedCountsTest(unittest.TestCase):
-    def test_refs_trait_usage_counts_every_line_that_names_the_mixin(self) -> None:
-        task = TASKS["refs-trait-usage"]
-        counted = lines_naming(task["from"]["symbol"]) - {line_of(task["from"])}
+NAME_REFERENCES = (
+    "refs-trait-usage",
+    "refs-decorator-usage",
+    "refs-transition-to",
+    "refs-consumed-quantity",
+    "refs-dataset-seeded",
+    "refs-row-from-cents",
+    "refs-report-registry",
+    "refs-cached-property",
+)
 
-        self.assertEqual(sorted(counted), sorted(line_of(site) for site in task["expect"]["known_sites"]))
+
+def keyed_lines(expect: dict[str, Any]) -> list[str]:
+    """The lines a references key lists: each known site once, each repeated site `lines` times."""
+    keyed = [line_of(site) for site in expect.get("known_sites", [])]
+    for group in expect.get("repeated_sites", []):
+        source = (LANE / group["file"]).read_text(encoding="utf-8").splitlines()
+        hits = [number for number, text in enumerate(source, start=1) if group["needle"] in text]
+        if len(hits) != group["lines"]:
+            raise AssertionError(f"{group['file']}: needle {group['needle']!r} sits on {len(hits)} lines, the key says {group['lines']}")
+        keyed.extend(f"{group['file']}:{number}" for number in hits)
+    return keyed
+
+
+class KeyedCountsTest(unittest.TestCase):
+    def test_references_count_every_line_that_names_the_symbol(self) -> None:
+        for task_id in NAME_REFERENCES:
+            with self.subTest(task=task_id):
+                task = TASKS[task_id]
+                counted = lines_naming(task["from"]["symbol"]) - {line_of(task["from"])}
+
+                self.assertEqual(sorted(counted), sorted(keyed_lines(task["expect"])))
+                self.assertEqual(len(counted), task["expect"]["exact_count"])
+
+    def test_refs_string_event_name_counts_every_line_that_holds_the_literal(self) -> None:
+        task = TASKS["refs-string-event-name"]
+        literal = task["from"]["symbol"]
+        counted: set[str] = set()
+        for root in ROOTS:
+            for path in sorted((LANE / root).rglob("*.py")):
+                relative = path.relative_to(LANE).as_posix()
+                for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), filename=relative)):
+                    if isinstance(node, ast.Constant) and node.value == literal:
+                        counted.add(f"{relative}:{node.lineno}")
+        counted -= {line_of(task["from"])}
+
+        self.assertEqual(sorted(counted), sorted(keyed_lines(task["expect"])))
         self.assertEqual(len(counted), task["expect"]["exact_count"])
 
     def test_impl_abstract_report_counts_every_concrete_subclass(self) -> None:
