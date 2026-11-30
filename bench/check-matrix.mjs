@@ -86,9 +86,10 @@ const GAP_WORD = /(?<![-A-Za-z0-9])gaps?(?![-A-Za-z0-9])/i;
 const IGNORECASE_READINGS = ["false", "true"];
 const KNOWN_ARGS = ["--write", "--matrix-only"];
 // The variables through which a caller's environment tells git WHICH repository, work tree and index
-// to use (git exports them to hooks; `git rev-parse --local-env-vars` lists them). check-matrix asks
-// git about the repository REPO_ROOT sits in, so its git calls drop them (git()); the variables that
-// carry configuration stay.
+// to use (git exports them to hooks; `git rev-parse --local-env-vars` lists them). Every git call of
+// this script drops them (callerEnv()), so it never follows the caller's repository; the variables
+// that carry configuration stay, except in the attribute question, which also nulls the user's and
+// the system's configuration and attributes files (attributeGit()).
 const GIT_LOCATING_ENV = ["GIT_DIR", "GIT_WORK_TREE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
     "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE", "GIT_NAMESPACE", "GIT_PREFIX"];
 

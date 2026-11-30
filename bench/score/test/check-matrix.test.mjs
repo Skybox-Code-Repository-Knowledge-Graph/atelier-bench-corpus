@@ -71,13 +71,17 @@ const HERMETIC_GIT = { GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: "1", GIT
 const GIT_LOCATING_ENV = ["GIT_DIR", "GIT_WORK_TREE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
     "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE", "GIT_NAMESPACE", "GIT_PREFIX"];
 
+/** This process's environment, hermetic, without what an exported environment uses to point git at ITS repository. */
+function hermeticEnv(extra = {}) {
+    return Object.fromEntries(Object.entries({ ...process.env, ...HERMETIC_GIT, ...extra }).filter(([name]) => !GIT_LOCATING_ENV.includes(name)));
+}
+
 /**
  * git in `cwd`, for the repository found there: this file's own git calls never follow an exported
  * GIT_DIR or GIT_INDEX_FILE, or `git init` and `git add -A` would write to the caller's repository.
  */
 function git(cwd, ...argv) {
-    const env = Object.fromEntries(Object.entries({ ...process.env, ...HERMETIC_GIT }).filter(([name]) => !GIT_LOCATING_ENV.includes(name)));
-    const result = spawnSync("git", argv, { cwd, encoding: "utf8", env });
+    const result = spawnSync("git", argv, { cwd, encoding: "utf8", env: hermeticEnv() });
     assert.equal(result.status, 0, `git ${argv.join(" ")}: ${result.stderr}`);
     return result.stdout;
 }
@@ -440,7 +444,7 @@ test("guard: a user attributes file that unsets text for the file is ignored", (
     gitInit(repository);
     // The probe path is sound: a git that does read the user file says `unset`.
     const readsUserFile = spawnSync("git", ["check-attr", "text", "--", TARGET], {
-        cwd: repository, encoding: "utf8", env: { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_ATTR_NOSYSTEM: "1", XDG_CONFIG_HOME: xdg },
+        cwd: repository, encoding: "utf8", env: hermeticEnv({ XDG_CONFIG_HOME: xdg }),
     });
     assert.match(readsUserFile.stdout, /: text: unset\s*$/);
 
