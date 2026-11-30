@@ -196,6 +196,29 @@ Common candidates (18 at the wave-3 merge, kept unchanged and not counted). The 
 - Not carried because the typescript lane's CODE lacks the construct, though TypeScript has it (15, still one-lane, and the reason D.2 stays open for this lane): `def-static-block-init` (no static initialization block), `def-class-field-arrow` (no arrow function in a class field), `def-computed-method-name` (no computed method name), `def-symbol-keyed-method` and `def-generator-iterator` (no symbol-keyed method), `def-tagged-template` (no tagged template), `def-default-export` (no default-exported class or function), `def-event-emitter-subclass` (no `EventEmitter` subclass), `def-promise-style` (no `new Promise` twin of a callback job), `def-setter-accessor` and `hover-setter-clamp` (no setter, and the hover string is not in that lane), `def-getter-private-field` (its one getter reads no `#private` field and nothing reads it), `def-dynamic-import` (its static-specifier `import()` calls load a module with five exports, or run for a side effect: no site with one answer line), `resolution-this-rebinding` (its one `.call(this` is on a decorator's parameter, not on a named inner function), `parse-negative-bad-destructure` (no such fixture).
 - Not carried because the language lacks the construct: none.
 
+### After the cross-lane pass (issue #223)
+
+One rule for all six lanes (operator decision of 2026-11-30): a common candidate is carried into a sibling lane only where that lane's code already has the construct, under the same id, keyed from that lane's tree; no application code is written to create one. What follows is this lane's state after that pass.
+
+- **Column (a)**, one-lane ids in `bench/tasks.json`: **53** (56 before the pass). Columns (b) and (c) are unchanged: no id of theirs was touched.
+- **Carried out of this lane** (3, now shared ids, in no one-lane count): `refs-format-reference` (typescript), `refs-with-reference` (typescript), `resolution-calculate-through-binding` (typescript).
+- **Carried into this lane** (7, keyed from this tree): `card-complete-hub`, `def-first-class-callable`, `def-name-mangling`, `def-new-in-initializer`, `def-nullsafe-chain`, `imp-relative-import`, `impl-abstract-report`.
+
+**The same question under two ids** (same surface, the same kind of answer line; no id is renamed or re-keyed in this pass, and which name survives is left to a later ruling): `def-dynamic-require` here and `def-dynamic-import-module` in python; `def-explicit-parent-method-call` here and `def-super-cooperative` in python; `def-promise-style` here and `def-future-style` in python; `def-getter-private-field` here and `def-property` in python; `def-string-key-require` here and `def-string-key-exporter` in python; `def-symbol-keyed-method` here and `def-dunder-format` in python; `def-jsdoc-template` here and `def-generic-pep695` in python; `def-jsdoc-typedef` here and `def-cross-crate-trait` in rust; `def-cjs-reexport` here and `def-reexport-two-levels` in rust.
+
+**Ids that three or more lanes carry and this lane does not (box B.1; the list was empty on main).** Each came into its third lane through this pass.
+
+- `def-generic-pinned-method`: JavaScript lacks the construct: JavaScript has no generic interface to pin; JSDoc templates are comments (ruled on issue #223).
+- `resolution-diamond-mro`: JavaScript lacks the construct: one prototype chain per class, and a contract is a JSDoc typedef, not an ancestor: no class reaches a parent by two paths.
+- `def-cross-crate-trait`: asked under the lane's own `def-jsdoc-typedef`: a repository's `@type` annotation names the contract typedef of the core package.
+- `def-typed-dict-key`: the record is a JSDoc typedef (`Delivery`), and a reference to a typedef of another module is what the lane's own `def-jsdoc-typedef` asks.
+- `refs-trait-usage`: asked under the two-lane id `refs-with-reference`: the references of this lane's mixin, the `withReference` function.
+- `def-closure-field`: NOT covered by the box's clause (the language has the construct, this lane's code does not): the lane has a function-valued class field (`describe` in slotBoard.js), which `def-class-field-arrow` asks as a value; no line calls such a field.
+
+Box B.1 for this lane: open on 1 id (marked above); the others are mapped.
+
+**Box D.2 after the pass: OPEN.** 53 ids are one-lane; the box can be ticked as written only when none of them is a question a sibling lane could ask unchanged, and the candidates listed in this section's sort against typescript under B2, B4, B5 or B6 are such questions.
+
 ## Language server (E.5)
 
 `typescript-language-server` 6.1.0 (exact-pinned devDependency) starting the TypeScript language service of the pinned `typescript` 5.7.3 over `jsconfig.json`. `node bench/lsp-check.mjs` asks it every hover, document_symbol, call_hierarchy and implementation key and writes `bench/lsp-check.md`: 18 tasks, 8 agree, 7 disagree, 3 get no answer (asked twice: the first pass, before the project has loaded, answers three tasks differently, and the report lists them). Each disagreement is read against the tree there; no key was changed to match the server.
@@ -204,7 +227,7 @@ Common candidates (18 at the wave-3 merge, kept unchanged and not counted). The 
 
 | Artifact | Role |
 | --- | --- |
-| `bench/tasks.json` | 132 needle-based accuracy tasks (`from` → `expect` file/needle pairs), seven of them ids carried from the common candidates of the python, php and typescript lanes (issue #223: `imp-relative-import`, `def-name-mangling`, `card-complete-hub`, `def-first-class-callable`, `def-new-in-initializer`, `def-nullsafe-chain`, `impl-abstract-report`; shared ids, in no one-lane count). Surfaces: definition 71, resolution 16, references 10, import-precision 6, implementation 6, hover 6, direction 4, call_hierarchy 4, parse-negative 3, cardinality 2, multi-parent 2, document_symbol 2. Every canonical id carried by three or more lanes is carried here. |
+| `bench/tasks.json` | 132 needle-based accuracy tasks (`from` → `expect` file/needle pairs), seven of them ids carried from the common candidates of the python, php and typescript lanes (issue #223: `imp-relative-import`, `def-name-mangling`, `card-complete-hub`, `def-first-class-callable`, `def-new-in-initializer`, `def-nullsafe-chain`, `impl-abstract-report`; shared ids, in no one-lane count). Surfaces: definition 71, resolution 16, references 10, import-precision 6, implementation 6, hover 6, direction 4, call_hierarchy 4, parse-negative 3, cardinality 2, multi-parent 2, document_symbol 2. Six ids that three or more lanes carry are not carried here; the section "After the cross-lane pass" maps each. |
 | `bench/lsp-check.md` | One run of the pinned language server over the 16 hover, document_symbol, call_hierarchy and implementation keys, each disagreement read against the tree (regenerate with `node bench/lsp-check.mjs`) |
 | `bench/checkjs-allowlist.txt` | The exact `tsc -p jsconfig.json` diagnostics the gate accepts (61 at the pinned versions); regenerate with `--lint --write-allowlist` |
 | `bench/verify-tasks/verify.mjs` | Self-check that every task needle still resolves to exactly one line |

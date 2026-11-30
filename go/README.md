@@ -133,7 +133,7 @@ Lane-only extras:
 
 Lane-only ids, three numbers (rulings R13, R14, R19 and R20 of issue #223):
 
-- (a) one-lane ids in `bench/tasks.json`: **64**.
+- (a) one-lane ids in `bench/tasks.json`: **62** (64 before two common candidates were carried into typescript, see "After the cross-lane pass" below).
 - (b) of those, on a construct only Go has (the from or the answer sits on it; not a duplicate,
   not a common candidate): **34**, listed below.
 - (c) of those, also passing the R19 trace (a mechanism-blind resolver, receiver type then member
@@ -153,7 +153,7 @@ Lane-only ids, three numbers (rulings R13, R14, R19 and R20 of issue #223):
 
 (b) is 34, of which 3 are named in their notes as "in (b); a close call for (c)" (`def-package-var-block`,
 `imp-blank-import-side-effect`, `resolution-package-path-vs-name`): 31 without them, above the floor
-of 30, and 22 common candidates wait for the follow-up lane, so the section D lane-only row and
+of 30, and 20 of the 22 common candidates stay one-lane after the cross-lane pass (below), so the section D lane-only row and
 box D.2 stay OPEN for this lane.
 
 R14 split of the 34 ids of (b) plus the route variants: language-specific unaided (the Go
@@ -185,6 +185,54 @@ exception is `card-rule-contract`, which states `48` with `nominal_count: 24` (s
 `RuleContract`) and `structural_count: 24` (the `AdHocRule` values, which assert nothing),
 matching the typescript, javascript and python lanes; `impl-structural-no-assertion` asks about
 the same method set by type and counts 25. A references `exact_count` counts lines, not uses.
+
+### After the cross-lane pass (issue #223)
+
+One rule for all six lanes (operator decision of 2026-11-30): a common candidate is carried into a sibling lane only where that lane's code already has the construct, under the same id, keyed from that lane's tree; no application code is written to create one. What follows is this lane's state after that pass.
+
+- **Column (a)**, one-lane ids in `bench/tasks.json`: **62** (64 before the pass). Columns (b) and (c) are unchanged: no id of theirs was touched.
+- **Carried out of this lane** (2, now shared ids, in no one-lane count): `def-anonymous-struct` (typescript), `def-generic-struct-method` (typescript).
+- **Carried into this lane** (5, keyed from this tree): `def-closure-field`, `def-cross-crate-trait`, `def-dunder-format`, `def-generic-pinned-method`, `refs-trait-usage`.
+
+**Common candidates that stay one-lane (20), each with the reason per sibling lane.** B2: the sibling's code lacks the construct though its language has it. B3: the sibling's language or framework lacks it. B4: the sibling asks it under a shared id. B5: the sibling asks the same question under its own one-lane id (no id is renamed in this pass). B6: a plain question (both the line asked from and the answer line are plain) that every sibling asks under shared ids. B2, B4, B5 and B6 keep box D.2 open; B3 does not. The class is the own-lines test ruled for this pass: a = the line asked from or the answer line is written in syntax or an API only this language or framework has, b = both lines are plain.
+
+- `def-error-sentinel` (a). every sibling: B2. Each language can keep an error value in a module constant and compare by identity; none does (a module-level error instance or error constant = 0 lines in five lanes, controls matched). Their errors are classes or enum variants, asked under the shared `def-error-subclass`.
+- `def-method-value` (a). php: B5, same question under `def-first-class-callable` (app/Support/Edge/CallableStore.php:17 to :20); differs: php writes `(...)` after the method. javascript, python: B5 after this pass: the same question under the carried `def-first-class-callable` (abstractNotifier.cjs:79, abstract_notifier.py:67). typescript, rust: B2. No lane method taken as a value.
+- `def-method-expression` (a). php: B5, same question under `def-callable-string` (a method named through its class with no receiver, `call_user_func('...BadgeCss::forPriority', ...)`); differs: the name is a string. python, javascript, typescript, rust: B2. A method reached through its type as a value (`Class.method`, `Class.prototype.method`, `Type::method`) assigned to a name = 0 lines each.
+- `def-generic-two-params` (a). typescript: B2. One function with two or more type parameters, `logged<This, Args, Return>` (packages/bench/src/support/logged.ts:3), applied as a decorator and asked under the shared `def-decorator`; none is called. python: B2. PEP 695 lists on one function (`first_where[T]`, one parameter) and one Protocol class. rust: B2. A free fn with two type parameters = 0 lines. php, javascript: B3. No type parameters in the language; `@template` docblocks are asked under `def-docblock-generic` and `def-jsdoc-template`.
+- `def-generic-free-function-extra-param` (a). typescript, python, rust: B2. No free function takes a generic value of the lane and adds a type parameter (`Pair`, `swap`, `mapRight` twins = 0 lines). php, javascript: B3, as `def-generic-two-params`.
+- `def-generic-registry-instantiation` (a). rust: B5, same question under `def-route-axum-generic-handler` (crates/atelier-app/src/lib.rs:30 `get(export_rows::<CsvExporter>)`, a lane generic function instantiated by turbofish); differs: the instantiation is a route's handler. typescript: B2. Explicit type arguments appear on std and test-library generics only (`new Set<Kind>(`, `expectTypeOf<...>()`), 14 lines read. python: B2. `Name[Type](` = 0 lines. php, javascript: B3, as `def-generic-two-params`.
+- `def-generic-constraint-union` (a). python: B5, same question under `def-generic-pep695` (a call of a generic free function to its declaration); differs: no constraint. typescript: B5 after this pass, under the carried `def-generic-pep695` (`forwardsToSchedule<T extends object>`). rust: B5 under `def-hrtb-bound` (`apply_all<F>` with a where-clause bound). javascript: B5 under `def-jsdoc-template` (packages/app/src/reportsIndex.js:28 to core/src/support/pick.js:15); differs: the parameter exists only in a JSDoc comment. php: B3. No generic function; two `@template` classes.
+- `def-type-switch` (b). every sibling: B6. A call resolving to its function is the shared `def-free-function`. No sibling function narrows an interface value by its dynamic type (`DescribeChoice` twins = 0 lines); python and rust match on field values and enum variants, asked under `def-match-class-pattern` and the shared `def-enum-variant`.
+- `dir-interface-embeds-interface` (a). every sibling: B4, asked under the shared id `parents-contract-three`: the same from line (the CompositeContract declaration) and an answer that is one of its three parents.
+- `def-shadowing-promoted-method` (a). every sibling: B3. No sibling language promotes the methods of an embedded struct; the rush calculator holds the standard one in a field (`this.inner.calculate(order)`), a plain member call.
+- `resolution-same-name-package-support` (a). every sibling: B4, asked under the shared ids `resolution-shadow-type-billing` and `resolution-shadow-type-reporting` (two declarations of one name told apart by an import alias). Importing two same-named packages whole is Go's form; the siblings import names.
+- `def-channel-job` (a). rust, python, javascript, typescript: B2. The standard library has a channel or queue (mpsc, queue.Queue, MessageChannel); the lane's job uses none (0 lines each). php: B3. No channel type.
+- `def-goroutine-select` (b). every sibling: B6. Shared `def-free-function`; the third job style of the siblings is an async function (the shared `def-async-function` in javascript, typescript, python and rust). Goroutines with `select` have no form there.
+- `def-defer-recover` (b). every sibling: B6. Shared `def-free-function`; no sibling has a job wrapper that turns a failure into a value (`safeRun` twins = 0 lines), and none has defer or recover.
+- `def-init-registration` (b). every sibling: B6. Shared `def-free-function`; the siblings list their reports in a registry table (the shared `refs-report-registry`, rust also `def-registry-entry`); none registers from a load-time hook (0 lines; python's one `.register(` is an ABC registration).
+- `def-embedded-asset` (b). every sibling: B6. A read of a module-level name resolving to its declaration is the shared `def-module-const`; no sibling embeds a file at build or load time (`include_str!`, an asset import, a load-time read in application code = 0 lines).
+- `resolution-receiver-pointer-vs-value` (b). every sibling: B6. A method call resolving to its method is the shared `def-enum-method`; value and pointer receivers have no form outside Go and Rust, and rust asks its receiver question under `resolution-by-value-receiver-trait` (lookup order, another question).
+- `def-func-type-implements-interface` (a). every sibling: B3. No sibling language lets a function type carry methods and so satisfy an interface (a callable interface or call signature in typescript = 0 lines).
+- `def-generated-file` (b). every sibling: B6. Shared `def-enum-method`; no sibling commits a generated file (`Code generated`, `DO NOT EDIT`, `@generated` = 0 lines in five lanes). rust generates at build time, asked under its own `def-build-script-generated`.
+- `hover-generated-marker` (hover). every sibling: B2. The string "DO NOT EDIT" is in no sibling lane; no generated file.
+
+**The same question under two ids** (same surface, the same kind of answer line; no id is renamed or re-keyed in this pass, and which name survives is left to a later ruling): `def-generic-constraint-union` here and `def-generic-pep695` in python; `def-method-value` here and `def-first-class-callable` in php; `def-method-expression` here and `def-callable-string` in php; `def-generic-struct-method` here and `def-generic-impl-two-params` in rust; `def-generic-registry-instantiation` here and `def-route-axum-generic-handler` in rust.
+
+**Ids that three or more lanes carry and this lane does not (box B.1; one id was open on main and mapped by the README (`def-async-function`)).** Each came into its third lane through this pass.
+
+- `def-new-in-initializer`: Go lacks the construct: Go has no parameter defaults.
+- `def-nullsafe-chain`: Go lacks the construct: Go has no null-safe member operator.
+- `imp-relative-import`: Go lacks the construct: an import path is the full module path; module mode rejects a relative one.
+- `impl-abstract-report`: Go lacks the construct: Go has no classes and no subclassing; the reports satisfy an interface by their method sets, which `impl-report-contract` asks.
+- `resolution-diamond-mro`: Go lacks the construct: a type declares no parents: interfaces are satisfied by method set, so no declaration reaches an ancestor by two paths.
+- `def-first-class-callable`: asked under the lane's own `def-method-value`: `book := s.BookSlot`, a method taken as a value.
+- `card-complete-hub`: NOT covered by the box's clause (the language has the construct, this lane's code does not): `Complete` has no caller in this lane's tree; incoming callers are asked on `TransitionTo` under the shared `hierarchy-incoming-transition`.
+- `def-typed-dict-key`: NOT covered by the box's clause (the language has the construct, this lane's code does not): Go has structs, but the lane's notifiers return a string and declare no delivery record; nearest lane-local id `def-anonymous-struct`.
+
+Box B.1 for this lane: open on 2 ids (marked above); the others are mapped.
+
+**Box D.2 after the pass: OPEN.** 62 ids are one-lane; the box can be ticked as written only when none of them is a question a sibling lane could ask unchanged, and the candidates listed above under B2, B4, B5 or B6 are such questions.
 
 ## Integrations (E.2)
 

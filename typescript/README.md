@@ -112,8 +112,8 @@ express `:id` syntax, as the rust, javascript, python and go lanes do (php binds
 | `bench/tasks.json` | 142 needle-based accuracy tasks (`from` → `expect` file/needle pairs): 44 original + 34 failure-mode surfaces (issue #9) + 9 TSX/ambient/paths/async edges + 5 document-symbol/call-hierarchy surfaces + 7 shared-id parity and depth-floor tasks + 13 TypeScript-only one-lane tasks and 8 route tasks (issue #223, wave 3) + 8 TypeScript-only one-lane tasks (bounce 1, rulings R18 and R19) + 3 ids carried from the javascript lane's common candidates (issue #223: `resolution-calculate-through-binding`, `refs-format-reference`, `refs-with-reference`; two-lane ids, in no one-lane count) + 11 ids carried from the common candidates of the python, php, go and rust lanes (issue #223: `def-generic-pep695`, `def-property`, `def-typed-dict-key`, `imp-relative-import`, `resolution-diamond-mro`, `card-complete-hub`, `def-new-in-initializer`, `def-nullsafe-chain`, `def-generic-struct-method`, `def-anonymous-struct`, `def-cross-crate-trait`; shared ids, in no one-lane count) |
 | `bench/verify-tasks/verify.mjs` | Self-check that every task needle still resolves to exactly one line |
 
-**One-lane ids (checklist D, ruling R20).** (a) 53 ids in `bench/tasks.json` are carried by this lane
-alone in `bench/matrix.json` (the 8 R12 route ids are two-lane since javascript's PR #234 merged). (b) 42 of those 53 sit on a construct only TypeScript has (type-level and
+**One-lane ids (checklist D, ruling R20).** (a) 51 ids in `bench/tasks.json` (53 before `def-generic-pinned-method` and `impl-abstract-report` were carried into sibling lanes) are carried by this lane
+alone in `bench/matrix.json` (the 8 R12 route ids are two-lane since javascript's PR #234 merged). (b) 42 of them sit on a construct only TypeScript has (type-level and
 declaration-level syntax: conditional, mapped, template-literal and indexed-access types, `infer`,
 `keyof` / `typeof` in type positions, type predicates, `satisfies`, `ThisType`, pattern index
 signatures, declaration merging, ambient declarations, `paths`, import types); the 11 common
@@ -140,9 +140,9 @@ against javascript so far:
 - not carried because the LANGUAGE lacks the construct: `def-jsx-component`, `def-jsx-factory`,
   `refs-jsx-component-usage` (no JSX in JavaScript as Node runs it) and, for javascript,
   `def-generic-pinned-method` (no generic interface to pin);
-- still to be looked at against the other lanes they name: `def-generic-pinned-method` (rust, go,
-  python), `def-method-overload` (python), `impl-abstract-report` (php, python, javascript),
-  `refs-type-only-report-row` (php, go, python).
+- looked at against the other lanes they name, in the section "After the cross-lane pass" below:
+  `def-generic-pinned-method` and `impl-abstract-report` are carried (rust, go; javascript, php, python);
+  `def-method-overload` and `refs-type-only-report-row` stay one-lane.
 
 Carried INTO this lane from javascript's common candidates:
 `resolution-calculate-through-binding`, `refs-format-reference`, `refs-with-reference`.
@@ -215,6 +215,29 @@ package, so a server that answers from the core project misses every site in `be
 example 6 of the 57 `refs-money-class` lines, all in `bench/src/dataset.ts`). Opening the files fixes
 references; it does not fix implementation or incoming calls across packages (`impl-repository-generic`,
 `hierarchy-incoming-transition` in the report).
+
+### After the cross-lane pass (issue #223)
+
+One rule for all six lanes (operator decision of 2026-11-30): a common candidate is carried into a sibling lane only where that lane's code already has the construct, under the same id, keyed from that lane's tree; no application code is written to create one. What follows is this lane's state after that pass.
+
+- **Column (a)**, one-lane ids in `bench/tasks.json`: **51** (53 before the pass). Columns (b) and (c) are unchanged: no id of theirs was touched.
+- **Carried out of this lane** (2, now shared ids, in no one-lane count): `def-generic-pinned-method` (rust, go), `impl-abstract-report` (php, javascript, python).
+- **Carried into this lane** (14, keyed from this tree): `card-complete-hub`, `def-anonymous-struct`, `def-cross-crate-trait`, `def-generic-pep695`, `def-generic-struct-method`, `def-new-in-initializer`, `def-nullsafe-chain`, `def-property`, `def-typed-dict-key`, `imp-relative-import`, `refs-format-reference`, `refs-with-reference`, `resolution-calculate-through-binding`, `resolution-diamond-mro`.
+
+**Common candidates that stay one-lane (2 of the four that name lanes other than javascript; the javascript side is sorted above), each with the reason per sibling lane.** B2: the sibling's code lacks the construct though its language has it. B3: the sibling's language or framework lacks it. B4: the sibling asks it under a shared id. B5: the sibling asks the same question under its own one-lane id (no id is renamed in this pass). B6: a plain question (both the line asked from and the answer line are plain) that every sibling asks under shared ids. B2, B4, B5 and B6 keep box D.2 open; B3 does not. The class is the own-lines test ruled for this pass: a = the line asked from or the answer line is written in syntax or an API only this language or framework has, b = both lines are plain.
+
+- `def-method-overload` (a). python: B2. `@overload` appears twice (atelier_core/support/helpers.py:26, :30), on a free function, which the two-lane `def-overload` asks; no overloaded method.
+- `refs-type-only-report-row` (a). python: B2. ReportRow is a NamedTuple constructed at run time (75 lines name it), so its references are not type-only; the lane has type-only declarations (Protocols) but not this one. php, go: B3. No declaration that exists only for the type checker; ReportRow is a class and a struct.
+
+**Ids that three or more lanes carry and this lane does not (box B.1; the list was empty on main).** Each came into its third lane through this pass.
+
+- `refs-trait-usage`: asked under the two-lane id `refs-with-reference`: the references of this lane's mixin, the `withReference` factory.
+- `def-closure-field`: NOT covered by the box's clause (the language has the construct, this lane's code does not): TypeScript can type a field as a function, and no class of the lane calls a function-valued field.
+- `def-first-class-callable`: NOT covered by the box's clause (the language has the construct, this lane's code does not): a method can be taken as a value (`this.send.bind(this)`), and no line of the lane does it.
+
+Box B.1 for this lane: open on 2 ids (marked above); the others are mapped.
+
+**Box D.2 after the pass: OPEN.** 51 ids are one-lane; the box can be ticked as written only when none of them is a question a sibling lane could ask unchanged, and the candidates listed above under B2, B4, B5 or B6 are such questions.
 
 ## Indexer surfaces (checklist section E)
 
