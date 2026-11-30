@@ -393,6 +393,8 @@ test("guard: an exported GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE (a hook's env
     git(foreign, "init", "-q");
     writeFileSync(join(foreign, "keep.txt"), "keep\n");
     git(foreign, "add", "keep.txt");
+    // An untracked file: a `git add -A` that follows the exported GIT_DIR / GIT_WORK_TREE would stage it.
+    writeFileSync(join(foreign, "untracked.txt"), "untracked\n");
     const foreignConfig = readFileSync(join(foreign, ".git", "config"), "utf8");
 
     // Export them for the rest of this test, as git does for a hook: to this file's own git calls
