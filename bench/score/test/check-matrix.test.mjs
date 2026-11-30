@@ -9,7 +9,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { closeSync, cpSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, closeSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { devNull, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -90,9 +90,13 @@ function gitInit(root) {
 
 /**
  * check-matrix on the copy. The environment is this process's own (so an exported GIT_DIR reaches
- * the script, which must not follow it) plus HERMETIC_GIT.
+ * the script, which must not follow it) plus HERMETIC_GIT, plus `extraEnv` (runWith).
  */
 function run(root, ...args) {
+    return runWith(root, {}, ...args);
+}
+
+function runWith(root, extraEnv, ...args) {
     // stdout goes to a file, not a pipe: check-matrix.mjs used to end in process.exit() right after
     // printing its grid (~25 KB), and through a pipe on Linux CI the tail of it was lost (the #221
     // pattern, seen on PR #236's first run). A file is written synchronously, whatever the script does.
@@ -101,7 +105,7 @@ function run(root, ...args) {
     let result;
     try {
         result = spawnSync(process.execPath, [join(root, "bench", "check-matrix.mjs"), ...args], {
-            cwd: root, encoding: "utf8", stdio: ["ignore", out, "pipe"], env: { ...process.env, ...HERMETIC_GIT },
+            cwd: root, encoding: "utf8", stdio: ["ignore", out, "pipe"], env: { ...process.env, ...HERMETIC_GIT, ...extraEnv },
         });
     } finally {
         closeSync(out);
@@ -308,6 +312,10 @@ test("guard: a list task's count equals its implementations list", (t) => {
     }), new RegExp(`^matrix: FAIL ${splitLane}:${escape(split.id)}: exact_count ${exact} disagrees with extends_count \\+ implements_count ${extendsCount + implementsCount + 1}`));
 });
 
+const TARGET = "bench/conformance/src/crlf.txt";
+const NESTED = "bench/conformance/src/.gitattributes";
+const UNSET_LINE = `${TARGET} -text\n`;
+
 test("guard: .gitattributes keeps crlf.txt -text, as the last line that sets text for it", (t) => {
     const normalised = /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt/;
     assertRefused(t, (root) => {
@@ -316,8 +324,8 @@ test("guard: .gitattributes keeps crlf.txt -text, as the last line that sets tex
         assert.ok(text.includes("bench/conformance/src/crlf.txt -text\n"));
         writeFileSync(path, text.replace("bench/conformance/src/crlf.txt -text\n", ""));
     }, normalised);
-    assertRefused(t, (root) => appendText(root, ".gitattributes", "*.txt text\n"), /\(the last line setting text for it is "\*\.txt text"\)/);
-    assertRefused(t, (root) => appendText(root, ".gitattributes", "bench/** text eol=lf\n"), /\(the last line setting text for it is "bench\/\*\* text eol=lf"\)/);
+    assertRefused(t, (root) => appendText(root, ".gitattributes", "*.txt text\n"), /\(git check-attr says text: set\)/);
+    assertRefused(t, (root) => appendText(root, ".gitattributes", "bench/** text eol=lf\n"), /\(git check-attr says text: set\)/);
     assertRefused(t, (root) => rmSync(join(root, ".gitattributes")), /^matrix: FAIL \.gitattributes is missing/);
 
     // Lines that do not match the file, or that do not set text, leave it alone.
@@ -327,57 +335,52 @@ test("guard: .gitattributes keeps crlf.txt -text, as the last line that sets tex
     assert.equal(result.status, 0, result.stderr);
 });
 
-test("guard: .gitattributes as git reads it: a double star matching no directory, and a nested .gitattributes", (t) => {
-    const cases = [
-        ["a /**/ pattern", (root) => appendText(root, ".gitattributes", "bench/conformance/src/**/crlf.txt text\n")],
-        ["a nested file", (root) => writeFileSync(join(root, "bench", "conformance", "src", ".gitattributes"), "crlf.txt text\n")],
-    ];
-    // Outside a work tree (the copy is no git repository): the parser reads every .gitattributes on the path.
-    for (const [label, mutate] of cases) {
-        assertRefused(t, mutate, /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt \(the last line setting text for it is /, label);
-    }
-    // In a work tree git itself is asked.
-    for (const [label, mutate] of cases) {
-        assertRefused(t, (root) => {
-            gitInit(root);
-            mutate(root);
-        }, /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt \(git check-attr says text: set\)/, label);
-    }
+test("guard: git reads the .gitattributes files of the copy: a double star matching no directory, a nested file, a comment on a line", (t) => {
+    const verdict = (value) => new RegExp(`^matrix: FAIL \\.gitattributes lets git normalise the line endings of ${escape(TARGET)} \\(git check-attr says text: ${value}\\)`);
+    const swapUnsetLine = (line) => (root) => {
+        const path = join(root, ".gitattributes");
+        writeFileSync(path, readFileSync(path, "utf8").replace(UNSET_LINE, line));
+    };
+    // The copy is a plain directory, as a `git archive` extract is: git still answers.
+    assertRefused(t, (root) => appendText(root, ".gitattributes", "bench/conformance/src/**/crlf.txt text\n"), verdict("set"));
+    assertRefused(t, (root) => writeFileSync(join(root, NESTED), "crlf.txt text\n"), verdict("set"));
+    // The two lines the PR #246 reviews showed a hand-written reader passing and git refusing.
+    assertRefused(t, swapUnsetLine("bench/**\\/conformance/src/crlf.txt -text\n"), verdict("auto"));
+    assertRefused(t, swapUnsetLine(`${TARGET} -text # keep the CRLF bytes\n`), verdict("auto"));
     // Only `unset` passes: with the `-text` line gone git says `auto` (the `* text=auto` line), and
     // with no line left for the file it says `unspecified`.
-    const withoutUnset = (root) => writeFileSync(join(root, ".gitattributes"), readFileSync(join(root, ".gitattributes"), "utf8").replace("bench/conformance/src/crlf.txt -text\n", ""));
-    assertRefused(t, (root) => {
-        gitInit(root);
-        withoutUnset(root);
-    }, /\(git check-attr says text: auto\)/);
-    assertRefused(t, (root) => {
-        gitInit(root);
-        writeFileSync(join(root, ".gitattributes"), "*.md diff=markdown\n");
-    }, /\(git check-attr says text: unspecified\)/);
-    const root = scratch(t);
-    gitInit(root);
-    const result = run(root, "--write", "--matrix-only");
+    assertRefused(t, swapUnsetLine(""), verdict("auto"));
+    assertRefused(t, (root) => writeFileSync(join(root, ".gitattributes"), "*.md diff=markdown\n"), verdict("unspecified"));
+    const result = run(scratch(t), "--write", "--matrix-only");
     assert.equal(result.status, 0, result.stderr);
 });
 
-// m8 and m3 of the PR #236 delta review: git answers from inside ANY repository, and about whichever
-// one the environment names, so check-matrix must ask only when the copy is its own work tree.
-test("guard: a copy unpacked inside another git work tree is read from disk, not from that repository", (t) => {
+// m8 and m3 of the PR #236 delta review, (b) of the PR #246 bounce 2: a copy unpacked inside another
+// work tree is judged by its own files. The outer repository would change the answer if it were
+// asked: its $GIT_DIR/info/attributes (the strongest source of attributes there is) sets `text` for
+// every path, which no .gitattributes of the copy can undo.
+test("guard: a copy unpacked inside another git work tree is judged by its own files, not by that repository's", (t) => {
     const outer = mkdtempSync(join(tmpdir(), "check-matrix-outer-"));
     t.after(() => rmSync(outer, { recursive: true, force: true }));
     git(outer, "init", "-q");
+    writeFileSync(join(outer, ".gitattributes"), "* text eol=crlf\n");
+    mkdirSync(join(outer, ".git", "info"), { recursive: true });
+    writeFileSync(join(outer, ".git", "info", "attributes"), "* text\n");
 
-    // The outer repository tracks none of the copy's files: `git ls-files` lists no lane source there.
+    // The outer repository tracks none of the copy's files, and sets text for them all: the copy still passes.
     const root = scratch(t, outer);
+    assert.equal(git(root, "check-attr", "text", "--", TARGET).trim().endsWith(": text: set"), true, "the outer repository would refuse the file");
     const result = run(root, "--write", "--matrix-only");
     assert.equal(result.status, 0, result.stderr);
 
-    // And its attributes are not this tree's: the parser answers, from the copy's own files.
+    // And what refuses it is the copy's own file.
     const nested = scratch(t, outer);
-    writeFileSync(join(nested, "bench", "conformance", "src", ".gitattributes"), "crlf.txt text\n");
+    writeFileSync(join(nested, NESTED), "crlf.txt -text\n");
+    assert.equal(run(nested, "--write", "--matrix-only").status, 0, "a nested file that unsets text is no refusal");
+    writeFileSync(join(nested, NESTED), "crlf.txt text\n");
     const refused = run(nested, "--write", "--matrix-only");
     assert.equal(refused.status, 1);
-    assert.match(refused.stderr, /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt \(the last line setting text for it is "crlf\.txt text" in bench\/conformance\/src\/\.gitattributes\)/);
+    assert.match(refused.stderr, /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt \(git check-attr says text: set\)/);
 });
 
 test("guard: an exported GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE (a hook's environment) change nothing", (t) => {
@@ -386,6 +389,7 @@ test("guard: an exported GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE (a hook's env
     git(foreign, "init", "-q");
     writeFileSync(join(foreign, "keep.txt"), "keep\n");
     git(foreign, "add", "keep.txt");
+    const foreignConfig = readFileSync(join(foreign, ".git", "config"), "utf8");
 
     // Export them for the rest of this test, as git does for a hook: to this file's own git calls
     // and, through run(), to check-matrix.
@@ -402,34 +406,111 @@ test("guard: an exported GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE (a hook's env
         }
     });
 
-    // The copy is its own work tree: git is still asked about it, not about the exported repository.
-    const root = scratch(t);
-    gitInit(root);
-    const result = run(root, "--write", "--matrix-only");
-    assert.equal(result.status, 0, result.stderr);
-    assertRefused(t, (copy) => {
-        gitInit(copy);
-        writeFileSync(join(copy, "bench", "conformance", "src", ".gitattributes"), "crlf.txt text\n");
-    }, /\(git check-attr says text: set\)/);
-    // Outside a work tree nothing is asked of the exported repository either.
+    // One path for every copy: git is asked about the copy, never about the exported repository, a
+    // copy that is a work tree of its own included.
     const plain = run(scratch(t), "--write", "--matrix-only");
     assert.equal(plain.status, 0, plain.stderr);
+    const own = scratch(t);
+    gitInit(own);
+    const ownResult = run(own, "--write", "--matrix-only");
+    assert.equal(ownResult.status, 0, ownResult.stderr);
+    const setNested = (copy) => writeFileSync(join(copy, NESTED), "crlf.txt text\n");
+    assertRefused(t, setNested, /\(git check-attr says text: set\)/);
+    assertRefused(t, (copy) => {
+        gitInit(copy);
+        setNested(copy);
+    }, /\(git check-attr says text: set\)/);
 
     // Neither this file's `git init` / `git add -A` nor check-matrix wrote to the exported repository.
     assert.equal(git(foreign, "ls-files"), "keep.txt\n");
+    assert.equal(readFileSync(join(foreign, ".git", "config"), "utf8"), foreignConfig);
 });
 
-// m6 of the PR #236 delta review: outside a work tree a parser stands in for git, and it read
-// bracket expressions, macros and case otherwise than git. Each row below is put to git itself
-// (the copy made a work tree, core.ignorecase false and then true) and to the parser (a plain
-// copy). The row states what git answers, so the table also pins git; the parser must pass the
-// file exactly when git does under BOTH settings.
-test("guard: outside a work tree .gitattributes is read as git reads it, and case is judged for both kinds of file system", (t) => {
-    const TARGET = "bench/conformance/src/crlf.txt";
-    const NESTED = "bench/conformance/src/.gitattributes";
+// (d) of the PR #246 bounce 2: the user's attributes file ($XDG_CONFIG_HOME/git/attributes) is not read.
+// The copy's own lines leave `text` unspecified for the file, so nothing of the repository masks it:
+// a user file that unsets it is what would make the guard pass.
+test("guard: a user attributes file that unsets text for the file is ignored", (t) => {
+    const xdg = mkdtempSync(join(tmpdir(), "check-matrix-xdg-"));
+    t.after(() => rmSync(xdg, { recursive: true, force: true }));
+    mkdirSync(join(xdg, "git"));
+    writeFileSync(join(xdg, "git", "attributes"), `${TARGET} -text\n`);
+
+    const repository = scratch(t);
+    writeFileSync(join(repository, ".gitattributes"), "*.md diff=markdown\n");
+    gitInit(repository);
+    // The probe path is sound: a git that does read the user file says `unset`.
+    const readsUserFile = spawnSync("git", ["check-attr", "text", "--", TARGET], {
+        cwd: repository, encoding: "utf8", env: { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_ATTR_NOSYSTEM: "1", XDG_CONFIG_HOME: xdg },
+    });
+    assert.match(readsUserFile.stdout, /: text: unset\s*$/);
+
+    const root = scratch(t);
+    writeFileSync(join(root, ".gitattributes"), "*.md diff=markdown\n");
+    const result = runWith(root, { XDG_CONFIG_HOME: xdg }, "--write", "--matrix-only");
+    assert.equal(result.status, 1, `not refused: ${lastLine(result.stdout)}`);
+    assert.match(result.stderr, /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt \(git check-attr says text: unspecified\)/);
+});
+
+// (e) of the PR #246 bounce 2, and requirement 2: the guard fails closed, and leaves nothing behind.
+// A `git` that is missing, exits non-zero or prints nothing readable is a refusal that says so; the
+// temporary directory (TMPDIR of the run) is empty after every kind of run, and the copy is unchanged.
+test("guard: when git cannot answer the run is refused by name, and nothing is left behind or written into the tree", (t) => {
+    const listing = (dir) => readdirSync(dir, { recursive: true }).sort();
+    const tempDir = () => {
+        const dir = mkdtempSync(join(tmpdir(), "check-matrix-tmp-"));
+        t.after(() => rmSync(dir, { recursive: true, force: true }));
+        return dir;
+    };
+    const shim = (body) => {
+        const dir = tempDir();
+        const path = join(dir, "git");
+        writeFileSync(path, `#!/bin/sh\n${body}\n`);
+        chmodSync(path, 0o755);
+        return dir;
+    };
+    const refusedBy = (env, pattern, label) => {
+        const root = scratch(t);
+        const temp = tempDir();
+        const files = listing(root);
+        const result = runWith(root, { ...env, TMPDIR: temp }, "--write", "--matrix-only");
+        assert.equal(result.status, 1, `${label}: not refused: ${lastLine(result.stdout)}`);
+        assert.match(result.stderr, pattern, label);
+        assert.deepEqual(listing(temp), [], `${label}: the temporary directory is removed`);
+        assert.deepEqual(listing(root), files, `${label}: nothing is written into the checked tree`);
+    };
+    // (e) git not on PATH.
+    refusedBy({ PATH: tempDir() }, /^matrix: FAIL \.gitattributes cannot be checked: git could not be run for init \(.*ENOENT.*\); the check asks git \(on PATH\)/, "git not on PATH");
+    if (process.platform === "win32") {
+        return;
+    }
+    refusedBy({ PATH: shim("exit 3") }, /^matrix: FAIL \.gitattributes cannot be checked: git exited 3 for init/, "git exits non-zero at init");
+    refusedBy({ PATH: shim('case "$*" in *check-attr*) echo "no answer here" >&2; exit 4;; esac; exit 0') }, /cannot be checked: git exited 4 for check-attr with core\.ignorecase=false: no answer here/, "git exits non-zero at check-attr");
+    refusedBy({ PATH: shim("exit 0") }, /cannot be checked: git printed no answer it can read for check-attr with core\.ignorecase=false/, "git prints nothing");
+    refusedBy({ PATH: shim('case "$*" in *check-attr*) echo "bench: text: set up" ;; esac; exit 0') }, /cannot be checked: git printed no answer it can read for check-attr with core\.ignorecase=false/, "git prints something else");
+    // A run git answers leaves the temporary directory empty too, refusal or pass.
+    for (const nested of [undefined, "crlf.txt text\n"]) {
+        const root = scratch(t);
+        const temp = tempDir();
+        if (nested !== undefined) {
+            writeFileSync(join(root, NESTED), nested);
+        }
+        const files = listing(root);
+        const result = runWith(root, { TMPDIR: temp }, "--write", "--matrix-only");
+        assert.equal(result.status, nested === undefined ? 0 : 1, result.stderr);
+        assert.deepEqual(listing(temp), [], "the temporary directory is removed");
+        assert.deepEqual(listing(root), files, "nothing is written into the checked tree");
+    }
+});
+
+// m6 of the PR #236 delta review, as the PR #246 bounce 2 ruled it: git answers every run, so there is
+// no parser to compare. Each row below is put to git itself (a real repository made of the copy,
+// core.ignorecase false and then true) and to check-matrix (a plain copy, no repository): the row states
+// what git answers, so the table pins git, and check-matrix must pass the file exactly when git says
+// `unset` under BOTH settings. A handful of rows, one per kind of difference the reviews found.
+test("guard: .gitattributes is judged as git reads it, under both settings of core.ignorecase", (t) => {
     const committed = readFileSync(join(REPO_ROOT, ".gitattributes"), "utf8");
-    const unsetLine = `${TARGET} -text\n`;
-    assert.ok(committed.endsWith("\n") && committed.includes(unsetLine));
+    assert.ok(committed.endsWith("\n") && committed.includes(UNSET_LINE));
+    const swap = (line) => (text) => text.replace(UNSET_LINE, line);
     const U = "unset";
     const N = "normalised";
     // [what the row shows, lines appended to the top-level file (or a function of it), a nested
@@ -439,72 +520,45 @@ test("guard: outside a work tree .gitattributes is read as git reads it, and cas
         ["a pattern without a slash", "*.txt text\n", undefined, [N, N]],
         ["a pattern anchored at the top does not reach the file", "/crlf.txt text\n", undefined, [U, U]],
         ["a nested file wins over the top-level one", "", "crlf.txt text\n", [N, N]],
-        // Bracket expressions.
-        ["a bracket expression that holds the letter", "crlf.tx[t] text\n", undefined, [N, N]],
-        ["a range that does not hold it", "crlf.tx[a-s] text\n", undefined, [U, U]],
         ["a negated range", "crlf.[!a-s]xt text\n", undefined, [N, N]],
-        ["a negation that excludes the letter", "crlf.[^t]xt text\n", undefined, [U, U]],
-        ["a POSIX class", "[[:alpha:]]rlf.txt text\n", undefined, [N, N]],
-        ["[:punct:] for the dot", "crlf[[:punct:]]txt text\n", undefined, [N, N]],
-        ["a POSIX class that does not hold it", "crlf[[:digit:]]txt text\n", undefined, [U, U]],
         ["an unknown POSIX class matches nothing", "crlf.tx[[:letter:]t] text\n", undefined, [U, U]],
-        ["a bracket expression in an anchored pattern", "bench/conformance/sr[c]/crlf.txt text\n", undefined, [N, N]],
-        ["a bracket expression never matches a slash", "bench/conformance[/]src/crlf.txt text\n", undefined, [U, U]],
-        ["a bracket that is never closed matches nothing", "crlf.tx[t text\n", undefined, [U, U]],
-        ["a closing bracket first in the expression is a member", "crlf.tx[]t] text\n", undefined, [N, N]],
-        ["a range written backwards holds nothing, the member beside it counts", "crlf.tx[z-at] text\n", undefined, [N, N]],
-        // Escapes and quoting.
-        ["an escaped dot", "crlf\\.txt text\n", undefined, [N, N]],
-        ["an escaped letter", "cr\\lf.txt text\n", undefined, [N, N]],
-        ["an escaped closing bracket is a member, not the end", "crlf.tx[\\]t] text\n", undefined, [N, N]],
-        ["an escaped end of a range", "crlf.tx[a-\\z] text\n", undefined, [N, N]],
-        ["a double-quoted pattern", `"${TARGET}" text\n`, undefined, [N, N]],
-        ["the unsetting line double-quoted", (text) => text.replace(unsetLine, `"${TARGET}" -text\n`), undefined, [U, U]],
-        ["the unsetting line double-quoted, its dot escaped (a quoted backslash, then git's own escape)", (text) => text.replace(unsetLine, '"bench/conformance/src/crlf\\\\.txt" -text\n'), undefined, [U, U]],
-        ["a double-quoted pattern with an octal escape (refused by the parser, unread)", '"bench/conformance/src/crlf\\056txt" text\n', undefined, [N, N]],
-        ["a negative pattern is ignored", "!crlf.txt text\n", undefined, [U, U]],
-        // Macros.
+        ["a double-quoted pattern with an octal escape", '"bench/conformance/src/crlf\\056txt" text\n', undefined, [N, N]],
         ["a macro", "[attr]mine text\ncrlf.txt mine\n", undefined, [N, N]],
-        ["a macro defined after its use", "crlf.txt mine\n[attr]mine text\n", undefined, [N, N]],
-        ["a macro that unsets, after a line that sets", "crlf.txt text\n[attr]mine -text\ncrlf.txt mine\n", undefined, [U, U]],
-        ["a macro unset again by a later line", "[attr]mine text\ncrlf.txt mine\ncrlf.txt -mine\n", undefined, [U, U]],
-        ["a macro inside a macro", "[attr]inner text\n[attr]outer inner\ncrlf.txt outer\n", undefined, [N, N]],
-        ["a macro defined in a nested file does not count", "", "[attr]mine text\ncrlf.txt mine\n", [U, U]],
-        ["a macro of the top-level file used in a nested file", "[attr]mine text\n", "crlf.txt mine\n", [N, N]],
+        ["a double-quoted macro definition (M3 of the PR #246 review)", (text) => swap(`${TARGET} keep\n`)(text) + '"[attr]keep" -text\n', undefined, [U, U]],
         ["binary after text", "crlf.txt text\ncrlf.txt binary\n", undefined, [U, U]],
-        // Order on one line, and values other than set and unset.
         ["the later attribute of one line wins", "crlf.txt text -text\n", undefined, [U, U]],
-        ["and the other way round", "crlf.txt -text text\n", undefined, [N, N]],
-        ["!text leaves it unspecified", "crlf.txt !text\n", undefined, [N, N]],
         ["text=auto is not unset", `${TARGET} text=auto\n`, undefined, [N, N]],
-        // Case: git's answer depends on core.ignorecase, the parser takes the stricter one.
-        ["a line that sets text, in another case", "CRLF.TXT text\n", undefined, [U, N]],
-        ["an anchored line in another case", "BENCH/conformance/src/crlf.txt text\n", undefined, [U, N]],
-        ["a range in another case is folded", "crlf.tx[S-U] text\n", undefined, [U, N]],
-        ["[:upper:] is folded", "crlf.tx[[:upper:]] text\n", undefined, [U, N]],
-        ["a single member of a bracket expression is not folded", "crlf.tx[T] text\n", undefined, [U, U]],
-        ["so a later unsetting line with such a member does not undo a folded setting line", "CRLF.TXT text\ncrlf.tx[T] -text\n", undefined, [U, N]],
-        ["the only unsetting line, in another case", (text) => text.replace(unsetLine, "bench/conformance/src/CRLF.TXT -text\n"), undefined, [N, U]],
         // A line git drops whole: it holds an attribute name git cannot take (I1 of the PR #246 review).
-        ["the unsetting line with a trailing # comment: git drops the line", (text) => text.replace(unsetLine, `${TARGET} -text # keep the CRLF bytes\n`), undefined, [N, N]],
-        ["the unsetting line with eol:crlf (a colon is no name character): dropped too", (text) => text.replace(unsetLine, `${TARGET} -text eol:crlf\n`), undefined, [N, N]],
-        // An escaped character is read as it stands, even when case is folded (M1), and `**\/` is `**/` (M2).
-        ["an escaped capital is not folded: the setting line reaches the file only when case is folded, and the unsetting one does not undo it", "CRLF.TXT text\ncrlf.\\TXT -text\n", undefined, [U, N]],
-        ["an escaped capital alone matches nothing, folded or not", "crlf.\\TXT text\n", undefined, [U, U]],
-        ["**\\/ at the start is **/", "**\\/crlf.txt text\n", undefined, [N, N]],
-        // A double-quoted [attr] line defines a macro, as an unquoted one does (M3).
-        ["a double-quoted macro definition", (text) => text.replace(unsetLine, `${TARGET} keep\n`) + '"[attr]keep" -text\n', undefined, [U, U]],
+        ["the unsetting line with a trailing # comment", swap(`${TARGET} -text # keep the CRLF bytes\n`), undefined, [N, N]],
+        ["the unsetting line with eol:crlf", swap(`${TARGET} -text eol:crlf\n`), undefined, [N, N]],
+        // A double star: `**/` takes zero directories, `**\/` one or more, a run of three stars is read as two.
+        ["**\\/ at the start", "**\\/crlf.txt text\n", undefined, [N, N]],
+        ["**\\/ with no directory between (I-A of the PR #246 delta review)", swap("bench/**\\/conformance/src/crlf.txt -text\n"), undefined, [N, N]],
+        ["**/ with no directory between, the control", swap("bench/**/conformance/src/crlf.txt -text\n"), undefined, [U, U]],
+        ["a run of three stars before a slash (m-C)", "***/crlf.txt text\n", undefined, [N, N]],
+        // Whitespace git does not split on (m-D): a no-break space joins the pattern and its attribute.
+        ["the unsetting line joined to its attribute by a no-break space", swap(`${TARGET} -text\n`), undefined, [N, N]],
+        // Case: git's answer depends on core.ignorecase, and the file passes only when `unset` under both.
+        ["a line that sets text, in another case", "CRLF.TXT text\n", undefined, [U, N]],
+        ["[:upper:] is folded", "crlf.tx[[:upper:]] text\n", undefined, [U, N]],
+        ["the only unsetting line, in another case", swap("bench/conformance/src/CRLF.TXT -text\n"), undefined, [N, U]],
+        ["an escaped capital is not folded, so the unsetting line does not undo the setting one", "CRLF.TXT text\ncrlf.\\TXT -text\n", undefined, [U, N]],
+        ["an escaped capital alone matches nothing", "crlf.\\TXT text\n", undefined, [U, U]],
     ];
 
     const plain = scratch(t);
     const repository = scratch(t);
     gitInit(repository);
-    const answer = (root, label) => {
-        const result = run(root, "--write", "--matrix-only");
+    const gitSays = () => ["false", "true"].map((ignoreCase) => {
+        git(repository, "config", "core.ignorecase", ignoreCase);
+        return /: text: unset\s*$/.test(git(repository, "check-attr", "text", "--", TARGET)) ? U : N;
+    });
+    const checkMatrixSays = () => {
+        const result = run(plain, "--write", "--matrix-only");
         if (result.status === 0) {
             return U;
         }
-        assert.match(result.stderr, /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt /, label);
+        assert.match(result.stderr, /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt /);
         return N;
     };
     for (const [label, top, nested, git_] of rows) {
@@ -516,12 +570,9 @@ test("guard: outside a work tree .gitattributes is read as git reads it, and cas
                 writeFileSync(join(root, NESTED), nested);
             }
         }
-        const asGit = ["false", "true"].map((ignoreCase) => {
-            git(repository, "config", "core.ignorecase", ignoreCase);
-            return answer(repository, label);
-        });
+        const asGit = gitSays();
         assert.deepEqual(asGit, git_, `${label}: git's answer (core.ignorecase false, true)`);
-        assert.equal(answer(plain, label), asGit.every((state) => state === U) ? U : N, `${label}: the parser`);
+        assert.equal(checkMatrixSays(), asGit.every((state) => state === U) ? U : N, `${label}: check-matrix`);
     }
 });
 
@@ -736,6 +787,9 @@ test("guard: a deliberate gap names the extractor as a whole word and says it is
     assertRefused(t, gap("rust", "Reqwest HTTP", "Reqwest keeps this lane gapless across every outbound call."), refused("rust", "Reqwest HTTP", "Reqwest"));
     // m4 of the PR #246 review (M4): a hyphen joins words, so "stop-gap" is no statement of a gap.
     assertRefused(t, gap("rust", "Reqwest HTTP", "Reqwest is the stop-gap client every outbound call in this lane uses."), refused("rust", "Reqwest HTTP", "Reqwest"));
+    // m-A of the PR #246 delta review: the hyphen is no boundary at either end of a name (go-resty is a module path, not resty) or of the word.
+    assertRefused(t, gap("go", "resty", "go-resty is a deliberate gap: this lane makes no outgoing call"), refused("go", "resty", "resty"));
+    assertRefused(t, gap("rust", "Reqwest HTTP", "Reqwest is gap-free: every outbound call in this lane goes through it."), refused("rust", "Reqwest HTTP", "Reqwest"));
 
     for (const [lane, extractor, text] of [
         ["python", "SQLAlchemy", "sqlalchemy is a deliberate gap: this lane has no database layer."], // any case

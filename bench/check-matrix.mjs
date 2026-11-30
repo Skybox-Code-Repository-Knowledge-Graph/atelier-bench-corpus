@@ -41,7 +41,8 @@
 // 5. Prints a coverage grid and `matrix: OK (<n> canonical ids, <m> lanes)`, or the first
 //    violation, and exits accordingly.
 
-import { readFileSync, writeFileSync, existsSync, readdirSync, realpathSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, readdirSync, realpathSync, mkdtempSync, rmSync } from "node:fs";
+import { devNull, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
@@ -81,8 +82,8 @@ const SKYBOX_EXTRACTORS = {
 const QUOTE_MIN_WORDS = 5;
 // A deliberate-gap quote says so: the word "gap" or "gaps", in any case, joined to no other letter, digit or hyphen ("stop-gap" is not one).
 const GAP_WORD = /(?<![-A-Za-z0-9])gaps?(?![-A-Za-z0-9])/i;
-// An attribute name git takes in .gitattributes (attr.c attr_name_valid): not a `-`, and no other character.
-const ATTRIBUTE_NAME = /^[A-Za-z0-9_.][-A-Za-z0-9_.]*$/;
+// core.ignorecase readings crlfAttributesProblem asks git under: the file passes only when `text` is unset under both.
+const IGNORECASE_READINGS = ["false", "true"];
 const KNOWN_ARGS = ["--write", "--matrix-only"];
 // The variables through which a caller's environment tells git WHICH repository, work tree and index
 // to use (git exports them to hooks; `git rev-parse --local-env-vars` lists them). check-matrix asks
@@ -90,12 +91,6 @@ const KNOWN_ARGS = ["--write", "--matrix-only"];
 // carry configuration stay.
 const GIT_LOCATING_ENV = ["GIT_DIR", "GIT_WORK_TREE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
     "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE", "GIT_NAMESPACE", "GIT_PREFIX"];
-// POSIX character classes of a .gitattributes bracket expression, as regex class bodies
-// (bracketExpression). Declared here, above the entry call below, like every other constant.
-const POSIX_CLASSES = {
-    alnum: "A-Za-z0-9", alpha: "A-Za-z", blank: " \\t", cntrl: "\\x00-\\x1f\\x7f", digit: "0-9", graph: "\\x21-\\x7e", lower: "a-z",
-    print: "\\x20-\\x7e", punct: "\\x21-\\x2f\\x3a-\\x40\\x5b-\\x60\\x7b-\\x7e", space: " \\t\\n\\v\\f\\r", upper: "A-Z", xdigit: "0-9A-Fa-f",
-};
 
 // Known lane verify commands. A lane is included only when its directory carries
 // bench/tasks.json on disk -- a lane that does not exist yet is simply omitted (issue #5).
@@ -241,7 +236,7 @@ function runCheck() {
     return 0;
 }
 
-/** The first static guard that fails, or undefined. Reads files only; spawns nothing. */
+/** The first static guard that fails, or undefined. Reads files and asks git about one file (crlfAttributesProblem); runs no lane verifier. */
 function staticProblem(lanes) {
     return crlfFixtureProblem()
         ?? crlfAttributesProblem()
@@ -630,8 +625,12 @@ function laneSources(lane) {
 
 /** git, run in REPO_ROOT, about the repository REPO_ROOT sits in whatever the caller exports. */
 function git(args) {
-    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !GIT_LOCATING_ENV.includes(name)));
-    return spawnSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", env });
+    return spawnSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", env: callerEnv() });
+}
+
+/** This process's environment without the variables that tell git which repository, work tree and index to use. */
+function callerEnv() {
+    return Object.fromEntries(Object.entries(process.env).filter(([name]) => !GIT_LOCATING_ENV.includes(name)));
 }
 
 /**
@@ -676,33 +675,20 @@ function duplicateIdProblem(lanes) {
 /**
  * .gitattributes keeps bench/conformance/src/crlf.txt out of line-ending normalisation (issue
  * #223; crlfFixtureProblem checks only the bytes checked out now): its `text` attribute must be
- * unset. In a git work tree git itself is asked (`git check-attr text`). Outside one (a `git
- * archive` or tarball extract) parsedTextAttribute computes the attribute from the .gitattributes
- * files on the path, in git's own order.
- * What that fallback reads as git does: `*`, `?`, the double star (leading or between slashes, also
- * written `**\/`: zero or more directories; trailing: everything inside), bracket expressions
- * (ranges, `!` or `^` negation, `[:class:]`), a backslash escape (the escaped character is read as
- * it stands, never case-folded), a pattern without a slash matched against the file name, a
- * double-quoted pattern, `[attr]` macros defined in the top-level file (also double-quoted, as git
- * reads the prefix on the unquoted name) and `binary`, a later line or a later attribute on a line
- * overriding an earlier one, and a line git drops whole because one of its attribute names is
- * invalid (a `#` comment after the attributes, `eol:crlf`) or reserved (`builtin_`), which the
- * parser skips too.
- * Where it differs from git, and how:
- *   - case: git folds case when core.ignorecase is true (what `git init` sets on a
- *     case-insensitive file system); an extract has no configuration to read. The file passes
- *     only when `text` is unset under BOTH readings, so a line that reaches the file only when
- *     case is folded is counted when it sets `text` and not counted when it unsets it;
- *   - a double-quoted pattern that is never closed, or that holds an escape other than `\\`, is
- *     refused by name (git reads C-style escapes there; the fixture's path needs none);
- *   - $GIT_DIR/info/attributes and the user's and the system's attributes files are not read (an
- *     extract has no $GIT_DIR), nor are git's limits on line length and file size applied;
- *   - the `builtin_` reservation is the one git 2.50.1 applies; no table row pins it, since another
- *     git version may reserve other names;
- *   - the parser was compared with `git check-attr` on the rows of the test table and on 14 more
- *     cases (among them a trailing comment, `eol:crlf`, `builtin_x`, the same comment in a nested
- *     file, an escaped capital, `**\/`, a quoted `[attr]`); a pattern form outside both was not
- *     compared.
+ * unset, and git is the one that says so, for every run: in a work tree, in a `git archive` or
+ * tarball extract, in a copy unpacked inside another repository.
+ *   - The question is `git check-attr text` against an EMPTY git directory made in a temporary
+ *     directory, with REPO_ROOT as its work tree. git then reads the .gitattributes files of the
+ *     checked tree itself, and nothing of any repository REPO_ROOT may sit in.
+ *   - The environment git sees names no repository (GIT_LOCATING_ENV is dropped) and no user or
+ *     system configuration or attributes file: GIT_CONFIG_GLOBAL, GIT_CONFIG_NOSYSTEM and
+ *     GIT_ATTR_NOSYSTEM are set, and core.attributesFile is the null device.
+ *   - git is asked twice, with core.ignorecase false and true (what `git init` sets on a
+ *     case-insensitive file system): the file passes only when `text` is unset under both.
+ *   - Nothing is written into the checked tree, and the temporary directory is removed on every
+ *     way out.
+ * The one assumption is git on PATH, as everywhere else in this script. When git cannot be run,
+ * exits non-zero or prints no answer it can read, the run is refused, and the message names which.
  */
 function crlfAttributesProblem() {
     const target = relative(CRLF_FIXTURE_PATH);
@@ -710,212 +696,54 @@ function crlfAttributesProblem() {
     if (!existsSync(GITATTRIBUTES_PATH)) {
         return `.gitattributes is missing; ${fix}`;
     }
-    const state = gitTextAttribute(target) ?? parsedTextAttribute(target);
-    if (!state.unset) {
-        return `.gitattributes lets git normalise the line endings of ${target} (${state.why}); ${fix}`;
-    }
-    return undefined;
-}
-
-/** `git check-attr text` for a path, when REPO_ROOT is the top of a git work tree; else undefined. */
-function gitTextAttribute(path) {
-    if (!inOwnWorkTree()) {
-        return undefined;
-    }
-    const attr = git(["check-attr", "text", "--", path]);
-    const value = /: text: (\S+)\s*$/.exec(attr.stdout ?? "")?.[1];
-    if (attr.error || attr.status !== 0 || value === undefined) {
-        return undefined;
-    }
-    return { unset: value === "unset", why: `git check-attr says text: ${value}` };
-}
-
-/**
- * The fallback outside a work tree: `text` for a path as git computes it. Every .gitattributes
- * from the root down to the file's directory is read; git then takes the lines deepest file
- * first, last line first, last attribute first, and the FIRST value it meets for an attribute
- * stands. A macro that a line sets is expanded on the spot, by the same rule.
- */
-function parsedTextAttribute(path) {
-    const exact = parsedAttribute(path, "text", false);
-    if (!exact.unset) {
-        return exact;
-    }
-    const folded = parsedAttribute(path, "text", true);
-    return folded.unset ? exact : { unset: false, why: `${folded.why}, which reaches the file when git ignores case (core.ignorecase)` };
-}
-
-/** Whether git takes an attribute token of a .gitattributes line: a name after an optional `-` or `!`, up to any `=`. */
-function gitAttributeTokenIsValid(token) {
-    const name = /^[-!]?([^=]*)/.exec(token)[1];
-    return ATTRIBUTE_NAME.test(name) && !name.startsWith("builtin_");
-}
-
-/** One attribute of a path from the .gitattributes files on it; `ignoreCase` as core.ignorecase. */
-function parsedAttribute(path, attribute, ignoreCase) {
-    const dirs = path.split("/").slice(0, -1).map((_, index, parts) => `${parts.slice(0, index + 1).join("/")}/`);
-    const macros = new Map([["binary", ["-diff", "-merge", "-text"]]]);
-    const lines = [];
-    for (const dir of ["", ...dirs]) {
-        const file = join(REPO_ROOT, dir, ".gitattributes");
-        if (!existsSync(file)) {
-            continue;
+    const unanswered = (why) => `.gitattributes cannot be checked: ${why}; the check asks git (on PATH) for the text attribute of ${target}`;
+    const failure = (result, what) => {
+        if (result.error) {
+            return unanswered(`git could not be run for ${what} (${result.error.message})`);
         }
-        for (const raw of readFileSync(file, "utf8").split(/\r?\n/)) {
-            const line = raw.trim();
-            if (line === "" || line.startsWith("#")) {
-                continue;
-            }
-            const where = dir === "" ? "" : ` in ${dir}.gitattributes`;
-            const quoted = line.startsWith('"') ? /^"((?:[^"\\]|\\.)*)"(?:\s+(.*))?$/.exec(line) : null;
-            if (line.startsWith('"') && (quoted === null || !/^(?:[^\\]|\\\\)*$/.test(quoted[1]))) {
-                return { unset: false, why: `the line "${line}"${where} quotes its pattern in a way this check does not read outside a git work tree` };
-            }
-            const [pattern, ...attributes] = quoted === null
-                ? line.split(/\s+/)
-                : [quoted[1].replaceAll("\\\\", "\\"), ...(quoted[2] ?? "").split(/\s+/).filter((word) => word !== "")];
-            // git drops a line whole when one of its attribute names is invalid (a `#` comment after
-            // the attributes, `eol:crlf`) or reserved (`builtin_`): it warns and reads nothing of it.
-            if (!attributes.every(gitAttributeTokenIsValid)) {
-                continue;
-            }
-            if (pattern.startsWith("[attr]")) { // git reads the prefix on the unquoted name: a quoted `"[attr]x"` defines a macro too
-                // A macro definition counts in the top-level file only; the last one of a name wins.
-                if (dir === "") {
-                    macros.set(pattern.slice("[attr]".length), attributes);
-                }
-                continue;
-            }
-            // (git ignores a line whose pattern starts with `!`; read as a literal it cannot match a
-            // path that does not start with one, so the fixture needs no case made of it.)
-            if (gitPatternMatches(pattern, path.slice(dir.length), ignoreCase)) {
-                lines.push({ attributes, why: `the last line setting ${attribute} for it is "${line}"${where}` });
-            }
-        }
-    }
-
-    const values = new Map();
-    const take = (token, why) => {
-        const [, prefix, name, value] = /^([-!]?)([^=\s]+?)(?:=(.*))?$/.exec(token) ?? [];
-        if (name === undefined || values.has(name)) {
-            return;
-        }
-        const set = prefix === "" && value === undefined;
-        values.set(name, { state: prefix === "-" ? "unset" : prefix === "!" ? "unspecified" : set ? "set" : value, why });
-        if (set && macros.has(name)) {
-            for (const inner of [...macros.get(name)].reverse()) {
-                take(inner, why);
-            }
-        }
+        return result.status === 0 ? undefined : unanswered(`git exited ${result.status} for ${what}: ${(result.stderr ?? "").trim().split("\n")[0]}`);
     };
-    for (const { attributes, why } of [...lines].reverse()) {
-        for (const token of [...attributes].reverse()) {
-            take(token, why);
+    let scratchDir;
+    try {
+        scratchDir = mkdtempSync(join(tmpdir(), "check-matrix-attr-"));
+        const gitDir = join(scratchDir, "e.git");
+        const initFailure = failure(attributeGit(["init", "--bare", "-q", gitDir], scratchDir), "init");
+        if (initFailure !== undefined) {
+            return initFailure;
+        }
+        for (const ignoreCase of IGNORECASE_READINGS) {
+            const reading = `check-attr with core.ignorecase=${ignoreCase}`;
+            const asked = attributeGit([
+                `--git-dir=${gitDir}`, `--work-tree=${REPO_ROOT}`,
+                "-c", "core.bare=false", "-c", `core.attributesFile=${devNull}`, "-c", `core.ignorecase=${ignoreCase}`,
+                "check-attr", "text", "--", target,
+            ], REPO_ROOT);
+            const askedFailure = failure(asked, reading);
+            if (askedFailure !== undefined) {
+                return askedFailure;
+            }
+            const value = /: text: (\S+)\s*$/.exec(asked.stdout ?? "")?.[1];
+            if (value === undefined) {
+                return unanswered(`git printed no answer it can read for ${reading}`);
+            }
+            if (value !== "unset") {
+                return `.gitattributes lets git normalise the line endings of ${target} (git check-attr says text: ${value}${ignoreCase === "true" ? " with core.ignorecase=true" : ""}); ${fix}`;
+            }
+        }
+        return undefined;
+    } catch (error) {
+        return unanswered(error.message);
+    } finally {
+        if (scratchDir !== undefined) {
+            rmSync(scratchDir, { recursive: true, force: true });
         }
     }
-    const found = values.get(attribute);
-    return found === undefined
-        ? { unset: false, why: `no line unsets ${attribute} for it` }
-        : { unset: found.state === "unset", why: found.why };
 }
 
-/**
- * A .gitattributes pattern against a path relative to that file's directory, as git's wildmatch
- * reads it. A bracket expression never matches a slash; one that is never closed, or that names
- * an unknown `[:class:]`, makes the whole pattern match nothing. With `ignoreCase` (git's
- * core.ignorecase) the path and the pattern's literal characters are folded to lower case, as git
- * folds them; inside a bracket expression git folds a range and `[:upper:]` but not a single
- * member, so `[T]` then matches neither `t` nor `T`.
- */
-function gitPatternMatches(pattern, path, ignoreCase = false) {
-    if (pattern.endsWith("/")) {
-        return false; // a directory-only pattern never matches a file
-    }
-    // A slash at the start or in the middle anchors the pattern to the file's directory.
-    const anchored = pattern.includes("/");
-    const glob = pattern.startsWith("/") ? pattern.slice(1) : pattern;
-    const fold = (text) => (ignoreCase ? text.replace(/[A-Z]/g, (char) => char.toLowerCase()) : text);
-    const subject = fold(anchored ? path : path.slice(path.lastIndexOf("/") + 1));
-    const literal = (char) => char.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");
-    let regex = "";
-    for (let index = 0; index < glob.length;) {
-        const doubleStar = glob.startsWith("**/", index) ? 3 : glob.startsWith("**\\/", index) ? 4 : 0;
-        if (doubleStar > 0 && (index === 0 || glob[index - 1] === "/")) {
-            regex += "(?:.*/)?"; // `**/` (or `**\/`) at the start and `/**/` match zero or more directories
-            index += doubleStar;
-        } else if (glob.startsWith("/**", index) && index + 3 === glob.length) {
-            regex += "/.*"; // a trailing `/**` matches everything inside
-            index += 3;
-        } else if (glob[index] === "*") {
-            regex += "[^/]*";
-            while (glob[index] === "*") {
-                index += 1;
-            }
-        } else if (glob[index] === "?") {
-            regex += "[^/]";
-            index += 1;
-        } else if (glob[index] === "[") {
-            const bracket = bracketExpression(glob, index, literal, ignoreCase);
-            if (bracket === undefined) {
-                return false;
-            }
-            regex += bracket.regex;
-            index = bracket.end;
-        } else if (glob[index] === "\\") {
-            if (index + 1 === glob.length) {
-                return false; // a backslash that escapes nothing
-            }
-            regex += literal(glob[index + 1]); // an escaped character is read as it stands, never folded
-            index += 2;
-        } else {
-            regex += literal(fold(glob[index]));
-            index += 1;
-        }
-    }
-    return new RegExp(`^${regex}$`).test(subject);
-}
-
-/**
- * The bracket expression that opens at glob[start]: its regex and the index after it, or undefined.
- * `ignoreCase`: the text it meets is already lower case (gitPatternMatches), so a range also takes
- * the lower-case form of the capitals it spans, and `[:upper:]` takes every letter.
- */
-function bracketExpression(glob, start, literal, ignoreCase) {
-    let index = start + 1;
-    const negated = glob[index] === "!" || glob[index] === "^";
-    index += negated ? 1 : 0;
-    let body = "";
-    for (let first = true; index < glob.length; first = false) {
-        if (glob[index] === "]" && !first) {
-            return { regex: `(?!/)[${negated ? "^" : ""}${body}]`, end: index + 1 };
-        }
-        const named = glob.startsWith("[:", index) ? /^\[:([^\]]*):\]/.exec(glob.slice(index)) : null;
-        if (named !== null) {
-            if (POSIX_CLASSES[named[1]] === undefined) {
-                return undefined;
-            }
-            body += ignoreCase && named[1] === "upper" ? POSIX_CLASSES.alpha : POSIX_CLASSES[named[1]];
-            index += named[0].length;
-            continue;
-        }
-        // One member, a backslash escaping the next character; then a range when a `-` follows.
-        const escaped = glob[index] === "\\" && index + 1 < glob.length;
-        const low = glob[index + (escaped ? 1 : 0)];
-        index += escaped ? 2 : 1;
-        if (glob[index] === "-" && index + 1 < glob.length && glob[index + 1] !== "]") {
-            const highEscaped = glob[index + 1] === "\\" && index + 2 < glob.length;
-            const high = glob[index + (highEscaped ? 2 : 1)];
-            index += highEscaped ? 3 : 2;
-            if (low <= high) { // a range written backwards holds nothing
-                body += `${literal(low)}-${literal(high)}`;
-                const [from, to] = [low > "A" ? low : "A", high < "Z" ? high : "Z"];
-                body += ignoreCase && from <= to ? `${from.toLowerCase()}-${to.toLowerCase()}` : "";
-            }
-        } else {
-            body += literal(low);
-        }
-    }
-    return undefined;
+/** git for crlfAttributesProblem: the caller's environment without what locates a repository, and without user or system configuration. */
+function attributeGit(args, cwd) {
+    const env = { ...callerEnv(), GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_ATTR_NOSYSTEM: "1" };
+    return spawnSync("git", args, { cwd, encoding: "utf8", env });
 }
 
 /**
