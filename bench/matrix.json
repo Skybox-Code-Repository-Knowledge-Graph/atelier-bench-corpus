@@ -53,7 +53,8 @@
     "card-complete-hub": {
       "surface": "call_hierarchy",
       "lanes": [
-        "php"
+        "php",
+        "typescript"
       ]
     },
     "card-embedded-promotion": {
@@ -117,6 +118,7 @@
     "def-anonymous-struct": {
       "surface": "definition",
       "lanes": [
+        "typescript",
         "go"
       ]
     },
@@ -370,7 +372,8 @@
     "def-cross-crate-trait": {
       "surface": "definition",
       "lanes": [
-        "rust"
+        "rust",
+        "typescript"
       ]
     },
     "def-dataclass-field": {
@@ -726,6 +729,7 @@
     "def-generic-pep695": {
       "surface": "definition",
       "lanes": [
+        "typescript",
         "python"
       ]
     },
@@ -744,6 +748,7 @@
     "def-generic-struct-method": {
       "surface": "definition",
       "lanes": [
+        "typescript",
         "go"
       ]
     },
@@ -1107,13 +1112,15 @@
     "def-new-in-initializer": {
       "surface": "definition",
       "lanes": [
-        "php"
+        "php",
+        "typescript"
       ]
     },
     "def-nullsafe-chain": {
       "surface": "definition",
       "lanes": [
-        "php"
+        "php",
+        "typescript"
       ]
     },
     "def-operator-overload": {
@@ -1192,6 +1199,7 @@
     "def-property": {
       "surface": "definition",
       "lanes": [
+        "typescript",
         "python"
       ]
     },
@@ -1639,6 +1647,7 @@
     "def-typed-dict-key": {
       "surface": "definition",
       "lanes": [
+        "typescript",
         "python"
       ]
     },
@@ -1978,6 +1987,7 @@
     "imp-relative-import": {
       "surface": "import-precision",
       "lanes": [
+        "typescript",
         "python"
       ]
     },
@@ -2599,6 +2609,7 @@
     "resolution-diamond-mro": {
       "surface": "resolution",
       "lanes": [
+        "typescript",
         "python"
       ]
     },

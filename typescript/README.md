@@ -109,7 +109,7 @@ express `:id` syntax, as the rust, javascript, python and go lanes do (php binds
 
 | Artifact | Role |
 | --- | --- |
-| `bench/tasks.json` | 131 needle-based accuracy tasks (`from` → `expect` file/needle pairs): 44 original + 34 failure-mode surfaces (issue #9) + 9 TSX/ambient/paths/async edges + 5 document-symbol/call-hierarchy surfaces + 7 shared-id parity and depth-floor tasks + 13 TypeScript-only one-lane tasks and 8 route tasks (issue #223, wave 3) + 8 TypeScript-only one-lane tasks (bounce 1, rulings R18 and R19) + 3 ids carried from the javascript lane's common candidates (issue #223: `resolution-calculate-through-binding`, `refs-format-reference`, `refs-with-reference`; two-lane ids, in no one-lane count) |
+| `bench/tasks.json` | 142 needle-based accuracy tasks (`from` → `expect` file/needle pairs): 44 original + 34 failure-mode surfaces (issue #9) + 9 TSX/ambient/paths/async edges + 5 document-symbol/call-hierarchy surfaces + 7 shared-id parity and depth-floor tasks + 13 TypeScript-only one-lane tasks and 8 route tasks (issue #223, wave 3) + 8 TypeScript-only one-lane tasks (bounce 1, rulings R18 and R19) + 3 ids carried from the javascript lane's common candidates (issue #223: `resolution-calculate-through-binding`, `refs-format-reference`, `refs-with-reference`; two-lane ids, in no one-lane count) + 11 ids carried from the common candidates of the python, php, go and rust lanes (issue #223: `def-generic-pep695`, `def-property`, `def-typed-dict-key`, `imp-relative-import`, `resolution-diamond-mro`, `card-complete-hub`, `def-new-in-initializer`, `def-nullsafe-chain`, `def-generic-struct-method`, `def-anonymous-struct`, `def-cross-crate-trait`; shared ids, in no one-lane count) |
 | `bench/verify-tasks/verify.mjs` | Self-check that every task needle still resolves to exactly one line |
 
 **One-lane ids (checklist D, ruling R20).** (a) 53 ids in `bench/tasks.json` are carried by this lane
@@ -146,6 +146,14 @@ against javascript so far:
 
 Carried INTO this lane from javascript's common candidates:
 `resolution-calculate-through-binding`, `refs-format-reference`, `refs-with-reference`.
+Carried INTO this lane from the other lanes' common candidates, each keyed from this tree: from python
+`def-generic-pep695` (a generic function; the id keeps python's name), `def-property` (a get accessor),
+`def-typed-dict-key` (an interface as a record type), `imp-relative-import`, `resolution-diamond-mro`
+(an interface reached by two paths, on `DailyRevenueReport`); from php `card-complete-hub`,
+`def-new-in-initializer`, `def-nullsafe-chain`; from go `def-generic-struct-method` and
+`def-anonymous-struct`; from rust `def-cross-crate-trait`. Two of them take their use from a test
+line, `packages/core/tests/errors.test.ts`: nothing else in the lane reads `clientVisible` or calls
+`atelierParseReference`.
 
 **Route ids shared with javascript (ruling R12).** The five URL-keyed ids (`def-route-nestjs`,
 `def-route-remix`, `def-route-sveltekit`, `def-route-nuxt`, `def-route-expo`) carry `expect.kind`
