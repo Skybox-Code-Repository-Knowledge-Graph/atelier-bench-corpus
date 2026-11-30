@@ -526,6 +526,15 @@ const QUOTED = {
     Python: ["FastAPI", "Flask", "Django", "SQLAlchemy", "Pydantic"],
     Go: ["net/http", "gorilla/mux", "chi", "gin", "echo", "fiber", "resty"],
 };
+// Ruling R3's classes as the "Classes" table of bench/TOOL-SURFACE.md states them (label, cell), and
+// the class a coverage row therefore gives each extractor.
+const CLASSES = [
+    ["Route parser (E.1)", "Rust: Axum routes. PHP: Laravel routes. TypeScript and JavaScript: Express, NestJS, Hono, Fastify, Remix, SvelteKit, Nuxt, Expo. Python: FastAPI, Flask, Django. Go: net/http, gorilla/mux, chi, gin, echo, fiber"],
+    ["ORM, schema or serialization (E.2)", "PHP: Eloquent. Python: SQLAlchemy, Pydantic"],
+    ["Other", "Rust: Reqwest HTTP. PHP: Guzzle, Inertia (PHP side), Blade. Go: resty"],
+];
+const classOf = (extractor) => (["Eloquent", "SQLAlchemy", "Pydantic"].includes(extractor) ? "ORM, schema or serialization"
+    : ["Reqwest HTTP", "Guzzle", "Inertia (PHP side)", "Blade", "resty"].includes(extractor) ? "other" : "route parser");
 // README text a lane could write for a deliberate gap and for a server pin; appended to the copy's
 // README by the tests that quote it.
 const PYTHON_GAP = "SQLAlchemy is a deliberate gap: the lane has no database layer, only Flask.";
@@ -533,8 +542,8 @@ const GO_PIN = "The language server this lane's stack starts is gopls v0.24.0.";
 const installedVersion = (root) => /inputs\.skybox_version \|\| '(\d+\.\d+\.\d+)'/.exec(readFileSync(join(root, ".github", "workflows", "score-tools.yml"), "utf8"))[1];
 
 /**
- * Write a TOOL-SURFACE.md into the copy: each lane's first extractor is a route parser scored by the
- * lane's first task, the others are `other` and not yet, and no server is pinned. `edit` changes
+ * Write a TOOL-SURFACE.md into the copy: each lane's first extractor is scored by the lane's first
+ * task, the others are not yet, each row carries its class of ruling R3, and no server is pinned. `edit` changes
  * the model before it is written. `quotedBefore` and a lane's `before` are lines put ahead of the
  * table of that section; a lane's `extra` are lines put after it.
  */
@@ -543,11 +552,13 @@ function writeSurface(root, edit = () => {}) {
         versionLines: [`Pinned version: \`${installedVersion(root)}\``],
         quoted: structuredClone(QUOTED),
         quotedBefore: [],
+        classes: structuredClone(CLASSES),
+        classesBefore: [],
         lanes: Object.fromEntries(LANES.map((lane) => {
             const first = readJson(root, `${lane}/bench/tasks.json`).tasks[0].id;
             const rows = QUOTED[LANGUAGE[lane]].map((extractor, index) => index === 0
-                ? { extractor, klass: "route parser", scoredBy: `\`${first}\``, gap: "", notYet: "" }
-                : { extractor, klass: "other", scoredBy: "", gap: "", notYet: "not yet" });
+                ? { extractor, klass: classOf(extractor), scoredBy: `\`${first}\``, gap: "", notYet: "" }
+                : { extractor, klass: classOf(extractor), scoredBy: "", gap: "", notYet: "not yet" });
             return [lane, { rows, servers: ["not pinned yet"], before: [], extra: [] }];
         })),
         separator: "| --- | --- | --- | --- | --- |",
@@ -556,7 +567,9 @@ function writeSurface(root, edit = () => {}) {
     const out = ["# Tool surface (test copy)", "", "## Scope (ruling R1)", "", ...model.versionLines, "", "## Framework extractors (ruling R2)", "",
         "```", "npm view (not run by this test)", "Pinned version: `0.0.1`", "```", "", ...model.quotedBefore,
         "| Language | Framework extractors |", "| --- | --- |",
-        ...Object.entries(model.quoted).map(([language, list]) => `| ${language} | ${list.join(", ")} |`), "", "## Per-lane coverage", ""];
+        ...Object.entries(model.quoted).map(([language, list]) => `| ${language} | ${list.join(", ")} |`), "",
+        "## Classes (ruling R3)", "", ...model.classesBefore, "| Class | Extractors | What it obliges the lane to carry |", "| --- | --- | --- |",
+        ...model.classes.map(([label, cell]) => `| ${label} | ${cell} | (test copy) |`), "", "## Per-lane coverage", ""];
     for (const [lane, { rows, servers, before, extra }] of Object.entries(model.lanes)) {
         out.push(`### ${lane}`, "", ...before, "| Extractor | Class | Scored by (task ids) | Deliberate gap (README text) | Not yet |", model.separator);
         out.push(...rows.map((row) => `| ${row.extractor} | ${row.klass} | ${row.scoredBy} | ${row.gap} | ${row.notYet} |`), "");
@@ -592,6 +605,45 @@ test("guard: the first table of a section is the one the guard reads there, or i
     assertRefused(t, (root) => writeSurface(root, (model) => {
         model.quotedBefore = notes;
     }), /^matrix: FAIL bench\/TOOL-SURFACE\.md: the first table under "Framework extractors \(ruling R2\)" must be the one whose header starts "Language \| Framework extractors" \(it starts "Note \| Text"\)/);
+});
+
+// Orchestrator ruling on relay 2121 (issue #223): a coverage row's Class cell was only checked for
+// being one of the three classes, so a route parser relabelled `other` could take a deliberate gap.
+// The class is read from the file's own "Classes (ruling R3)" table, the one source of it.
+test("guard: a coverage row carries the class the Classes table (ruling R3) gives its extractor", (t) => {
+    const relabelled = /^matrix: FAIL bench\/TOOL-SURFACE\.md: go chi: class "other", but the "Classes \(ruling R3\)" table of this file places chi under "route parser"$/m;
+    assertRefused(t, (root) => writeSurface(root, (model) => {
+        row(model, "go", "chi").klass = "other";
+    }), relabelled);
+    // The relabelled row with a gap quote that would pass for an `other` extractor: still refused.
+    assertRefused(t, (root) => {
+        const text = "chi is a deliberate gap: this lane routes with net/http only.";
+        appendText(root, "go/README.md", `\n${text}\n`);
+        writeSurface(root, (model) => {
+            setGap(model, "go", "chi", `"${text}"`).klass = "other";
+        });
+    }, relabelled);
+    assertRefused(t, (root) => writeSurface(root, (model) => {
+        row(model, "python", "SQLAlchemy").klass = "other";
+    }), /python SQLAlchemy: class "other", but the "Classes \(ruling R3\)" table of this file places SQLAlchemy under "ORM, schema or serialization"/);
+
+    // The table itself: every extractor of the quoted list sits in exactly one class.
+    const cell = (model, label) => model.classes.find(([name]) => name === label);
+    assertRefused(t, (root) => writeSurface(root, (model) => {
+        cell(model, "Route parser (E.1)")[1] = cell(model, "Route parser (E.1)")[1].replace("chi, ", "");
+    }), /^matrix: FAIL bench\/TOOL-SURFACE\.md: the "Classes \(ruling R3\)" table places Go chi in no class; every extractor of the quoted list sits in exactly one class$/m);
+    assertRefused(t, (root) => writeSurface(root, (model) => {
+        cell(model, "Other")[1] += ", chi";
+    }), /the "Classes \(ruling R3\)" table places Go chi in 2 classes \(route parser; other\)/);
+    assertRefused(t, (root) => writeSurface(root, (model) => {
+        model.classes = [];
+    }), /the "Classes \(ruling R3\)" table places PHP Laravel routes in no class/);
+    assertRefused(t, (root) => writeSurface(root, (model) => {
+        model.classes.push(["Client", "Go: resty"]);
+    }), /the "Classes \(ruling R3\)" table has a class "Client" that is not one of: route parser; ORM, schema or serialization; other/);
+    assertRefused(t, (root) => writeSurface(root, (model) => {
+        model.classesBefore = ["| Note | Text |", "| --- | --- |", "| a | b |", ""];
+    }), /the first table under "Classes \(ruling R3\)" must be the one whose header starts "Class \| Extractors" \(it starts "Note \| Text"\)/);
 });
 
 test("guard: TOOL-SURFACE.md names only task ids its lanes have", (t) => {

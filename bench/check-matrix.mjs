@@ -254,6 +254,10 @@ function staticProblem(lanes) {
  *     coverage table ("### <lane>" under "## Per-lane coverage") has one row per extractor of that
  *     list, in that order. Both are the FIRST table of their section (markdownTables reads no
  *     other), told by the start of the header: another table put first is refused as such;
+ *   - its "Classes (ruling R3)" table places every extractor of each lane's language in exactly one
+ *     class, and a coverage row's Class cell is that class: a route parser relabelled `other`
+ *     could otherwise take a deliberate gap. The file's own table is the one source of the
+ *     classes; this script holds no second copy of it;
  *   - each row fills exactly one of Scored by (backticked ids, each in the lane's tasks.json),
  *     Deliberate gap (double-quoted lane README text that names the extractor as a whole word and
  *     holds the word "gap"; never for a route parser, ruling R3) and Not yet (`not yet`);
@@ -310,6 +314,29 @@ function toolSurfaceProblem(lanes) {
     const quoted = new Map(quotedList.rows.map(([language, list = ""]) => [language, list.split(", ")]));
     const serverPrefix = "Language server (E.5): ";
 
+    // Ruling R3's classes, from the file's own table: "<language>\n<extractor>" -> every class the
+    // table lists it under. A cell reads "Rust: Axum routes. TypeScript and JavaScript: Express, NestJS".
+    const classTable = firstTable("Classes (ruling R3)", "Class", "Extractors");
+    if (classTable.problem !== undefined) {
+        return classTable.problem;
+    }
+    const classesOf = new Map();
+    for (const [label = "", listed = ""] of classTable.rows) {
+        const klass = [...EXTRACTOR_CLASSES].find((known) => known.toLowerCase() === label.replace(/\s*\(E\.\d+\)$/, "").toLowerCase());
+        if (klass === undefined) {
+            return `${where}: the "Classes (ruling R3)" table has a class ${JSON.stringify(label)} that is not one of: ${[...EXTRACTOR_CLASSES].join("; ")}`;
+        }
+        for (const group of listed.split(". ")) {
+            const [, languages = "", extractors = ""] = /^([^:]+): (.+?)\.?$/.exec(group) ?? [];
+            for (const language of languages.split(/, | and /)) {
+                for (const extractor of extractors.split(", ")) {
+                    const key = `${language}\n${extractor}`;
+                    classesOf.set(key, [...(classesOf.get(key) ?? []), klass]);
+                }
+            }
+        }
+    }
+
     for (const lane of lanes) {
         const language = LANE_LANGUAGES[lane.name];
         const manifestPath = join(REPO_ROOT, lane.name, "bench", "tasks.json");
@@ -319,6 +346,12 @@ function toolSurfaceProblem(lanes) {
         const expected = SKYBOX_EXTRACTORS[language];
         if ((quoted.get(language) ?? []).join("\n") !== expected.join("\n")) {
             return `${where}: the quoted ${language} list is [${(quoted.get(language) ?? []).join(", ")}], but skybox ${SKYBOX_EXTRACTORS.version} ships [${expected.join(", ")}] (SKYBOX_EXTRACTORS, ruling R2)`;
+        }
+        for (const extractor of expected) {
+            const placed = classesOf.get(`${language}\n${extractor}`) ?? [];
+            if (placed.length !== 1) {
+                return `${where}: the "Classes (ruling R3)" table places ${language} ${extractor} in ${placed.length === 0 ? "no class" : `${placed.length} classes (${placed.join("; ")})`}; every extractor of the quoted list sits in exactly one class`;
+            }
         }
         const coverage = firstTable(`Per-lane coverage > ${lane.name}`, "Extractor", "Class");
         if (coverage.problem !== undefined) {
@@ -346,6 +379,10 @@ function toolSurfaceProblem(lanes) {
             const at = `${where}: ${lane.name} ${extractor}`;
             if (!EXTRACTOR_CLASSES.has(klass)) {
                 return `${at}: class ${JSON.stringify(klass)} is not one of: ${[...EXTRACTOR_CLASSES].join("; ")}`;
+            }
+            const ruled = classesOf.get(`${language}\n${extractor}`)[0];
+            if (klass !== ruled) {
+                return `${at}: class ${JSON.stringify(klass)}, but the "Classes (ruling R3)" table of this file places ${extractor} under ${JSON.stringify(ruled)}`;
             }
             const filled = [scoredBy, gap, notYet].filter((cell) => cell !== "").length;
             if (filled !== 1) {
