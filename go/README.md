@@ -133,41 +133,43 @@ Lane-only extras:
 
 Lane-only ids, three numbers (rulings R13, R14, R19 and R20 of issue #223):
 
-- (a) one-lane ids in `bench/tasks.json`: **65**.
+- (a) one-lane ids in `bench/tasks.json`: **64**.
 - (b) of those, on a construct only Go has (the from or the answer sits on it; not a duplicate,
-  not a common candidate): **33**, listed below.
+  not a common candidate): **34**, listed below.
 - (c) of those, also passing the R19 trace (a mechanism-blind resolver, receiver type then member
   by name and the nearest preceding binding, does not land on the answer, and no native sibling
   construct or earlier task asks the same hook from the same kind of line): **15**, the
-  reviewer's list; none of the 15 ids added in bounce 1 (4 land, 11 are close calls).
+  reviewer's list; none of the 15 ids added in bounce 1 (3 land, 12 are close calls).
 
 | Sort | Ids | Count |
 | --- | --- | --- |
 | (b) and (c) | `def-build-tag-gated`, `def-named-result-deferred`, `def-struct-tag`, `resolution-embedded-field-name`, `resolution-arity-parameter-groups`, `resolution-init-ordering`, `parse-negative-bad-receiver`, `imp-internal-package`, `hierarchy-init-outgoing`, `def-embedded-promotion-four-levels`, `refs-promoted-method-call`, `card-embedded-promotion`, `hierarchy-promoted-callee`, `resolution-shadowed-stdlib-package`, `def-vendored-package-name` | 15 |
-| (b), R19 lands | `def-select-receive-ok` (a select case declares), `def-type-switch-guard-binding`, `refs-type-switch-guard` (one guard declaration for every clause), `def-short-var-redeclaration` (`:=` that only assigns `err`) | 4 |
-| (b), R19 close call | `refs-short-var-redeclaration`, `def-promotion-depth-over-order`, `refs-promotion-depth-loser` (the depth rule, not listing order), `def-embedded-interface-method`, `impl-through-embedded-interface` (an interface embedded in a struct), `impl-sealed-unexported-method` (a package-qualified unexported method), `def-goos-file-suffix` (the file name as build constraint), `def-anonymous-interface-case`, `def-struct-tag-embedded-flatten` (encoding/json flattens an embedded struct), `def-generate-directive-package`, `def-embed-directive-file`, `def-package-var-block` (a factored `var ( ... )` block), `imp-blank-import-side-effect` (`_ "path"`), `resolution-package-path-vs-name` (beside `def-vendored-package-name`) | 14 |
+| (b), R19 lands | `def-select-receive-ok` (a select case declares), `def-type-switch-guard-binding`, `refs-type-switch-guard` (one guard declaration for every clause) | 3 |
+| (b), R19 close call | `def-short-var-redeclaration` (`:=` that only assigns `err`; with javascript `var`), `refs-short-var-redeclaration`, `def-promotion-depth-over-order`, `refs-promotion-depth-loser` (the depth rule, not listing order), `def-embedded-interface-method`, `impl-through-embedded-interface` (an interface embedded in a struct), `impl-sealed-unexported-method` (a package-qualified unexported method), `def-goos-file-suffix` (the file name as build constraint), `def-struct-tag-embedded-flatten` (encoding/json flattens an embedded struct), `def-generate-directive-package`, `def-embed-directive-file`, `def-package-var-block` (a factored `var ( ... )` block), `imp-blank-import-side-effect` (`_ "path"`), `resolution-package-path-vs-name` (beside `def-vendored-package-name`) | 14 |
+| (b), Go-only syntax in the expected string (R20, box D.2 on its own words) | `hover-receive-only-channel` (`<-chan`), `hover-struct-tag` (a struct tag) | 2 |
 | not (b): a construct a sibling shares | `impl-structural-no-assertion` (typescript structural interfaces), `refs-func-type-handler` (a function type) | 2 |
 | not (b): route variant (R14, definition row only) | `def-route-default-mux`, `def-route-gorilla-mux`, `def-route-chi`, `def-route-gin`, `def-route-echo`, `def-route-fiber` | 6 |
-| not (b): common candidate (a sibling lane could ask it unchanged; for the follow-up lane) | `def-error-sentinel`, `def-method-value`, `def-method-expression`, `def-generic-two-params`, `def-generic-struct-method`, `def-generic-free-function-extra-param`, `def-generic-registry-instantiation`, `def-type-switch`, `def-anonymous-struct`, `dir-interface-embeds-interface`, `def-shadowing-promoted-method`, `resolution-same-name-package-support`, `def-channel-job`, `def-goroutine-select`, `def-defer-recover`, `def-init-registration`, `def-generic-constraint-union`, `def-embedded-asset`, `resolution-receiver-pointer-vs-value`, `def-func-type-implements-interface`, `def-generated-file`, `hover-generated-marker`, `hover-receive-only-channel`, `hover-struct-tag` | 24 |
+| not (b): common candidate (a sibling lane could ask it unchanged; for the follow-up lane) | `def-error-sentinel`, `def-method-value`, `def-method-expression`, `def-generic-two-params`, `def-generic-struct-method`, `def-generic-free-function-extra-param`, `def-generic-registry-instantiation`, `def-type-switch`, `def-anonymous-struct`, `dir-interface-embeds-interface`, `def-shadowing-promoted-method`, `resolution-same-name-package-support`, `def-channel-job`, `def-goroutine-select`, `def-defer-recover`, `def-init-registration`, `def-generic-constraint-union`, `def-embedded-asset`, `resolution-receiver-pointer-vs-value`, `def-func-type-implements-interface`, `def-generated-file`, `hover-generated-marker` | 22 |
 
-(b) is 33, of which 3 are named close calls in their notes (`def-package-var-block`,
-`imp-blank-import-side-effect`, `resolution-package-path-vs-name`): 30 without them, at the floor
-of 30, and 24 common candidates wait for the follow-up lane, so the section D lane-only row and
+(b) is 34, of which 3 are named in their notes as "in (b); a close call for (c)" (`def-package-var-block`,
+`imp-blank-import-side-effect`, `resolution-package-path-vs-name`): 31 without them, above the floor
+of 30, and 22 common candidates wait for the follow-up lane, so the section D lane-only row and
 box D.2 stay OPEN for this lane.
 
-R14 split of the 33 ids of (b) plus the route variants: language-specific unaided (the Go
-construct is on the from or the answer line) 20: `def-build-tag-gated`, `def-named-result-deferred`,
+R14 split of the 34 ids of (b) plus the route variants: language-specific unaided (the Go
+construct is on the from or the answer line) 19: `def-build-tag-gated`, `def-named-result-deferred`,
 `def-struct-tag`, `resolution-embedded-field-name`, `resolution-arity-parameter-groups`,
 `resolution-init-ordering`, `parse-negative-bad-receiver`, `imp-internal-package`,
 `hierarchy-init-outgoing`, `def-select-receive-ok`, `def-type-switch-guard-binding`,
 `refs-type-switch-guard`, `def-short-var-redeclaration`, `refs-short-var-redeclaration`,
-`def-anonymous-interface-case`, `def-struct-tag-embedded-flatten`, `def-generate-directive-package`,
+`def-struct-tag-embedded-flatten`, `def-generate-directive-package`,
 `def-embed-directive-file`, `def-package-var-block`, `imp-blank-import-side-effect`; language-specific
-by a note sentence 13: `def-embedded-promotion-four-levels`, `refs-promoted-method-call`,
+by a note sentence 15: `def-embedded-promotion-four-levels`, `refs-promoted-method-call`,
 `card-embedded-promotion`, `hierarchy-promoted-callee`, `resolution-shadowed-stdlib-package`,
 `def-vendored-package-name`, `def-promotion-depth-over-order`, `refs-promotion-depth-loser`,
 `def-embedded-interface-method`, `impl-through-embedded-interface`, `impl-sealed-unexported-method`,
-`def-goos-file-suffix`, `resolution-package-path-vs-name`; route variant 6.
+`def-goos-file-suffix`, `resolution-package-path-vs-name`, `hover-receive-only-channel`,
+`hover-struct-tag`; route variant 6.
 
 Lane-specific `kind` strings used in `expect` blocks: `structural`, `shadow_alias`, `same_name`,
 `path_name_divergence`, `receiver`, `arity`, `init_order`, `embedded_field`, `lane_local`, `syntax_error`,

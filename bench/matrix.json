@@ -114,12 +114,6 @@
         "php"
       ]
     },
-    "def-anonymous-interface-case": {
-      "surface": "definition",
-      "lanes": [
-        "go"
-      ]
-    },
     "def-anonymous-struct": {
       "surface": "definition",
       "lanes": [

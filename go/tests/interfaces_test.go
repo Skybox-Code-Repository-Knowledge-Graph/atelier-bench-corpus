@@ -73,6 +73,11 @@ func TestTypeSwitchAndAnonymousStruct(t *testing.T) {
 	if got := support.DescribeChoice(support.RightOf(7)); got != "right:7" {
 		t.Errorf("right = %s", got)
 	}
+	// A pointer's dynamic type is neither Left nor Right, so it reaches the default clause.
+	pointer := support.RightOf(7)
+	if got := support.DescribeChoice(&pointer); got != "unknown:"+pointer.Describe() || got != "unknown:7" {
+		t.Errorf("default clause = %s", got)
+	}
 	summary := support.AnonymousSummary(support.LeftOf("", "fallback"))
 	if summary.Kind != "left" || summary.Text != "fallback" {
 		t.Errorf("anonymous summary = %+v", summary)
