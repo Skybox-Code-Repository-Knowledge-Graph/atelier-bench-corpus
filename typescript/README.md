@@ -109,7 +109,7 @@ express `:id` syntax, as the rust, javascript, python and go lanes do (php binds
 
 | Artifact | Role |
 | --- | --- |
-| `bench/tasks.json` | 142 needle-based accuracy tasks (`from` → `expect` file/needle pairs): 44 original + 34 failure-mode surfaces (issue #9) + 9 TSX/ambient/paths/async edges + 5 document-symbol/call-hierarchy surfaces + 7 shared-id parity and depth-floor tasks + 13 TypeScript-only one-lane tasks and 8 route tasks (issue #223, wave 3) + 8 TypeScript-only one-lane tasks (bounce 1, rulings R18 and R19) + 3 ids carried from the javascript lane's common candidates (issue #223: `resolution-calculate-through-binding`, `refs-format-reference`, `refs-with-reference`; two-lane ids, in no one-lane count) + 11 ids carried from the common candidates of the python, php, go and rust lanes (issue #223: `def-generic-pep695`, `def-property`, `def-typed-dict-key`, `imp-relative-import`, `resolution-diamond-mro`, `card-complete-hub`, `def-new-in-initializer`, `def-nullsafe-chain`, `def-generic-struct-method`, `def-anonymous-struct`, `def-cross-crate-trait`; shared ids, in no one-lane count) |
+| `bench/tasks.json` | 144 needle-based accuracy tasks (`from` → `expect` file/needle pairs): 44 original + 34 failure-mode surfaces (issue #9) + 9 TSX/ambient/paths/async edges + 5 document-symbol/call-hierarchy surfaces + 7 shared-id parity and depth-floor tasks + 13 TypeScript-only one-lane tasks and 8 route tasks (issue #223, wave 3) + 8 TypeScript-only one-lane tasks (bounce 1, rulings R18 and R19) + 3 ids carried from the javascript lane's common candidates (issue #223: `resolution-calculate-through-binding`, `refs-format-reference`, `refs-with-reference`; two-lane ids, in no one-lane count) + 13 ids carried from the common candidates of the python, php, go and rust lanes (issue #223: `def-generic-pep695`, `def-property`, `def-typed-dict-key`, `imp-relative-import`, `resolution-diamond-mro`, `card-complete-hub`, `def-new-in-initializer`, `def-nullsafe-chain`, `def-generic-struct-method`, `def-anonymous-struct`, `def-cross-crate-trait`, `def-name-mangling`, `def-dunder-format`; shared ids, in no one-lane count) |
 | `bench/verify-tasks/verify.mjs` | Self-check that every task needle still resolves to exactly one line |
 
 **One-lane ids (checklist D, ruling R20).** (a) 51 ids in `bench/tasks.json` (53 before `def-generic-pinned-method` and `impl-abstract-report` were carried into sibling lanes) are carried by this lane
@@ -149,11 +149,14 @@ Carried INTO this lane from javascript's common candidates:
 Carried INTO this lane from the other lanes' common candidates, each keyed from this tree: from python
 `def-generic-pep695` (a generic function; the id keeps python's name), `def-property` (a get accessor),
 `def-typed-dict-key` (an interface as a record type), `imp-relative-import`, `resolution-diamond-mro`
-(an interface reached by two paths, on `DailyRevenueReport`); from php `card-complete-hub`,
+(an interface reached by two paths, on `DailyRevenueReport`), `def-name-mangling` (a `#private` field
+read inside its class; the id keeps python's name) and `def-dunder-format` (`String(...)` running a
+`toString` that no call site names); from php `card-complete-hub`,
 `def-new-in-initializer`, `def-nullsafe-chain`; from go `def-generic-struct-method` and
 `def-anonymous-struct`; from rust `def-cross-crate-trait`. Two of them take their use from a test
 line, `packages/core/tests/errors.test.ts`: nothing else in the lane reads `clientVisible` or calls
-`atelierParseReference`.
+`atelierParseReference`. `def-dunder-format` is asked from a test line the lane already had
+(`packages/app/tests/views.test.ts`).
 
 **Route ids shared with javascript (ruling R12).** The five URL-keyed ids (`def-route-nestjs`,
 `def-route-remix`, `def-route-sveltekit`, `def-route-nuxt`, `def-route-expo`) carry `expect.kind`
@@ -222,22 +225,25 @@ One rule for all six lanes (operator decision of 2026-11-30): a common candidate
 
 - **Column (a)**, one-lane ids in `bench/tasks.json`: **51** (53 before the pass). Columns (b) and (c) are unchanged: no id of theirs was touched.
 - **Carried out of this lane** (2, now shared ids, in no one-lane count): `def-generic-pinned-method` (rust, go), `impl-abstract-report` (php, javascript, python, go).
-- **Carried into this lane** (14, keyed from this tree): `card-complete-hub`, `def-anonymous-struct`, `def-cross-crate-trait`, `def-generic-pep695`, `def-generic-struct-method`, `def-new-in-initializer`, `def-nullsafe-chain`, `def-property`, `def-typed-dict-key`, `imp-relative-import`, `refs-format-reference`, `refs-with-reference`, `resolution-calculate-through-binding`, `resolution-diamond-mro`.
+- **Carried into this lane** (16, keyed from this tree): `card-complete-hub`, `def-anonymous-struct`, `def-cross-crate-trait`, `def-dunder-format`, `def-generic-pep695`, `def-generic-struct-method`, `def-name-mangling`, `def-new-in-initializer`, `def-nullsafe-chain`, `def-property`, `def-typed-dict-key`, `imp-relative-import`, `refs-format-reference`, `refs-with-reference`, `resolution-calculate-through-binding`, `resolution-diamond-mro`.
+- **One carried key is not scorable**: `resolution-calculate-through-binding` plans under no rule of `bench/score` (the scorer marks it unscorable, as it marks the javascript original it was carried from). Every other key carried into this lane plans under the rule of its source-lane original.
 
 **Common candidates that stay one-lane (2 of the four that name lanes other than javascript; the javascript side is sorted above), each with the reason per sibling lane.** B2: the sibling's code lacks the construct though its language has it. B3: the sibling's language or framework lacks it. B4: the sibling asks it under a shared id. B5: the sibling asks the same question under its own one-lane id (no id is renamed in this pass). B6: a plain question (both the line asked from and the answer line are plain) that every sibling asks under shared ids. B2, B4, B5 and B6 keep box D.2 open; B3 does not. The class is the own-lines test ruled for this pass: a = the line asked from or the answer line is written in syntax or an API only this language or framework has, b = both lines are plain.
 
 - `def-method-overload` (a). python: B2. `@overload` appears twice (atelier_core/support/helpers.py:26, :30), on a free function, which the two-lane `def-overload` asks; no overloaded method.
 - `refs-type-only-report-row` (a). python: B2. ReportRow is a NamedTuple constructed at run time (75 lines name it), so its references are not type-only; the lane has type-only declarations (Protocols) but not this one. php, go: B3. No declaration that exists only for the type checker; ReportRow is a class and a struct.
 
-**Ids that three or more lanes carry and this lane does not (box B.1; the list was empty on main).** Each came into its third lane through this pass.
+**Which sibling lanes were searched.** A candidate was read against the sibling lanes its entry names, against every lane that now carries it and, once three lanes carried it, against every remaining lane (box B.1). Of this lane's 11 candidates at the wave-3 merge, the seven that name javascript (sorted above) were read against javascript only. Of the other four, 2 were read against all five sibling lanes: `def-generic-pinned-method`, `impl-abstract-report`. The other 2 were read against fewer, named here: `def-method-overload` (python), `refs-type-only-report-row` (python, php, go). For those, the lanes not named were not searched in this pass: "stays one-lane" and "carried wherever the construct exists" hold for the lanes named and say nothing about the others. A sweep of the lanes not named is left to a later pass.
 
-- `refs-trait-usage`: asked under the two-lane id `refs-with-reference`: the references of this lane's mixin, the `withReference` factory.
+**Ids that three or more lanes carry and this lane does not (box B.1; the list was empty on main).** Each came into its third lane through this pass. Every lane was read for each of these ids.
+
+- `refs-trait-usage`: NOT covered by the box's clause (the language has the construct, and this lane asks the question under another id; no id is renamed in this pass): asked under the two-lane id `refs-with-reference`: the references of this lane's mixin, the `withReference` factory.
 - `def-closure-field`: NOT covered by the box's clause (the language has the construct, this lane's code does not): TypeScript can type a field as a function, and no class of the lane calls a function-valued field.
 - `def-first-class-callable`: NOT covered by the box's clause (the language has the construct, this lane's code does not): a method can be taken as a value (`this.send.bind(this)`), and no line of the lane does it.
 
-Box B.1 for this lane: open on 2 ids (marked above); the others are mapped.
+Box B.1 for this lane: open on 3 ids (marked above).
 
-**Box D.2 after the pass: OPEN.** 51 ids are one-lane; the box can be ticked as written only when none of them is a question a sibling lane could ask unchanged, and the candidates listed above under B2, B4, B5 or B6 are such questions.
+**Box D.2 after the pass: OPEN.** 51 ids are one-lane; the box can be ticked as written only when none of them is a question a sibling lane could ask unchanged, and the candidates listed above under B2, B4, B5 or B6 are such questions. The verdict does not depend on the lanes that were not searched: one such candidate keeps the box open. The list of reasons is complete only for the lanes searched (the paragraph "Which sibling lanes were searched").
 
 ## Indexer surfaces (checklist section E)
 
