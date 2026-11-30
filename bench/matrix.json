@@ -1508,6 +1508,7 @@
     "def-string-key-exporter": {
       "surface": "definition",
       "lanes": [
+        "php",
         "python"
       ]
     },
@@ -1544,6 +1545,7 @@
     "def-super-cooperative": {
       "surface": "definition",
       "lanes": [
+        "php",
         "python"
       ]
     },
@@ -2011,6 +2013,7 @@
     "impl-abstract-report": {
       "surface": "implementation",
       "lanes": [
+        "php",
         "typescript",
         "javascript"
       ]
@@ -2616,6 +2619,7 @@
     "resolution-diamond-mro": {
       "surface": "resolution",
       "lanes": [
+        "php",
         "typescript",
         "python"
       ]
