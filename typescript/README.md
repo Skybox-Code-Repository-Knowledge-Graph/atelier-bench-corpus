@@ -134,8 +134,9 @@ against javascript so far:
 - not carried because the javascript lane's CODE lacks the construct, though JavaScript has it (3,
   the reason D.2 stays open): `def-async-generator` (no async generator), `def-class-expression`
   (no class expression bound to a name), `def-export-star-as` (no `export * as`);
-- not carried because javascript already asks the question: `def-subpath-export` (its key for the
-  shared id `def-import-alias` is the same subpath import line);
+- not carried because javascript asks it under the shared id `def-import-alias` (same from line,
+  same answer: its key for that id is the `@atelier/core/billing` import line): `def-subpath-export`.
+  For D.2 this id counts with the ones a sibling can ask;
 - not carried because the LANGUAGE lacks the construct: `def-jsx-component`, `def-jsx-factory`,
   `refs-jsx-component-usage` (no JSX in JavaScript as Node runs it) and, for javascript,
   `def-generic-pinned-method` (no generic interface to pin);
@@ -145,6 +146,12 @@ against javascript so far:
 
 Carried INTO this lane from javascript's common candidates:
 `resolution-calculate-through-binding`, `refs-format-reference`, `refs-with-reference`.
+
+**Route ids shared with javascript (ruling R12).** The five URL-keyed ids (`def-route-nestjs`,
+`def-route-remix`, `def-route-sveltekit`, `def-route-nuxt`, `def-route-expo`) carry `expect.kind`
+`route_url` and a `from.symbol` that is the URL's path prefix as the line writes it, in both lanes.
+The lanes differ in the consumer line: here `packages/routes/src/client.ts`, one line per
+framework; in javascript a redirect, a fetch or a request-level test in the framework's own files.
 
 ```bash
 npm run verify                              # resolve every file+needle pair
