@@ -23,8 +23,11 @@
 //    lane's source, and a hover id shared by several lanes uses one string in all of them; and a
 //    list task that states a count lists exactly that many implementations; and bench/TOOL-SURFACE.md
 //    (what checklist section E is graded against) names only task ids its lanes have, quotes only
-//    text its lanes' READMEs have, lists each lane's extractors as SKYBOX_EXTRACTORS pins them, and
-//    pins the skybox version score-tools.yml installs (issue #223).
+//    text its lanes' READMEs have (a gap quote that names the extractor and says gap, a server
+//    source that names the server and its version), lists each lane's extractors as
+//    SKYBOX_EXTRACTORS pins them, each in the class its own R3 table gives it, and pins the skybox
+//    version score-tools.yml installs (issue #223). Where git is asked (tracked files, the `text`
+//    attribute), it is asked about the checked tree only, whatever repository the caller exports.
 // 1. For each lane in matrix.json's `lanes`, runs its verifier from the lane directory and
 //    requires exit 0.
 // 2. Cross-checks the ids each verifier reported against that lane's bench/tasks.json, then

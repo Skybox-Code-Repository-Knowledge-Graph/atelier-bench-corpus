@@ -2,18 +2,24 @@
 
 Section E of [`S-PLUS-CHECKLIST.md`](S-PLUS-CHECKLIST.md) asks each lane to score what the tools
 under test implement for its language. This file is the list it is graded against, decided in the
-wave-3 rulings of issue #223
-([R1 to R9](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/issues/223#issuecomment-7202099270)).
+wave-3 rulings of issue #223:
+[R1 to R9](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/issues/223#issuecomment-7202099270),
+[R10 to R12](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/issues/223#issuecomment-7202461960)
+(R12: the route ids javascript and typescript share),
+[R15 to R17](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/issues/223#issuecomment-7203546616)
+(Expo, what scoring an extractor means, route tasks without a registration line) and
+[R20](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/issues/223#issuecomment-7205437149)
+(the last ruling of the wave; it leaves R16 and R17 standing).
 It is a capability list only: no tool's answer to any task was read to build it, and none may be
 read to fill it.
 
 `node bench/check-matrix.mjs` (and `--write --matrix-only`) reads this file: every task id in a
 "Scored by" cell must exist in that lane's `bench/tasks.json`, every quote must be text of that
 lane's README, the quoted list below and each lane's rows must equal the list `check-matrix.mjs`
-pins for the version (`SKYBOX_EXTRACTORS`), and the pinned version must equal the one
-`score-tools.yml` installs. A lane that renames or retires a task id named here updates its row in
-the same pull request. Each lane edits only its own section, so the lanes' pull requests do not
-conflict here.
+pins for the version (`SKYBOX_EXTRACTORS`), each row must carry the class the Classes table below
+gives its extractor, and the pinned version must equal the one `score-tools.yml` installs. A lane
+that renames or retires a task id named here updates its row in the same pull request. Each lane
+edits only its own section, so the lanes' pull requests do not conflict here.
 
 ## Scope (ruling R1)
 
@@ -53,6 +59,9 @@ and Dart; no lane is written in those languages, so they are outside section E.
 ## Classes (ruling R3)
 
 The repository's reading of ruling R3: the column read literally, then one step stricter.
+`check-matrix.mjs` reads the first two columns of this table and nothing else for the classes: a
+cell lists `<Language>: <extractor>, <extractor>` groups separated by `. `, every extractor of the
+quoted list above sits in exactly one class, and a coverage row's Class cell must be that class.
 
 | Class | Extractors | What it obliges the lane to carry |
 | --- | --- | --- |
@@ -72,15 +81,17 @@ First filled at main `7e67f55` (this file's base snapshot) from each lane's `ben
 README only (no tool output, adapter notes, grades or score reports were read). Each lane keeps
 its own section current from then on.
 
-Each lane has one section with one row per extractor of its language, in the order quoted above.
-Exactly one of the last three cells is filled: "Scored by" holds backticked task ids separated by
-commas; "Deliberate gap" holds text of the lane README, quoted in double quotes (a `|` written
-`\|`), of five words or more, that names the extractor; "Not yet" holds `not yet`. The section
+Each lane has one section. Its first table is the coverage table (any other table comes after it),
+with one row per extractor of the lane's language, in the order quoted above, and in the Class
+cell the class the table above gives that extractor. Exactly one of the last three cells is
+filled: "Scored by" holds backticked task ids separated by commas; "Deliberate gap" holds text of
+the lane README, quoted in double quotes (a `|` written `\|`), of five words or more, that names
+the extractor as a whole word and holds the word "gap"; "Not yet" holds `not yet`. The section
 ends with the lane's language-server line (E.5, below).
 
 ### rust
 
-| Extractor | Class | Scored by (task ids) | Deliberate gap (README line) | Not yet |
+| Extractor | Class | Scored by (task ids) | Deliberate gap (README text) | Not yet |
 | --- | --- | --- | --- | --- |
 | Axum routes | route parser | `def-route-to-handler`, `def-route-axum-generic-handler` | | |
 | Reqwest HTTP | other | | "Reqwest HTTP is a deliberate gap: the lane makes no outbound HTTP call" | |
@@ -89,19 +100,21 @@ Language server (E.5): rust-analyzer 1.96.0 (ac68faa 2026-05-25); source "The st
 
 ### php
 
-| Extractor | Class | Scored by (task ids) | Deliberate gap (README line) | Not yet |
+| Extractor | Class | Scored by (task ids) | Deliberate gap (README text) | Not yet |
 | --- | --- | --- | --- | --- |
-| Laravel routes | route parser | `def-route-to-handler`, `def-named-route-api`, `resolution-route-model-binding`, `def-middleware-alias`, `lw-fullpage-route` | | |
+| Laravel routes | route parser | `def-route-to-handler`, `def-named-route-api`, `resolution-route-model-binding`, `lw-fullpage-route` | | |
 | Eloquent | ORM, schema or serialization | `rel-hasonethrough`, `rel-hasmanythrough`, `rel-ofmany-builder`, `rel-morphedbymany`, `def-relation-name`, `def-relation-property`, `def-query-scope`, `def-accessor-attribute`, `def-enum-method`, `lane-local-money`, `refs-money-class` | | |
 | Guzzle | other | | "Deliberate gap: the lane's own code makes no outgoing HTTP call (no `Http::` client and no Guzzle client anywhere" | |
 | Inertia (PHP side) | other | | "Deliberate gap: Inertia (PHP side) goes unscored because Inertia is not installed" | |
 | Blade | other | `def-blade-model-method`, `def-livewire-computed`, `def-accessor-attribute`, `def-view-name`, `def-blade-component-tag`, `def-anonymous-component`, `lw-sfc-computed`, `lw-wireclick-method`, `lw-form-object-magic`, `lw-embed-tag`, `int-folio-filename-binding`, `int-volt-functional-prop` | | |
 
+`def-middleware-alias` is not in the Laravel routes row (ruling R16). It starts on a route's `->middleware('record.visit')` call in `routes/web.php`, but what it asks is which class the alias `record.visit` names: the answer is `RecordReportVisit`, through the alias map in `bootstrap/app.php`. That is alias to middleware class, not route to handler, so the task does not sit on what a route parser reads; it scores string-keyed lookup, where `php/README.md` (E.3) lists it.
+
 Language server (E.5): phpactor 2026.11.22.0; source "Pinned: **phpactor 2026.11.22.0**, the release phar"
 
 ### typescript
 
-| Extractor | Class | Scored by (task ids) | Deliberate gap (README line) | Not yet |
+| Extractor | Class | Scored by (task ids) | Deliberate gap (README text) | Not yet |
 | --- | --- | --- | --- | --- |
 | Express | route parser | `def-route-to-handler`, `def-route-express-router` | | |
 | NestJS | route parser | `def-route-nestjs` | | |
@@ -118,7 +131,7 @@ Language server (E.5): typescript-language-server 6.1.0 over `typescript` 5.9.3;
 
 ### javascript
 
-| Extractor | Class | Scored by (task ids) | Deliberate gap (README line) | Not yet |
+| Extractor | Class | Scored by (task ids) | Deliberate gap (README text) | Not yet |
 | --- | --- | --- | --- | --- |
 | Express | route parser | `def-route-to-handler`, `def-route-express-router` | | |
 | NestJS | route parser | `def-route-nestjs` | | |
@@ -135,7 +148,7 @@ Language server (E.5): the TypeScript language service of `typescript` 5.7.3, st
 
 ### python
 
-| Extractor | Class | Scored by (task ids) | Deliberate gap (README line) | Not yet |
+| Extractor | Class | Scored by (task ids) | Deliberate gap (README text) | Not yet |
 | --- | --- | --- | --- | --- |
 | FastAPI | route parser | `def-route-fastapi` | | |
 | Flask | route parser | `def-route-to-handler` | | |
@@ -147,7 +160,7 @@ Language server (E.5): pyright 1.1.414 (the PyPI wheel `pyright==1.1.414`, which
 
 ### go
 
-| Extractor | Class | Scored by (task ids) | Deliberate gap (README line) | Not yet |
+| Extractor | Class | Scored by (task ids) | Deliberate gap (README text) | Not yet |
 | --- | --- | --- | --- | --- |
 | net/http | route parser | `def-route-to-handler`, `def-route-default-mux` | | |
 | gorilla/mux | route parser | `def-route-gorilla-mux` | | |
@@ -166,4 +179,7 @@ E.5 scores the language-server surfaces (`hover`, `document_symbol`, `call_hiera
 server with its version. Each lane section above ends with one line,
 `Language server (E.5): ...`. It names a server and its version only where the lane README already
 pins one, followed by `; source "<the README text that pins it>"`: five words or more of that
-README, carrying every version the line names. Otherwise it reads `not pinned yet`.
+README that carry every version the line names and name the server, which means every word the
+line writes before its first version and every name it puts in backticks, each as a whole word
+(a version that README text about another tool pins is not the server's). Otherwise the line
+reads `not pinned yet`.
