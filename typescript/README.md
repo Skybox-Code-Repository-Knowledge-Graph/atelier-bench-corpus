@@ -109,7 +109,7 @@ express `:id` syntax, as the rust, javascript, python and go lanes do (php binds
 
 | Artifact | Role |
 | --- | --- |
-| `bench/tasks.json` | 128 needle-based accuracy tasks (`from` → `expect` file/needle pairs): 44 original + 34 failure-mode surfaces (issue #9) + 9 TSX/ambient/paths/async edges + 5 document-symbol/call-hierarchy surfaces + 7 shared-id parity and depth-floor tasks + 13 TypeScript-only one-lane tasks and 8 route tasks (issue #223, wave 3) + 8 TypeScript-only one-lane tasks (bounce 1, rulings R18 and R19) |
+| `bench/tasks.json` | 131 needle-based accuracy tasks (`from` → `expect` file/needle pairs): 44 original + 34 failure-mode surfaces (issue #9) + 9 TSX/ambient/paths/async edges + 5 document-symbol/call-hierarchy surfaces + 7 shared-id parity and depth-floor tasks + 13 TypeScript-only one-lane tasks and 8 route tasks (issue #223, wave 3) + 8 TypeScript-only one-lane tasks (bounce 1, rulings R18 and R19) + 3 ids carried from the javascript lane's common candidates (issue #223: `resolution-calculate-through-binding`, `refs-format-reference`, `refs-with-reference`; two-lane ids, in no one-lane count) |
 | `bench/verify-tasks/verify.mjs` | Self-check that every task needle still resolves to exactly one line |
 
 **One-lane ids (checklist D, ruling R20).** (a) 53 ids in `bench/tasks.json` are carried by this lane
@@ -125,7 +125,26 @@ trace and are "(b), trace failed": `resolution-enum-merge` (from `intakeStage.ts
 binding of `IntakeStage` is `:8`, and member `Received` is on that line) and
 `resolution-interface-merge` (from `partLabel.ts:23` the nearest binding of `PartLabel` is `:17`
 and member `bin` by name is `:18`, the scored target). The PR body lists every id per number.
-open while the 11 common candidates wait for their follow-up lane.
+
+**Common candidates after the cross-lane pass (issue #223).** One rule for all six lanes: an id is
+carried into a sibling lane only where that lane's code already has the construct, and no
+application code is written to create one. D.2 stays open for this lane. Of the 11, looked at
+against javascript so far:
+
+- not carried because the javascript lane's CODE lacks the construct, though JavaScript has it (3,
+  the reason D.2 stays open): `def-async-generator` (no async generator), `def-class-expression`
+  (no class expression bound to a name), `def-export-star-as` (no `export * as`);
+- not carried because javascript already asks the question: `def-subpath-export` (its key for the
+  shared id `def-import-alias` is the same subpath import line);
+- not carried because the LANGUAGE lacks the construct: `def-jsx-component`, `def-jsx-factory`,
+  `refs-jsx-component-usage` (no JSX in JavaScript as Node runs it) and, for javascript,
+  `def-generic-pinned-method` (no generic interface to pin);
+- still to be looked at against the other lanes they name: `def-generic-pinned-method` (rust, go,
+  python), `def-method-overload` (python), `impl-abstract-report` (php, python, javascript),
+  `refs-type-only-report-row` (php, go, python).
+
+Carried INTO this lane from javascript's common candidates:
+`resolution-calculate-through-binding`, `refs-format-reference`, `refs-with-reference`.
 
 ```bash
 npm run verify                              # resolve every file+needle pair
@@ -144,6 +163,10 @@ Task `file` paths are relative to this lane root (`typescript/`), not to the rep
 `npm run verify` at **exit 0** and `npm test` green. If needles move, update `bench/tasks.json` in
 the same change; if a reference site or a document symbol is added or removed, update the key's
 count and list in the same change.
+
+**Dispatch counts (run by `npm test`):** `packages/bench/tests/dispatchCounts.test.ts` recounts
+every `resolution` task that states an `exact_count` and no `kind`: the methods of the asked name
+in the classes that implement the contract the candidate's class implements.
 
 **Key and graph guards (run by `npm test`):** `packages/bench/tests/referenceCounts.test.ts`
 recounts every `references` task and `packages/bench/tests/documentSymbols.test.ts` every

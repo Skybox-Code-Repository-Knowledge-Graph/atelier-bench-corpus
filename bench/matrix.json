@@ -2366,6 +2366,7 @@
     "refs-format-reference": {
       "surface": "references",
       "lanes": [
+        "typescript",
         "javascript"
       ]
     },
@@ -2506,6 +2507,7 @@
     "refs-with-reference": {
       "surface": "references",
       "lanes": [
+        "typescript",
         "javascript"
       ]
     },
@@ -2572,6 +2574,7 @@
     "resolution-calculate-through-binding": {
       "surface": "resolution",
       "lanes": [
+        "typescript",
         "javascript"
       ]
     },
