@@ -209,13 +209,13 @@ One rule for all six lanes (operator decision of 2026-11-30): a common candidate
 **Ids that three or more lanes carry and this lane does not (box B.1; the list was empty on main).** Each came into its third lane through this pass.
 
 - `def-generic-pinned-method`: JavaScript lacks the construct: JavaScript has no generic interface to pin; JSDoc templates are comments (ruled on issue #223).
-- `resolution-diamond-mro`: JavaScript lacks the construct: one prototype chain per class, and a contract is a JSDoc typedef, not an ancestor: no class reaches a parent by two paths.
+- `resolution-diamond-mro`: NOT covered by the box's clause (the language has the construct, this lane's code does not): the lane counts mixin objects as parents (kind `mixin_parents`), and no class mixes an object that one of its ancestors also mixes (the nine `Object.assign(X.prototype, ...)` sites read); a class's parents are asked under the shared `parents-class-one-plus-two`.
 - `def-cross-crate-trait`: asked under the lane's own `def-jsdoc-typedef`: a repository's `@type` annotation names the contract typedef of the core package.
 - `def-typed-dict-key`: the record is a JSDoc typedef (`Delivery`), and a reference to a typedef of another module is what the lane's own `def-jsdoc-typedef` asks.
 - `refs-trait-usage`: asked under the two-lane id `refs-with-reference`: the references of this lane's mixin, the `withReference` function.
 - `def-closure-field`: NOT covered by the box's clause (the language has the construct, this lane's code does not): the lane has a function-valued class field (`describe` in slotBoard.js), which `def-class-field-arrow` asks as a value; no line calls such a field.
 
-Box B.1 for this lane: open on 1 id (marked above); the others are mapped.
+Box B.1 for this lane: open on 2 ids (marked above); the others are mapped.
 
 **Box D.2 after the pass: OPEN.** 53 ids are one-lane; the box can be ticked as written only when none of them is a question a sibling lane could ask unchanged, and the candidates listed in this section's sort against typescript under B2, B4, B5 or B6 are such questions.
 

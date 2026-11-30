@@ -203,3 +203,135 @@ func typeReferenceLines(t *testing.T, modulePath, declDir, symbol string) map[st
 	}
 	return lines
 }
+
+// TestEmbeddingCountFollowsTheTree recounts impl-abstract-report: every struct type of the lane
+// that embeds the base struct the task starts on, directly or through another struct. A type no
+// other struct embeds is counted; one that is itself embedded is a base and an optional site.
+// Types are told apart by name, so two structs of one name in different packages would be merged
+// (none of the names under this base is declared twice).
+func TestEmbeddingCountFollowsTheTree(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join(laneRoot, "bench", "tasks.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest struct {
+		Tasks []struct {
+			ID     string    `json:"id"`
+			From   keyedSite `json:"from"`
+			Expect struct {
+				ExactCount      int         `json:"exact_count"`
+				Implementations []keyedSite `json:"implementations"`
+				OptionalSites   []keyedSite `json:"optional_sites"`
+			} `json:"expect"`
+		} `json:"tasks"`
+	}
+	if err := json.Unmarshal(raw, &manifest); err != nil {
+		t.Fatal(err)
+	}
+
+	embeds := map[string][]string{}
+	declared := map[string]string{}
+	files := token.NewFileSet()
+	err = filepath.WalkDir(laneRoot, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() {
+			if name := entry.Name(); name == "fixtures" || name == "vendor" || name == "testdata" || (strings.HasPrefix(name, ".") && name != "..") {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") {
+			return nil
+		}
+		file, err := parser.ParseFile(files, path, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return err
+		}
+		relative := filepath.ToSlash(strings.TrimPrefix(path, laneRoot+string(filepath.Separator)))
+		ast.Inspect(file, func(node ast.Node) bool {
+			spec, ok := node.(*ast.TypeSpec)
+			if !ok {
+				return true
+			}
+			body, ok := spec.Type.(*ast.StructType)
+			if !ok {
+				return true
+			}
+			declared[spec.Name.Name] = fmt.Sprintf("%s:%d", relative, files.Position(spec.Pos()).Line)
+			for _, field := range body.Fields.List {
+				if len(field.Names) != 0 {
+					continue
+				}
+				expr := field.Type
+				if star, ok := expr.(*ast.StarExpr); ok {
+					expr = star.X
+				}
+				switch embedded := expr.(type) {
+				case *ast.Ident:
+					embeds[spec.Name.Name] = append(embeds[spec.Name.Name], embedded.Name)
+				case *ast.SelectorExpr:
+					embeds[spec.Name.Name] = append(embeds[spec.Name.Name], embedded.Sel.Name)
+				}
+			}
+			return true
+		})
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, task := range manifest.Tasks {
+		if task.ID != "impl-abstract-report" {
+			continue
+		}
+		var reaches func(name string) bool
+		reaches = func(name string) bool {
+			for _, parent := range embeds[name] {
+				if parent == task.From.Symbol || reaches(parent) {
+					return true
+				}
+			}
+			return false
+		}
+		embedded := map[string]bool{}
+		for _, parents := range embeds {
+			for _, parent := range parents {
+				embedded[parent] = true
+			}
+		}
+		var concrete, bases, keyed, optional []string
+		for name, at := range declared {
+			if !reaches(name) {
+				continue
+			}
+			if embedded[name] {
+				bases = append(bases, at)
+			} else {
+				concrete = append(concrete, at)
+			}
+		}
+		for _, site := range task.Expect.Implementations {
+			keyed = append(keyed, lineOfNeedle(t, site))
+		}
+		for _, site := range task.Expect.OptionalSites {
+			optional = append(optional, lineOfNeedle(t, site))
+		}
+		for _, list := range [][]string{concrete, bases, keyed, optional} {
+			sort.Strings(list)
+		}
+		if strings.Join(concrete, "\n") != strings.Join(keyed, "\n") {
+			t.Errorf("impl-abstract-report: the tree has\n%s\nthe key lists\n%s", strings.Join(concrete, "\n"), strings.Join(keyed, "\n"))
+		}
+		if len(concrete) != task.Expect.ExactCount {
+			t.Errorf("impl-abstract-report: %d types in the tree, exact_count %d", len(concrete), task.Expect.ExactCount)
+		}
+		if strings.Join(bases, "\n") != strings.Join(optional, "\n") {
+			t.Errorf("impl-abstract-report: base structs in the tree\n%s\noptional_sites\n%s", strings.Join(bases, "\n"), strings.Join(optional, "\n"))
+		}
+		return
+	}
+	t.Fatal("impl-abstract-report is not in bench/tasks.json")
+}

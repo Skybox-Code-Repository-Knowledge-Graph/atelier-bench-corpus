@@ -2028,7 +2028,8 @@
         "php",
         "typescript",
         "javascript",
-        "python"
+        "python",
+        "go"
       ]
     },
     "impl-derived-serialize": {

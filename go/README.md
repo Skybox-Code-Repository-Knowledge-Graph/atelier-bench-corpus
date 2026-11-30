@@ -29,7 +29,7 @@ import path disagrees with its declared name, and a package that shadows a stand
 | `cmd/atelier/` | Console entry point; blank-imports `internal/audit` for its `init()` | 2 |
 | `internal/` | Internal-only audit sink, `go:embed`ded banner, a build-tag pair | 3 |
 | `tools/statusgen/` | The `go:generate` generator behind `core/support/status_labels_gen.go`, and the test that regenerates it byte for byte | 2 |
-| `tests/` | 55 tests incl. request-level (`net/http/httptest`) and the recount of a keyed references count | 14 |
+| `tests/` | 56 tests incl. request-level (`net/http/httptest`) and the recounts of two keyed counts | 14 |
 | `bench/` | `tasks.json`, `verify/` (stdlib only) and its test, `lspcheck/` (the language-server check) and its test, and `lsp-check.md`, that check's committed report | 8 |
 | `third_party/yamlish.v2/` | In-tree module whose import path last segment (`yamlish.v2`) differs from its package name (`yamlish`) | 1 |
 | `fixtures/broken-syntax/` | Intentionally invalid Go, **DO NOT FIX** (build-tag gated) | 3 |
@@ -87,7 +87,7 @@ cd go
 go mod download                # the pinned framework modules of go.sum (go build fetches them too)
 go build ./...
 go test ./...
-go run ./bench/verify          # 131 tasks, exit 0
+go run ./bench/verify          # 132 tasks, exit 0
 go run ./bench/verify --lint   # build + broken-fixture guard (each file must fail to parse) + go vet + module specifiers + gofmt
 go run ./cmd/atelier seed      # seeded: 3 customer(s), 4 order(s), 4 part(s), revenue 58325c, then one line per metric, the rule tally and one line per service row
 go run ./cmd/atelier export-report cash-flow [json|csv|md|...]   # the shared command; json unless a format is named
@@ -110,7 +110,7 @@ the `go.sum` line that locks its version's `go.mod`), and the package path of ea
 
 ## Ground truth
 
-`bench/tasks.json` carries 131 needle-based tasks, five of them ids carried from the common candidates of the python, php, rust and typescript lanes (issue #223: `def-dunder-format`, `refs-trait-usage`, `def-cross-crate-trait`, `def-closure-field`, `def-generic-pinned-method`; shared ids, in no one-lane count). `bench/verify` resolves every `file` + `needle`
+`bench/tasks.json` carries 132 needle-based tasks, six of them ids carried from the common candidates of the python, php, rust and typescript lanes (issue #223: `def-dunder-format`, `refs-trait-usage`, `def-cross-crate-trait`, `def-closure-field`, `def-generic-pinned-method`, `impl-abstract-report`; shared ids, in no one-lane count). `bench/verify` resolves every `file` + `needle`
 pair to exactly one line, checks that each `repeated_sites` needle matches exactly its `lines`
 lines, and prints one `<id>: OK (from <file>:<line> -> <n> expect needles resolved)` line per task;
 its stdout contract is byte-identical to the other five lanes' verifiers, which
@@ -192,7 +192,7 @@ One rule for all six lanes (operator decision of 2026-11-30): a common candidate
 
 - **Column (a)**, one-lane ids in `bench/tasks.json`: **62** (64 before the pass). Columns (b) and (c) are unchanged: no id of theirs was touched.
 - **Carried out of this lane** (2, now shared ids, in no one-lane count): `def-anonymous-struct` (typescript), `def-generic-struct-method` (typescript).
-- **Carried into this lane** (5, keyed from this tree): `def-closure-field`, `def-cross-crate-trait`, `def-dunder-format`, `def-generic-pinned-method`, `refs-trait-usage`.
+- **Carried into this lane** (6, keyed from this tree): `def-closure-field`, `def-cross-crate-trait`, `def-dunder-format`, `def-generic-pinned-method`, `impl-abstract-report`, `refs-trait-usage`.
 
 **Common candidates that stay one-lane (20), each with the reason per sibling lane.** B2: the sibling's code lacks the construct though its language has it. B3: the sibling's language or framework lacks it. B4: the sibling asks it under a shared id. B5: the sibling asks the same question under its own one-lane id (no id is renamed in this pass). B6: a plain question (both the line asked from and the answer line are plain) that every sibling asks under shared ids. B2, B4, B5 and B6 keep box D.2 open; B3 does not. The class is the own-lines test ruled for this pass: a = the line asked from or the answer line is written in syntax or an API only this language or framework has, b = both lines are plain.
 
@@ -224,13 +224,12 @@ One rule for all six lanes (operator decision of 2026-11-30): a common candidate
 - `def-new-in-initializer`: Go lacks the construct: Go has no parameter defaults.
 - `def-nullsafe-chain`: Go lacks the construct: Go has no null-safe member operator.
 - `imp-relative-import`: Go lacks the construct: an import path is the full module path; module mode rejects a relative one.
-- `impl-abstract-report`: Go lacks the construct: Go has no classes and no subclassing; the reports satisfy an interface by their method sets, which `impl-report-contract` asks.
-- `resolution-diamond-mro`: Go lacks the construct: a type declares no parents: interfaces are satisfied by method set, so no declaration reaches an ancestor by two paths.
+- `resolution-diamond-mro`: NOT covered by the box's clause (the language has the construct, this lane's code does not): Go lets a struct embed two types that share an embedded type, and no struct of the lane does (162 struct types read, 83 with embedded fields, none reaches an embedded type twice); a type's parents are asked under the shared `parents-class-one-plus-two`.
 - `def-first-class-callable`: asked under the lane's own `def-method-value`: `book := s.BookSlot`, a method taken as a value.
 - `card-complete-hub`: NOT covered by the box's clause (the language has the construct, this lane's code does not): `Complete` has no caller in this lane's tree; incoming callers are asked on `TransitionTo` under the shared `hierarchy-incoming-transition`.
 - `def-typed-dict-key`: NOT covered by the box's clause (the language has the construct, this lane's code does not): Go has structs, but the lane's notifiers return a string and declare no delivery record; nearest lane-local id `def-anonymous-struct`.
 
-Box B.1 for this lane: open on 2 ids (marked above); the others are mapped.
+Box B.1 for this lane: open on 3 ids (marked above); the others are mapped.
 
 **Box D.2 after the pass: OPEN.** 62 ids are one-lane; the box can be ticked as written only when none of them is a question a sibling lane could ask unchanged, and the candidates listed above under B2, B4, B5 or B6 are such questions.
 
@@ -271,8 +270,14 @@ cd go
 go run ./bench/lspcheck -gopls "$(go env GOPATH)/bin/gopls" -out bench/lsp-check.md
 ```
 
-Result: 21 tasks, 21 agree, 0 disagree, 0 no answer. The server is compared with each key and
+Result: 22 tasks, 21 agree, 1 disagree, 0 no answer. The server is compared with each key and
 never used to make one; how each difference reads against the tree:
+
+- `impl-abstract-report` disagrees: asked for the implementations of a struct, gopls returns one
+  location and none of the 24 keyed types, because embedding is not an implementation relation
+  for the server. The key counts the struct types that embed `BaseReport`, the parent edge this
+  lane counts (notes), and `tests/keyed_counts_test.go` recounts them from the syntax tree; the
+  key stands.
 
 - `implementation`: where the server returns more locations than the key lists implementors
   (`impl-report-contract` 25 for 24, `impl-repository-generic` 9 for 8,

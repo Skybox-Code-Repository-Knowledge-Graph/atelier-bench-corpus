@@ -161,7 +161,7 @@ One rule for all six lanes (operator decision of 2026-11-30): a common candidate
 - `def-static-creating` (a). python: B2. A mixin classmethod calling through `cls` = 0 lines in the concerns packages (control matched).
 - `vendor-scout-trait` (a). every sibling: B2. Every lane uses declarations of its dependencies, but none keys a line in a dependency's source: javascript and typescript verify without node_modules by lane rule, and the python, go and rust dependencies are not files of the lane tree.
 - `vendor-sanctum-trait` (a). every sibling: B2, as `vendor-scout-trait`.
-- `vendor-shouldbroadcast-contract` (b). every sibling: B2, as `vendor-scout-trait` (listed with it because the reason is the same).
+- `vendor-shouldbroadcast-contract` (b). typescript, go, rust: B5 after this pass: the same question (an implementor naming a contract that another package declares) under the carried `def-cross-crate-trait`; differs: there the other package is one of the lane's own, here a dependency under vendor/. javascript, python: B2, as `vendor-scout-trait`.
 - `def-enum-implements` (a). python: B2. Seven Enum classes; three mix in `str`, none lists an interface of the lane. rust: B2. One trait impl on an enum, `impl fmt::Display for RepairStatus` (std's trait, crates/atelier-core/src/support/status.rs:65); none of a lane trait.
 - `def-intersection-type` (a). typescript: B2. No function or method parameter typed by an intersection (0 lines, control matched); the lane asks an intersection alias under `def-type-alias-intersection`, another question.
 - `def-static-closure` (a). every sibling: B3. No sibling language marks a closure as not binding its instance; a call of a returned closure would be a plain question.
@@ -177,7 +177,7 @@ One rule for all six lanes (operator decision of 2026-11-30): a common candidate
 - `def-typed-dict-key`: PHP lacks the construct: PHP has no record type that exists without a constructor; an array shape is a docblock comment, and no `Delivery` is declared in the lane.
 - `imp-relative-import`: PHP lacks the construct: a `use` statement always writes the full namespace path; PHP has no relative import.
 - `def-generic-pinned-method`: PHP lacks the construct: PHP has no type parameters, so no generic interface to pin; the lane's docblock template is asked under `def-docblock-generic`.
-- `def-cross-crate-trait`: asked under the lane's own `vendor-shouldbroadcast-contract`: an `implements` clause naming a contract that another package declares.
+- `def-cross-crate-trait`: asked under the lane's own `vendor-shouldbroadcast-contract`: an `implements` clause naming a contract that another package declares (there the package is a dependency under vendor/).
 - `def-closure-field`: NOT covered by the box's clause (the language has the construct, this lane's code does not): PHP can hold a closure in a property, but no property of the lane's rule classes holds one that is called; nearest lane-local id `def-static-closure` (a closure a method returns, called at once).
 
 Box B.1 for this lane: open on 1 id (marked above); the others are mapped.
