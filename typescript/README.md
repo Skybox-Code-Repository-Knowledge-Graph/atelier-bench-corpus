@@ -119,9 +119,12 @@ declaration-level syntax: conditional, mapped, template-literal and indexed-acce
 signatures, declaration merging, ambient declarations, `paths`, import types); the 11 common
 candidates are left out, and no id duplicates another. Two of the 42 are close: `def-type-guard`
 and `def-this-predicate-method`, whose type predicates Python's TypeGuard / TypeIs imitate natively.
-(c) 33 of the 42 also pass the R19 trace (a resolver that ignores the mechanism does not land on the
-expect line): the review's 24 plus the 9 added in bounce 1; 27 when the six bounce-1 ids that R19's
-second clause makes close calls are left out. The PR body lists every id per number. Box D.2 stays
+(c) 31 of the 42 also pass the R19 trace (a resolver that ignores the mechanism does not land on the
+expect line); 26 when the close calls under R19's second clause are left out. Two ids fail the
+trace and are "(b), trace failed": `resolution-enum-merge` (from `intakeStage.ts:12` the nearest
+binding of `IntakeStage` is `:8`, and member `Received` is on that line) and
+`resolution-interface-merge` (from `partLabel.ts:23` the nearest binding of `PartLabel` is `:17`
+and member `bin` by name is `:18`, the scored target). The PR body lists every id per number.
 open while the 11 common candidates wait for their follow-up lane.
 
 ```bash
