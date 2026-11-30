@@ -419,6 +419,99 @@ test("guard: an exported GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE (a hook's env
     assert.equal(git(foreign, "ls-files"), "keep.txt\n");
 });
 
+// m6 of the PR #236 delta review: outside a work tree a parser stands in for git, and it read
+// bracket expressions, macros and case otherwise than git. Each row below is put to git itself
+// (the copy made a work tree, core.ignorecase false and then true) and to the parser (a plain
+// copy). The row states what git answers, so the table also pins git; the parser must pass the
+// file exactly when git does under BOTH settings.
+test("guard: outside a work tree .gitattributes is read as git reads it, and case is judged for both kinds of file system", (t) => {
+    const TARGET = "bench/conformance/src/crlf.txt";
+    const NESTED = "bench/conformance/src/.gitattributes";
+    const committed = readFileSync(join(REPO_ROOT, ".gitattributes"), "utf8");
+    const unsetLine = `${TARGET} -text\n`;
+    assert.ok(committed.endsWith("\n") && committed.includes(unsetLine));
+    const U = "unset";
+    const N = "normalised";
+    // [what the row shows, lines appended to the top-level file (or a function of it), a nested
+    //  file's content, git's answer with core.ignorecase false and true]
+    const rows = [
+        ["the committed file", "", undefined, [U, U]],
+        ["a pattern without a slash", "*.txt text\n", undefined, [N, N]],
+        ["a pattern anchored at the top does not reach the file", "/crlf.txt text\n", undefined, [U, U]],
+        ["a nested file wins over the top-level one", "", "crlf.txt text\n", [N, N]],
+        // Bracket expressions.
+        ["a bracket expression that holds the letter", "crlf.tx[t] text\n", undefined, [N, N]],
+        ["a range that does not hold it", "crlf.tx[a-s] text\n", undefined, [U, U]],
+        ["a negated range", "crlf.[!a-s]xt text\n", undefined, [N, N]],
+        ["a negation that excludes the letter", "crlf.[^t]xt text\n", undefined, [U, U]],
+        ["a POSIX class", "[[:alpha:]]rlf.txt text\n", undefined, [N, N]],
+        ["[:punct:] for the dot", "crlf[[:punct:]]txt text\n", undefined, [N, N]],
+        ["a POSIX class that does not hold it", "crlf[[:digit:]]txt text\n", undefined, [U, U]],
+        ["an unknown POSIX class matches nothing", "crlf.tx[[:letter:]t] text\n", undefined, [U, U]],
+        ["a bracket expression in an anchored pattern", "bench/conformance/sr[c]/crlf.txt text\n", undefined, [N, N]],
+        ["a bracket expression never matches a slash", "bench/conformance[/]src/crlf.txt text\n", undefined, [U, U]],
+        ["a bracket that is never closed matches nothing", "crlf.tx[t text\n", undefined, [U, U]],
+        ["a closing bracket first in the expression is a member", "crlf.tx[]t] text\n", undefined, [N, N]],
+        ["a range written backwards holds nothing, the member beside it counts", "crlf.tx[z-at] text\n", undefined, [N, N]],
+        // Escapes and quoting.
+        ["an escaped dot", "crlf\\.txt text\n", undefined, [N, N]],
+        ["an escaped letter", "cr\\lf.txt text\n", undefined, [N, N]],
+        ["a double-quoted pattern", `"${TARGET}" text\n`, undefined, [N, N]],
+        ["a double-quoted pattern with an octal escape (refused by the parser, unread)", '"bench/conformance/src/crlf\\056txt" text\n', undefined, [N, N]],
+        ["a negative pattern is ignored", "!crlf.txt text\n", undefined, [U, U]],
+        // Macros.
+        ["a macro", "[attr]mine text\ncrlf.txt mine\n", undefined, [N, N]],
+        ["a macro defined after its use", "crlf.txt mine\n[attr]mine text\n", undefined, [N, N]],
+        ["a macro that unsets, after a line that sets", "crlf.txt text\n[attr]mine -text\ncrlf.txt mine\n", undefined, [U, U]],
+        ["a macro unset again by a later line", "[attr]mine text\ncrlf.txt mine\ncrlf.txt -mine\n", undefined, [U, U]],
+        ["a macro inside a macro", "[attr]inner text\n[attr]outer inner\ncrlf.txt outer\n", undefined, [N, N]],
+        ["a macro defined in a nested file does not count", "", "[attr]mine text\ncrlf.txt mine\n", [U, U]],
+        ["a macro of the top-level file used in a nested file", "[attr]mine text\n", "crlf.txt mine\n", [N, N]],
+        ["binary after text", "crlf.txt text\ncrlf.txt binary\n", undefined, [U, U]],
+        // Order on one line, and values other than set and unset.
+        ["the later attribute of one line wins", "crlf.txt text -text\n", undefined, [U, U]],
+        ["and the other way round", "crlf.txt -text text\n", undefined, [N, N]],
+        ["!text leaves it unspecified", "crlf.txt !text\n", undefined, [N, N]],
+        ["text=auto is not unset", `${TARGET} text=auto\n`, undefined, [N, N]],
+        // Case: git's answer depends on core.ignorecase, the parser takes the stricter one.
+        ["a line that sets text, in another case", "CRLF.TXT text\n", undefined, [U, N]],
+        ["an anchored line in another case", "BENCH/conformance/src/crlf.txt text\n", undefined, [U, N]],
+        ["a range in another case is folded", "crlf.tx[S-U] text\n", undefined, [U, N]],
+        ["[:upper:] is folded", "crlf.tx[[:upper:]] text\n", undefined, [U, N]],
+        ["a single member of a bracket expression is not folded", "crlf.tx[T] text\n", undefined, [U, U]],
+        ["so a later unsetting line with such a member does not undo a folded setting line", "CRLF.TXT text\ncrlf.tx[T] -text\n", undefined, [U, N]],
+        ["the only unsetting line, in another case", (text) => text.replace(unsetLine, "bench/conformance/src/CRLF.TXT -text\n"), undefined, [N, U]],
+    ];
+
+    const plain = scratch(t);
+    const repository = scratch(t);
+    gitInit(repository);
+    const answer = (root, label) => {
+        const result = run(root, "--write", "--matrix-only");
+        if (result.status === 0) {
+            return U;
+        }
+        assert.match(result.stderr, /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt /, label);
+        return N;
+    };
+    for (const [label, top, nested, git_] of rows) {
+        for (const root of [plain, repository]) {
+            writeFileSync(join(root, ".gitattributes"), typeof top === "function" ? top(committed) : committed + top);
+            if (nested === undefined) {
+                rmSync(join(root, NESTED), { force: true });
+            } else {
+                writeFileSync(join(root, NESTED), nested);
+            }
+        }
+        const asGit = ["false", "true"].map((ignoreCase) => {
+            git(repository, "config", "core.ignorecase", ignoreCase);
+            return answer(repository, label);
+        });
+        assert.deepEqual(asGit, git_, `${label}: git's answer (core.ignorecase false, true)`);
+        assert.equal(answer(plain, label), asGit.every((state) => state === U) ? U : N, `${label}: the parser`);
+    }
+});
+
 // bench/TOOL-SURFACE.md. The committed file passes (the tests above run on it); these tests write
 // their own file of the same shape into the copy, built from the copy's lane files, so that the
 // lanes filling in their rows never turns them red.
