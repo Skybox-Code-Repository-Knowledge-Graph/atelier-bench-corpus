@@ -687,7 +687,8 @@ function duplicateIdProblem(lanes) {
  *     case-insensitive file system); an extract has no configuration to read. The file passes
  *     only when `text` is unset under BOTH readings, so a line that reaches the file only when
  *     case is folded is counted when it sets `text` and not counted when it unsets it;
- *   - a double-quoted pattern holding an escape other than `\"` and `\\` is refused by name;
+ *   - a double-quoted pattern that is never closed, or that holds an escape other than `\\`, is
+ *     refused by name (git reads C-style escapes there; the fixture's path needs none);
  *   - $GIT_DIR/info/attributes and the user's and the system's attributes files are not read (an
  *     extract has no $GIT_DIR), nor are git's limits on line length and file size applied.
  */
@@ -749,12 +750,12 @@ function parsedAttribute(path, attribute, ignoreCase) {
             }
             const where = dir === "" ? "" : ` in ${dir}.gitattributes`;
             const quoted = line.startsWith('"') ? /^"((?:[^"\\]|\\.)*)"(?:\s+(.*))?$/.exec(line) : null;
-            if (line.startsWith('"') && (quoted === null || /\\[^"\\]/.test(quoted[1]))) {
+            if (line.startsWith('"') && (quoted === null || !/^(?:[^\\]|\\\\)*$/.test(quoted[1]))) {
                 return { unset: false, why: `the line "${line}"${where} quotes its pattern in a way this check does not read outside a git work tree` };
             }
             const [pattern, ...attributes] = quoted === null
                 ? line.split(/\s+/)
-                : [quoted[1].replace(/\\(.)/g, "$1"), ...(quoted[2] ?? "").split(/\s+/).filter((word) => word !== "")];
+                : [quoted[1].replaceAll("\\\\", "\\"), ...(quoted[2] ?? "").split(/\s+/).filter((word) => word !== "")];
             if (quoted === null && pattern.startsWith("[attr]")) {
                 // A macro definition counts in the top-level file only; the last one of a name wins.
                 if (dir === "") {

@@ -456,8 +456,11 @@ test("guard: outside a work tree .gitattributes is read as git reads it, and cas
         // Escapes and quoting.
         ["an escaped dot", "crlf\\.txt text\n", undefined, [N, N]],
         ["an escaped letter", "cr\\lf.txt text\n", undefined, [N, N]],
+        ["an escaped closing bracket is a member, not the end", "crlf.tx[\\]t] text\n", undefined, [N, N]],
+        ["an escaped end of a range", "crlf.tx[a-\\z] text\n", undefined, [N, N]],
         ["a double-quoted pattern", `"${TARGET}" text\n`, undefined, [N, N]],
         ["the unsetting line double-quoted", (text) => text.replace(unsetLine, `"${TARGET}" -text\n`), undefined, [U, U]],
+        ["the unsetting line double-quoted, its dot escaped (a quoted backslash, then git's own escape)", (text) => text.replace(unsetLine, '"bench/conformance/src/crlf\\\\.txt" -text\n'), undefined, [U, U]],
         ["a double-quoted pattern with an octal escape (refused by the parser, unread)", '"bench/conformance/src/crlf\\056txt" text\n', undefined, [N, N]],
         ["a negative pattern is ignored", "!crlf.txt text\n", undefined, [U, U]],
         // Macros.
@@ -721,6 +724,7 @@ test("guard: a deliberate gap names the extractor as a whole word and says it is
     // Naming the extractor is not declaring a gap.
     assertRefused(t, gap("rust", "Reqwest HTTP", "Reqwest is what every outbound call in this lane uses."), refused("rust", "Reqwest HTTP", "Reqwest"));
     assertRefused(t, gap("rust", "Reqwest HTTP", "Reqwest closes the stopgap other clients leave in this lane."), refused("rust", "Reqwest HTTP", "Reqwest"));
+    assertRefused(t, gap("rust", "Reqwest HTTP", "Reqwest keeps this lane gapless across every outbound call."), refused("rust", "Reqwest HTTP", "Reqwest"));
 
     for (const [lane, extractor, text] of [
         ["python", "SQLAlchemy", "sqlalchemy is a deliberate gap: this lane has no database layer."], // any case
@@ -792,8 +796,9 @@ test("guard: an E.5 source names the server as a whole word, in any case, beside
     };
     // README text that pins another tool: the version is there, the server is not.
     assertRefused(t, pinned("This lane builds with the Go toolchain 1.23.4 and nothing newer.", "gopls 1.23.4"), pinRefused);
-    // The name inside a longer word is not the name.
+    // The name inside a longer word is not the name, whichever end the extra letter is on.
     assertRefused(t, pinned("The goplsx helper 0.24.0 is not the language server.", "gopls 0.24.0"), pinRefused);
+    assertRefused(t, pinned("The xgopls helper 0.24.0 is not the language server.", "gopls 0.24.0"), pinRefused);
     // Every version the line names, not one of them.
     assertRefused(t, pinned(GO_PIN, "gopls v0.24.0 on go 1.23.4"), pinRefused);
     // An article in front does not stand in for the name: every word before the first version is needed.
@@ -810,6 +815,8 @@ test("guard: an E.5 source names the server as a whole word, in any case, beside
         ["the language service of the pinned `tsc-core` 9.8.7, started by the devDependency `tsc-language-server` 9.9.9", service],
         ["Gopls v0.24.0 is the language server this lane's stack starts.", "gopls v0.24.0"],
         ["The stack starts `gopls` at v0.24.0, built with go 1.23.4.", "`gopls` v0.24.0 on go 1.23.4"],
+        // Backticks and punctuation around a word of the line are not part of the name.
+        ["The stack starts gopls at v0.24.0 in this lane.", "`gopls`, v0.24.0"],
     ]) {
         const root = scratch(t);
         pinned(text, server)(root);
