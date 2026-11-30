@@ -452,6 +452,7 @@
       "surface": "definition",
       "lanes": [
         "rust",
+        "typescript",
         "python",
         "go"
       ]
@@ -1088,6 +1089,7 @@
     "def-name-mangling": {
       "surface": "definition",
       "lanes": [
+        "typescript",
         "javascript",
         "python"
       ]
