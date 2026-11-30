@@ -457,6 +457,62 @@ test("guard: a user attributes file that unsets text for the file is ignored", (
     assert.match(result.stderr, /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt \(git check-attr says text: unspecified\)/);
 });
 
+// I-1, m-1, m-2 and m-3 of the PR #246 round 3 review: what the caller's environment can still say to
+// the git of the attribute question. A template makes `git init` seed the scratch git directory
+// (its info/attributes outranks every .gitattributes); configuration carried in the environment
+// (attr.tree, GIT_ATTR_SOURCE) changes what check-attr reads; a relative TMPDIR is read against two
+// working directories.
+const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+
+test("guard: a git template the caller names (GIT_TEMPLATE_DIR, init.templateDir through the environment) does not seed the git directory the guard asks", (t) => {
+    const template = mkdtempSync(join(tmpdir(), "check-matrix-template-"));
+    t.after(() => rmSync(template, { recursive: true, force: true }));
+    mkdirSync(join(template, "info"));
+    writeFileSync(join(template, "info", "attributes"), "* -text\n");
+    const refusedWith = (env, label) => {
+        const root = scratch(t);
+        writeFileSync(join(root, NESTED), "crlf.txt text\n");
+        const result = runWith(root, env, "--write", "--matrix-only");
+        assert.equal(result.status, 1, `${label}: not refused: ${lastLine(result.stdout)}`);
+        assert.match(result.stderr, /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt \(git check-attr says text: set\)/, label);
+    };
+    refusedWith({ GIT_TEMPLATE_DIR: template }, "GIT_TEMPLATE_DIR");
+    refusedWith({ GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "init.templateDir", GIT_CONFIG_VALUE_0: template }, "GIT_CONFIG_COUNT");
+    refusedWith({ GIT_CONFIG_PARAMETERS: `'init.templatedir=${template}'` }, "GIT_CONFIG_PARAMETERS");
+});
+
+test("guard: configuration the environment carries (GIT_ATTR_SOURCE, attr.tree) does not change the verdict on the committed file", (t) => {
+    const passes = (env, label) => {
+        const result = runWith(scratch(t), env, "--write", "--matrix-only");
+        assert.equal(result.status, 0, `${label}: ${result.stderr}`);
+    };
+    passes({ GIT_ATTR_SOURCE: EMPTY_TREE }, "GIT_ATTR_SOURCE");
+    passes({ GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "attr.tree", GIT_CONFIG_VALUE_0: EMPTY_TREE }, "attr.tree through GIT_CONFIG_COUNT");
+    passes({ GIT_CONFIG_PARAMETERS: `'attr.tree=${EMPTY_TREE}'` }, "attr.tree through GIT_CONFIG_PARAMETERS");
+});
+
+test("guard: the user's git configuration (GIT_CONFIG_GLOBAL) is not read by the attribute question", (t) => {
+    const dir = mkdtempSync(join(tmpdir(), "check-matrix-config-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const config = join(dir, "gitconfig");
+    writeFileSync(config, `[attr]\n\ttree = ${EMPTY_TREE}\n`);
+    const result = runWith(scratch(t), { GIT_CONFIG_GLOBAL: config }, "--write", "--matrix-only");
+    assert.equal(result.status, 0, result.stderr);
+});
+
+test("guard: a relative TMPDIR gives the right verdict and leaves nothing in the tree", (t) => {
+    for (const nested of [undefined, "crlf.txt text\n"]) {
+        const root = scratch(t);
+        if (nested !== undefined) {
+            writeFileSync(join(root, NESTED), nested);
+        }
+        const files = readdirSync(root, { recursive: true }).sort();
+        const result = runWith(root, { TMPDIR: "." }, "--write", "--matrix-only");
+        assert.equal(result.status, nested === undefined ? 0 : 1, result.stderr);
+        assert.deepEqual(readdirSync(root, { recursive: true }).sort(), files, "nothing is left in the tree");
+    }
+});
+
 // (e) of the PR #246 bounce 2, and requirement 2: the guard fails closed, and leaves nothing behind.
 // A `git` that is missing, exits non-zero or prints nothing readable is a refusal that says so; the
 // temporary directory (TMPDIR of the run) is empty after every kind of run, and the copy is unchanged.

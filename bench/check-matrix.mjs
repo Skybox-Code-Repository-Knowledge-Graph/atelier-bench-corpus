@@ -86,12 +86,15 @@ const GAP_WORD = /(?<![-A-Za-z0-9])gaps?(?![-A-Za-z0-9])/i;
 const IGNORECASE_READINGS = ["false", "true"];
 const KNOWN_ARGS = ["--write", "--matrix-only"];
 // The variables through which a caller's environment tells git WHICH repository, work tree and index
-// to use (git exports them to hooks; `git rev-parse --local-env-vars` lists them). Every git call of
+// to use (git exports them to hooks; a subset of `git rev-parse --local-env-vars`). Every git call of
 // this script drops them (callerEnv()), so it never follows the caller's repository; the variables
-// that carry configuration stay, except in the attribute question, which also nulls the user's and
-// the system's configuration and attributes files (attributeGit()).
+// that carry configuration stay, except in the attribute question (attributeGit()), which also drops
+// CONFIG_CARRIERS and nulls the user's and the system's configuration and attributes files.
 const GIT_LOCATING_ENV = ["GIT_DIR", "GIT_WORK_TREE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
     "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE", "GIT_NAMESPACE", "GIT_PREFIX"];
+// What can still change what the attribute question reads, from the caller's environment: configuration
+// given through the environment (init.templateDir, attr.tree), a template directory, an attribute source.
+const CONFIG_CARRIERS = /^(?:GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT|GIT_CONFIG_KEY_.*|GIT_CONFIG_VALUE_.*|GIT_TEMPLATE_DIR|GIT_ATTR_SOURCE)$/;
 
 // Known lane verify commands. A lane is included only when its directory carries
 // bench/tasks.json on disk -- a lane that does not exist yet is simply omitted (issue #5).
@@ -678,8 +681,9 @@ function duplicateIdProblem(lanes) {
  * #223; crlfFixtureProblem checks only the bytes checked out now): its `text` attribute must be
  * unset, and git is the one that says so, for every run: in a work tree, in a `git archive` or
  * tarball extract, in a copy unpacked inside another repository.
- *   - The question is `git check-attr text` against an EMPTY git directory made in a temporary
- *     directory, with REPO_ROOT as its work tree. git then reads the .gitattributes files of the
+ *   - The question is `git check-attr text` against a bare git directory made by `git init
+ *     --template=` in a temporary directory, so it holds no template files, no info/attributes and
+ *     no configuration; REPO_ROOT is its work tree. git then reads the .gitattributes files of the
  *     checked tree itself, and nothing of any repository REPO_ROOT may sit in.
  *   - The environment git sees names no repository (GIT_LOCATING_ENV is dropped) and no user or
  *     system configuration or attributes file: GIT_CONFIG_GLOBAL, GIT_CONFIG_NOSYSTEM and
@@ -706,9 +710,11 @@ function crlfAttributesProblem() {
     };
     let scratchDir;
     try {
-        scratchDir = mkdtempSync(join(tmpdir(), "check-matrix-attr-"));
-        const gitDir = join(scratchDir, "e.git");
-        const initFailure = failure(attributeGit(["init", "--bare", "-q", gitDir], scratchDir), "init");
+        // Absolute: init runs in scratchDir and check-attr in REPO_ROOT, so a relative TMPDIR would name two places.
+        scratchDir = mkdtempSync(join(resolve(tmpdir()), "check-matrix-attr-"));
+        const gitDir = resolve(scratchDir, "e.git");
+        // --template= : no template is copied in, so nothing the caller names seeds info/attributes (the strongest source).
+        const initFailure = failure(attributeGit(["init", "--bare", "-q", "--template=", gitDir], scratchDir), "init");
         if (initFailure !== undefined) {
             return initFailure;
         }
@@ -741,9 +747,14 @@ function crlfAttributesProblem() {
     }
 }
 
-/** git for crlfAttributesProblem: the caller's environment without what locates a repository, and without user or system configuration. */
+/**
+ * git for crlfAttributesProblem: the caller's environment without what locates a repository, without
+ * what carries configuration, a template or an attribute source (CONFIG_CARRIERS), and with the
+ * user's and the system's configuration and attributes files off.
+ */
 function attributeGit(args, cwd) {
-    const env = { ...callerEnv(), GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_ATTR_NOSYSTEM: "1" };
+    const kept = Object.entries(callerEnv()).filter(([name]) => !CONFIG_CARRIERS.test(name));
+    const env = { ...Object.fromEntries(kept), GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_ATTR_NOSYSTEM: "1" };
     return spawnSync("git", args, { cwd, encoding: "utf8", env });
 }
 
