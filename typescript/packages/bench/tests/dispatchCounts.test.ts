@@ -8,6 +8,11 @@
  * a class that names the contract in its `implements` clause. The contract is read off the candidate:
  * the first type its class implements. So a new class implementing the contract, or a class that
  * stops implementing it, moves the count and fails here until the key is recounted.
+ *
+ * Limits, by name: only a class that writes the contract in its own `implements` clause is seen. A
+ * subclass that overrides the method without repeating the clause, and an object literal passed
+ * where the contract is expected, are not; the lane has neither for the one task counted today,
+ * and a reviewer reading a new one has to recount by hand.
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
