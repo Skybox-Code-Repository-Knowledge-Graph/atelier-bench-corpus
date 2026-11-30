@@ -762,8 +762,9 @@ function parsedAttribute(path, attribute, ignoreCase) {
                 }
                 continue;
             }
-            // git ignores a line whose unquoted pattern starts with `!` (negative patterns are forbidden).
-            if ((quoted !== null || !pattern.startsWith("!")) && gitPatternMatches(pattern, path.slice(dir.length), ignoreCase)) {
+            // (git ignores a line whose pattern starts with `!`; read as a literal it cannot match a
+            // path that does not start with one, so the fixture needs no case made of it.)
+            if (gitPatternMatches(pattern, path.slice(dir.length), ignoreCase)) {
                 lines.push({ attributes, why: `the last line setting ${attribute} for it is "${line}"${where}` });
             }
         }

@@ -457,6 +457,7 @@ test("guard: outside a work tree .gitattributes is read as git reads it, and cas
         ["an escaped dot", "crlf\\.txt text\n", undefined, [N, N]],
         ["an escaped letter", "cr\\lf.txt text\n", undefined, [N, N]],
         ["a double-quoted pattern", `"${TARGET}" text\n`, undefined, [N, N]],
+        ["the unsetting line double-quoted", (text) => text.replace(unsetLine, `"${TARGET}" -text\n`), undefined, [U, U]],
         ["a double-quoted pattern with an octal escape (refused by the parser, unread)", '"bench/conformance/src/crlf\\056txt" text\n', undefined, [N, N]],
         ["a negative pattern is ignored", "!crlf.txt text\n", undefined, [U, U]],
         // Macros.
