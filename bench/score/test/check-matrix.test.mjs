@@ -10,7 +10,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { closeSync, cpSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { devNull, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
@@ -46,9 +46,12 @@ function stubVerifiers(source) {
     return stubbed;
 }
 
-/** A temp copy of what check-matrix reads, verifiers stubbed. Removed when the test ends. */
-function scratch(t) {
-    const root = mkdtempSync(join(tmpdir(), "check-matrix-"));
+/**
+ * A temp copy of what check-matrix reads, verifiers stubbed. Removed when the test ends. `parent`
+ * is the directory the copy is made in (the OS temp directory unless a test needs another).
+ */
+function scratch(t, parent = tmpdir()) {
+    const root = mkdtempSync(join(parent, "check-matrix-"));
     t.after(() => rmSync(root, { recursive: true, force: true }));
     for (const path of ["bench", ".gitattributes", ".github", ...LANES]) {
         if (existsSync(join(REPO_ROOT, path))) {
@@ -60,6 +63,35 @@ function scratch(t) {
     return root;
 }
 
+// No user or system git configuration or attributes reach a git this file starts, directly or
+// through check-matrix: what git answers then depends on the temp repository alone.
+const HERMETIC_GIT = { GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_ATTR_NOSYSTEM: "1" };
+// GIT_LOCATING_ENV of bench/check-matrix.mjs: what an exported environment (a git hook's) uses to
+// point git at ITS repository, work tree and index.
+const GIT_LOCATING_ENV = ["GIT_DIR", "GIT_WORK_TREE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE", "GIT_NAMESPACE", "GIT_PREFIX"];
+
+/**
+ * git in `cwd`, for the repository found there: this file's own git calls never follow an exported
+ * GIT_DIR or GIT_INDEX_FILE, or `git init` and `git add -A` would write to the caller's repository.
+ */
+function git(cwd, ...argv) {
+    const env = Object.fromEntries(Object.entries({ ...process.env, ...HERMETIC_GIT }).filter(([name]) => !GIT_LOCATING_ENV.includes(name)));
+    const result = spawnSync("git", argv, { cwd, encoding: "utf8", env });
+    assert.equal(result.status, 0, `git ${argv.join(" ")}: ${result.stderr}`);
+    return result.stdout;
+}
+
+/** Make the copy a git work tree of its own, every file added. */
+function gitInit(root) {
+    git(root, "init", "-q");
+    git(root, "add", "-A");
+}
+
+/**
+ * check-matrix on the copy. The environment is this process's own (so an exported GIT_DIR reaches
+ * the script, which must not follow it) plus HERMETIC_GIT.
+ */
 function run(root, ...args) {
     // stdout goes to a file, not a pipe: check-matrix.mjs used to end in process.exit() right after
     // printing its grid (~25 KB), and through a pipe on Linux CI the tail of it was lost (the #221
@@ -68,7 +100,9 @@ function run(root, ...args) {
     const out = openSync(outPath, "w");
     let result;
     try {
-        result = spawnSync(process.execPath, [join(root, "bench", "check-matrix.mjs"), ...args], { cwd: root, encoding: "utf8", stdio: ["ignore", out, "pipe"] });
+        result = spawnSync(process.execPath, [join(root, "bench", "check-matrix.mjs"), ...args], {
+            cwd: root, encoding: "utf8", stdio: ["ignore", out, "pipe"], env: { ...process.env, ...HERMETIC_GIT },
+        });
     } finally {
         closeSync(out);
     }
@@ -303,21 +337,86 @@ test("guard: .gitattributes as git reads it: a double star matching no directory
         assertRefused(t, mutate, /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt \(the last line setting text for it is /, label);
     }
     // In a work tree git itself is asked.
-    const gitInit = (root) => {
-        for (const argv of [["init", "-q"], ["add", "-A"]]) {
-            assert.equal(spawnSync("git", argv, { cwd: root }).status, 0, `git ${argv.join(" ")}`);
-        }
-    };
     for (const [label, mutate] of cases) {
         assertRefused(t, (root) => {
             gitInit(root);
             mutate(root);
         }, /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt \(git check-attr says text: set\)/, label);
     }
+    // Only `unset` passes: with the `-text` line gone git says `auto` (the `* text=auto` line), and
+    // with no line left for the file it says `unspecified`.
+    const withoutUnset = (root) => writeFileSync(join(root, ".gitattributes"), readFileSync(join(root, ".gitattributes"), "utf8").replace("bench/conformance/src/crlf.txt -text\n", ""));
+    assertRefused(t, (root) => {
+        gitInit(root);
+        withoutUnset(root);
+    }, /\(git check-attr says text: auto\)/);
+    assertRefused(t, (root) => {
+        gitInit(root);
+        writeFileSync(join(root, ".gitattributes"), "*.md diff=markdown\n");
+    }, /\(git check-attr says text: unspecified\)/);
     const root = scratch(t);
     gitInit(root);
     const result = run(root, "--write", "--matrix-only");
     assert.equal(result.status, 0, result.stderr);
+});
+
+// m8 and m3 of the PR #236 delta review: git answers from inside ANY repository, and about whichever
+// one the environment names, so check-matrix must ask only when the copy is its own work tree.
+test("guard: a copy unpacked inside another git work tree is read from disk, not from that repository", (t) => {
+    const outer = mkdtempSync(join(tmpdir(), "check-matrix-outer-"));
+    t.after(() => rmSync(outer, { recursive: true, force: true }));
+    git(outer, "init", "-q");
+
+    // The outer repository tracks none of the copy's files: `git ls-files` lists no lane source there.
+    const root = scratch(t, outer);
+    const result = run(root, "--write", "--matrix-only");
+    assert.equal(result.status, 0, result.stderr);
+
+    // And its attributes are not this tree's: the parser answers, from the copy's own files.
+    const nested = scratch(t, outer);
+    writeFileSync(join(nested, "bench", "conformance", "src", ".gitattributes"), "crlf.txt text\n");
+    const refused = run(nested, "--write", "--matrix-only");
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /^matrix: FAIL \.gitattributes lets git normalise the line endings of bench\/conformance\/src\/crlf\.txt \(the last line setting text for it is "crlf\.txt text" in bench\/conformance\/src\/\.gitattributes\)/);
+});
+
+test("guard: an exported GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE (a hook's environment) change nothing", (t) => {
+    const foreign = mkdtempSync(join(tmpdir(), "check-matrix-foreign-"));
+    t.after(() => rmSync(foreign, { recursive: true, force: true }));
+    git(foreign, "init", "-q");
+    writeFileSync(join(foreign, "keep.txt"), "keep\n");
+    git(foreign, "add", "keep.txt");
+
+    // Export them for the rest of this test, as git does for a hook: to this file's own git calls
+    // and, through run(), to check-matrix.
+    const exported = { GIT_DIR: join(foreign, ".git"), GIT_WORK_TREE: foreign, GIT_INDEX_FILE: join(foreign, ".git", "index") };
+    const before = Object.fromEntries(Object.keys(exported).map((name) => [name, process.env[name]]));
+    Object.assign(process.env, exported);
+    t.after(() => {
+        for (const [name, value] of Object.entries(before)) {
+            if (value === undefined) {
+                delete process.env[name];
+            } else {
+                process.env[name] = value;
+            }
+        }
+    });
+
+    // The copy is its own work tree: git is still asked about it, not about the exported repository.
+    const root = scratch(t);
+    gitInit(root);
+    const result = run(root, "--write", "--matrix-only");
+    assert.equal(result.status, 0, result.stderr);
+    assertRefused(t, (copy) => {
+        gitInit(copy);
+        writeFileSync(join(copy, "bench", "conformance", "src", ".gitattributes"), "crlf.txt text\n");
+    }, /\(git check-attr says text: set\)/);
+    // Outside a work tree nothing is asked of the exported repository either.
+    const plain = run(scratch(t), "--write", "--matrix-only");
+    assert.equal(plain.status, 0, plain.stderr);
+
+    // Neither this file's `git init` / `git add -A` nor check-matrix wrote to the exported repository.
+    assert.equal(git(foreign, "ls-files"), "keep.txt\n");
 });
 
 // bench/TOOL-SURFACE.md. The committed file passes (the tests above run on it); these tests write

@@ -79,6 +79,12 @@ const QUOTE_MIN_WORDS = 5;
 // A deliberate-gap quote says so: the word "gap" or "gaps", in any case, joined to no other letter.
 const GAP_WORD = /(?<![A-Za-z0-9])gaps?(?![A-Za-z0-9])/i;
 const KNOWN_ARGS = ["--write", "--matrix-only"];
+// The variables through which a caller's environment tells git WHICH repository, work tree and index
+// to use (git exports them to hooks; `git rev-parse --local-env-vars` lists them). check-matrix asks
+// git about the repository REPO_ROOT sits in, so its git calls drop them (git()); the variables that
+// carry configuration stay.
+const GIT_LOCATING_ENV = ["GIT_DIR", "GIT_WORK_TREE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE", "GIT_NAMESPACE", "GIT_PREFIX"];
 
 // Known lane verify commands. A lane is included only when its directory carries
 // bench/tasks.json on disk -- a lane that does not exist yet is simply omitted (issue #5).
@@ -534,12 +540,13 @@ function walkLane(dir, prefix) {
 
 /**
  * Absolute paths of the lane's source files, minus <lane>/bench/ and Markdown. Uses `git ls-files`
- * inside a work tree; outside one (git archive, tarball) it walks <lane>/ on disk instead.
+ * when REPO_ROOT is the top of a git work tree (inOwnWorkTree); anywhere else (a `git archive` or
+ * tarball extract, also one unpacked inside another repository) it walks <lane>/ on disk instead.
  */
 function laneSources(lane) {
-    const result = spawnSync("git", ["ls-files", "-z", "--", `${lane}/`], { cwd: REPO_ROOT, encoding: "utf8" });
+    const result = inOwnWorkTree() ? git(["ls-files", "-z", "--", `${lane}/`]) : undefined;
     let listed;
-    if (!result.error && result.status === 0) {
+    if (result !== undefined && !result.error && result.status === 0) {
         listed = result.stdout.split("\0");
     } else if (existsSync(join(REPO_ROOT, lane))) {
         listed = walkLane(join(REPO_ROOT, lane), `${lane}/`);
@@ -551,6 +558,21 @@ function laneSources(lane) {
         .map((path) => join(REPO_ROOT, path))
         .filter((path) => existsSync(path));
     return { paths };
+}
+
+/** git, run in REPO_ROOT, about the repository REPO_ROOT sits in whatever the caller exports. */
+function git(args) {
+    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !GIT_LOCATING_ENV.includes(name)));
+    return spawnSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", env });
+}
+
+/**
+ * Whether REPO_ROOT is the top of a git work tree. False for a copy unpacked inside another
+ * repository: git answers there too, but about the outer repository's index and attributes.
+ */
+function inOwnWorkTree() {
+    const top = git(["rev-parse", "--show-toplevel"]);
+    return !top.error && top.status === 0 && top.stdout.trim() !== "" && realpathSync(top.stdout.trim()) === realpathSync(REPO_ROOT);
 }
 
 /**
@@ -609,11 +631,10 @@ function crlfAttributesProblem() {
 
 /** `git check-attr text` for a path, when REPO_ROOT is the top of a git work tree; else undefined. */
 function gitTextAttribute(path) {
-    const top = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: REPO_ROOT, encoding: "utf8" });
-    if (top.error || top.status !== 0 || realpathSync(top.stdout.trim()) !== realpathSync(REPO_ROOT)) {
+    if (!inOwnWorkTree()) {
         return undefined;
     }
-    const attr = spawnSync("git", ["check-attr", "text", "--", path], { cwd: REPO_ROOT, encoding: "utf8" });
+    const attr = git(["check-attr", "text", "--", path]);
     const value = /: text: (\S+)\s*$/.exec(attr.stdout ?? "")?.[1];
     if (attr.error || attr.status !== 0 || value === undefined) {
         return undefined;
