@@ -246,14 +246,15 @@ function staticProblem(lanes) {
  *     holds the word "gap"; never for a route parser, ruling R3) and Not yet (`not yet`);
  *   - each lane section has one `Language server (E.5): ` line, `not pinned yet` or a server with
  *     its version, ending in `; source "<lane README text>"` that carries every version the line
- *     names and names the server: the line's first word and every name the line backticks, each
- *     as a whole word.
+ *     names and names the server: every word the line writes before its first version and every
+ *     name the line backticks, each as a whole word.
  * A quote has at least QUOTE_MIN_WORDS words. Names match in any case (hasWord); versions match
  * as written.
  * NOT proven: that a listed task really exercises the extractor (a reviewer's read, ruling R16);
  * that SKYBOX_EXTRACTORS is what the package prints (re-run the command in the file); that a quote
- * holding the name and "gap" is a sentence declaring the gap; or that the line's first word is
- * the server's name when the line opens with another word (the names it backticks then carry it).
+ * holding the name and "gap" is a sentence declaring the gap; or that the words before the first
+ * version are a language server's name and that the README sentence pins it (a quote holding
+ * those words and the version passes, whatever it says of them).
  */
 function toolSurfaceProblem(lanes) {
     const where = relative(TOOL_SURFACE_PATH);
@@ -349,10 +350,14 @@ function toolSurfaceProblem(lanes) {
         if (server !== "not pinned yet") {
             const [, named = "", source] = /^(.*); source "(.+)"$/.exec(server) ?? [];
             const versions = named.match(/\d+\.\d+(?:\.\d+)*/g) ?? [];
-            // The server's name: the line's first word, and every name the line backticks.
-            const names = [named.trim().split(/\s+/)[0].replaceAll("`", ""), ...[...named.matchAll(/`([^`]+)`/g)].map(([, name]) => name)];
-            if (versions.length === 0 || !quotes(source, names, versions)) {
-                return `${where}: ${lane.name} language server: name the server with its version, then end the line with ; source "<${lane.name}/README.md text of ${QUOTE_MIN_WORDS} or more words that names that server and pins that version>" (the text must hold the line's first word and every name the line backticks, as whole words, and every version the line names), or write "not pinned yet"`;
+            // The server's name: every word before the line's first version (a `v` joined to the
+            // version aside), and every name the line backticks.
+            const lead = versions.length > 0 ? named.slice(0, named.indexOf(versions[0])).replace(/v$/, "") : "";
+            const names = [...lead.split(/\s+/), ...[...named.matchAll(/`([^`]+)`/g)].map(([, name]) => name)]
+                .map((word) => word.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, ""))
+                .filter((word) => word !== "");
+            if (versions.length === 0 || names.length === 0 || !quotes(source, names, versions)) {
+                return `${where}: ${lane.name} language server: name the server with its version, then end the line with ; source "<${lane.name}/README.md text of ${QUOTE_MIN_WORDS} or more words that names that server and pins that version>" (the text must hold every word the line writes before its first version and every name the line backticks, as whole words, and every version the line names), or write "not pinned yet"`;
             }
         }
     }

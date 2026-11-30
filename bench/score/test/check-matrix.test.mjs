@@ -526,11 +526,15 @@ test("guard: an E.5 source names the server as a whole word, in any case, beside
     assertRefused(t, pinned("The goplsx helper 0.24.0 is not the language server.", "gopls 0.24.0"), pinRefused);
     // Every version the line names, not one of them.
     assertRefused(t, pinned(GO_PIN, "gopls v0.24.0 on go 1.23.4"), pinRefused);
-    // The first word is needed even when the line also backticks a name the text holds.
+    // An article in front does not stand in for the name: every word before the first version is needed.
+    assertRefused(t, pinned("This lane builds with the Go toolchain 1.23.4 and nothing newer.", "the gopls server 1.23.4"), pinRefused);
+    // A line that names no server at all, only a version.
+    assertRefused(t, pinned(GO_PIN, "v0.24.0"), pinRefused);
+    // The words before the first version are needed even when the line also backticks a name the text holds.
     assertRefused(t, pinned("Built with `go` 1.23.4; the linter pinned beside it is at 0.24.0 here.", "gopls 0.24.0 over `go` 1.23.4"), pinRefused);
-    // A line that opens with another word names its server in backticks: every backticked name is needed.
+    // A name the line backticks after its first version is needed too.
     const service = "the language service of `tsc-core` 9.8.7, started by `tsc-language-server` 9.9.9";
-    assertRefused(t, pinned("the build uses `tsc-core` 9.8.7 and the bundler `packer` 9.9.9 in this lane", service), pinRefused);
+    assertRefused(t, pinned("the language service of `tsc-core` 9.8.7 and the bundler `packer` 9.9.9 in this lane", service), pinRefused);
 
     for (const [text, server] of [
         ["the language service of the pinned `tsc-core` 9.8.7, started by the devDependency `tsc-language-server` 9.9.9", service],
