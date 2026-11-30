@@ -301,7 +301,8 @@
     "def-closure-field": {
       "surface": "definition",
       "lanes": [
-        "rust"
+        "rust",
+        "go"
       ]
     },
     "def-computed-method-name": {
@@ -374,7 +375,8 @@
       "surface": "definition",
       "lanes": [
         "rust",
-        "typescript"
+        "typescript",
+        "go"
       ]
     },
     "def-dataclass-field": {
@@ -447,7 +449,8 @@
     "def-dunder-format": {
       "surface": "definition",
       "lanes": [
-        "python"
+        "python",
+        "go"
       ]
     },
     "def-dunder-new": {
@@ -738,7 +741,8 @@
     "def-generic-pinned-method": {
       "surface": "definition",
       "lanes": [
-        "typescript"
+        "typescript",
+        "go"
       ]
     },
     "def-generic-registry-instantiation": {
@@ -2498,7 +2502,8 @@
     "refs-trait-usage": {
       "surface": "references",
       "lanes": [
-        "php"
+        "php",
+        "go"
       ]
     },
     "refs-transition-to": {

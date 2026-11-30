@@ -29,7 +29,7 @@ import path disagrees with its declared name, and a package that shadows a stand
 | `cmd/atelier/` | Console entry point; blank-imports `internal/audit` for its `init()` | 2 |
 | `internal/` | Internal-only audit sink, `go:embed`ded banner, a build-tag pair | 3 |
 | `tools/statusgen/` | The `go:generate` generator behind `core/support/status_labels_gen.go`, and the test that regenerates it byte for byte | 2 |
-| `tests/` | 54 tests incl. request-level (`net/http/httptest`) | 13 |
+| `tests/` | 55 tests incl. request-level (`net/http/httptest`) and the recount of a keyed references count | 14 |
 | `bench/` | `tasks.json`, `verify/` (stdlib only) and its test, `lspcheck/` (the language-server check) and its test, and `lsp-check.md`, that check's committed report | 8 |
 | `third_party/yamlish.v2/` | In-tree module whose import path last segment (`yamlish.v2`) differs from its package name (`yamlish`) | 1 |
 | `fixtures/broken-syntax/` | Intentionally invalid Go, **DO NOT FIX** (build-tag gated) | 3 |
@@ -87,7 +87,7 @@ cd go
 go mod download                # the pinned framework modules of go.sum (go build fetches them too)
 go build ./...
 go test ./...
-go run ./bench/verify          # 127 tasks, exit 0
+go run ./bench/verify          # 131 tasks, exit 0
 go run ./bench/verify --lint   # build + broken-fixture guard (each file must fail to parse) + go vet + module specifiers + gofmt
 go run ./cmd/atelier seed      # seeded: 3 customer(s), 4 order(s), 4 part(s), revenue 58325c, then one line per metric, the rule tally and one line per service row
 go run ./cmd/atelier export-report cash-flow [json|csv|md|...]   # the shared command; json unless a format is named
@@ -110,7 +110,7 @@ the `go.sum` line that locks its version's `go.mod`), and the package path of ea
 
 ## Ground truth
 
-`bench/tasks.json` carries 127 needle-based tasks. `bench/verify` resolves every `file` + `needle`
+`bench/tasks.json` carries 131 needle-based tasks, five of them ids carried from the common candidates of the python, php, rust and typescript lanes (issue #223: `def-dunder-format`, `refs-trait-usage`, `def-cross-crate-trait`, `def-closure-field`, `def-generic-pinned-method`; shared ids, in no one-lane count). `bench/verify` resolves every `file` + `needle`
 pair to exactly one line, checks that each `repeated_sites` needle matches exactly its `lines`
 lines, and prints one `<id>: OK (from <file>:<line> -> <n> expect needles resolved)` line per task;
 its stdout contract is byte-identical to the other five lanes' verifiers, which
