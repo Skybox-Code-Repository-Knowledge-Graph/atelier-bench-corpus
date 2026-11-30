@@ -481,6 +481,29 @@ test("guard: a git template the caller names (GIT_TEMPLATE_DIR, init.templateDir
     refusedWith({ GIT_CONFIG_PARAMETERS: `'init.templatedir=${template}'` }, "GIT_CONFIG_PARAMETERS");
 });
 
+// `git init --template=` itself: a git whose DEFAULT template holds an info/attributes (a shim that
+// puts the template back into the environment after check-matrix cleaned it) must not seed the
+// scratch git directory, whatever the environment says.
+test("guard: a template a git brings of its own (not through the environment) does not seed the git directory the guard asks", (t) => {
+    if (process.platform === "win32") {
+        return;
+    }
+    const template = mkdtempSync(join(tmpdir(), "check-matrix-template-"));
+    t.after(() => rmSync(template, { recursive: true, force: true }));
+    mkdirSync(join(template, "info"));
+    writeFileSync(join(template, "info", "attributes"), "* -text\n");
+    const realGit = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
+    const shimDir = mkdtempSync(join(tmpdir(), "check-matrix-shim-"));
+    t.after(() => rmSync(shimDir, { recursive: true, force: true }));
+    writeFileSync(join(shimDir, "git"), `#!/bin/sh\nGIT_TEMPLATE_DIR='${template}' exec '${realGit}' "$@"\n`);
+    chmodSync(join(shimDir, "git"), 0o755);
+    const root = scratch(t);
+    writeFileSync(join(root, NESTED), "crlf.txt text\n");
+    const result = runWith(root, { PATH: `${shimDir}:${process.env.PATH}` }, "--write", "--matrix-only");
+    assert.equal(result.status, 1, `not refused: ${lastLine(result.stdout)}`);
+    assert.match(result.stderr, /\(git check-attr says text: set\)/);
+});
+
 test("guard: configuration the environment carries (GIT_ATTR_SOURCE, attr.tree) does not change the verdict on the committed file", (t) => {
     const passes = (env, label) => {
         const result = runWith(scratch(t), env, "--write", "--matrix-only");

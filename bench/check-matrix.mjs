@@ -682,10 +682,12 @@ function duplicateIdProblem(lanes) {
  * unset, and git is the one that says so, for every run: in a work tree, in a `git archive` or
  * tarball extract, in a copy unpacked inside another repository.
  *   - The question is `git check-attr text` against a bare git directory made by `git init
- *     --template=` in a temporary directory, so it holds no template files, no info/attributes and
- *     no configuration; REPO_ROOT is its work tree. git then reads the .gitattributes files of the
- *     checked tree itself, and nothing of any repository REPO_ROOT may sit in.
- *   - The environment git sees names no repository (GIT_LOCATING_ENV is dropped) and no user or
+ *     --template=` in a temporary directory, so it holds no template files and no info/attributes
+ *     (only the config `git init` writes); REPO_ROOT is its work tree. git then reads the
+ *     .gitattributes files of the checked tree itself, and nothing of any repository REPO_ROOT may
+ *     sit in.
+ *   - The environment git sees names no repository (GIT_LOCATING_ENV is dropped), carries no
+ *     configuration, template or attribute source (CONFIG_CARRIERS is dropped), and no user or
  *     system configuration or attributes file: GIT_CONFIG_GLOBAL, GIT_CONFIG_NOSYSTEM and
  *     GIT_ATTR_NOSYSTEM are set, and core.attributesFile is the null device.
  *   - git is asked twice, with core.ignorecase false and true (what `git init` sets on a
