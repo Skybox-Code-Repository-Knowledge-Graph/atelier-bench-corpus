@@ -1668,6 +1668,13 @@
                 ],
                 "optional_sites": [{"file": "atelier/support/periodic.go", "needle": "type PeriodicReport struct {"}, {"file": "atelier/support/composite.go", "needle": "type CompositeReport struct {"}]
             }
+        },
+        {
+            "id": "def-typed-dict-key",
+            "surface": "definition",
+            "note": "Carried from the python lane (issue #223), where the record is a TypedDict. Here JobResult is a plain struct with exported fields and no constructor function: every job builds it with a composite literal. The function's result type names it.",
+            "from": {"file": "app/jobs.go", "needle": "func RecalculateInventory(data *dataset.Dataset) JobResult {", "symbol": "JobResult"},
+            "expect": {"file": "app/jobs.go", "needle": "type JobResult struct {"}
         }
     ]
 }

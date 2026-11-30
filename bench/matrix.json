@@ -1670,7 +1670,8 @@
       "lanes": [
         "rust",
         "typescript",
-        "python"
+        "python",
+        "go"
       ]
     },
     "def-unique-symbol": {
