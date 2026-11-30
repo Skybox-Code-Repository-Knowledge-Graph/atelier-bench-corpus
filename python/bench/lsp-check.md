@@ -4,7 +4,7 @@ Server: pyright 1.1.414 (`pyright==1.1.414` in requirements-dev.txt; the wheel b
 Command: `python bench/lsp_check.py` from python/ with the lane's venv, which starts the venv's `pyright-langserver --stdio` (rootUri = python/, pythonPath = the venv interpreter).
 Keys are never changed to match the server: where the two disagree, the tree decides (README, E.5).
 
-14 tasks: 7 agree, 2 disagree, 5 with no answer from the server.
+15 tasks: 7 agree, 2 disagree, 6 with no answer from the server.
 
 - `impl-invoice-calculator` (implementation): server has no answer. error -32601: Unhandled method textDocument/implementation
   - Tree: pyright implements no textDocument/implementation, so this surface has no server reading; the key lists the class statements read from the tree (nominal subclasses by their class statements, structural implementors and the virtual subclass by the notes' rules).
@@ -27,3 +27,5 @@ Keys are never changed to match the server: where the two disagree, the tree dec
 - `impl-intake-contract` (implementation): server has no answer. error -32601: Unhandled method textDocument/implementation
   - Tree: pyright implements no textDocument/implementation, so this surface has no server reading; the key lists the class statements read from the tree (nominal subclasses by their class statements, structural implementors and the virtual subclass by the notes' rules).
 - `hover-cached-property` (hover): agrees. hover contains 'the second read never runs this body'
+- `impl-abstract-report` (implementation): server has no answer. error -32601: Unhandled method textDocument/implementation
+  - Tree: pyright implements no textDocument/implementation, so this surface has no server reading; the key lists the class statements read from the tree (nominal subclasses by their class statements, structural implementors and the virtual subclass by the notes' rules).

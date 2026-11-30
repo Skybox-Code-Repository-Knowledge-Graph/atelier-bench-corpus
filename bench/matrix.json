@@ -302,6 +302,7 @@
       "surface": "definition",
       "lanes": [
         "rust",
+        "python",
         "go"
       ]
     },
@@ -646,7 +647,8 @@
       "surface": "definition",
       "lanes": [
         "php",
-        "javascript"
+        "javascript",
+        "python"
       ]
     },
     "def-free-function": {
@@ -1135,7 +1137,8 @@
     "def-operator-overload": {
       "surface": "definition",
       "lanes": [
-        "rust"
+        "rust",
+        "python"
       ]
     },
     "def-overload": {
@@ -2019,7 +2022,8 @@
       "lanes": [
         "php",
         "typescript",
-        "javascript"
+        "javascript",
+        "python"
       ]
     },
     "impl-derived-serialize": {
@@ -2503,6 +2507,7 @@
       "surface": "references",
       "lanes": [
         "php",
+        "python",
         "go"
       ]
     },
