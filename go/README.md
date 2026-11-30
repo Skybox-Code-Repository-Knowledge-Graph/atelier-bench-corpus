@@ -217,11 +217,11 @@ One rule for all six lanes (operator decision of 2026-11-30): a common candidate
 - `def-generated-file` (b). every sibling: B6. Shared `def-enum-method`; no sibling commits a generated file (`Code generated`, `DO NOT EDIT`, `@generated` = 0 lines in five lanes). rust generates at build time, asked under its own `def-build-script-generated`.
 - `hover-generated-marker` (hover). every sibling: B2. The string "DO NOT EDIT" is in no sibling lane; no generated file.
 
-**Which sibling lanes were searched.** All 22 candidates this lane had at the wave-3 merge were read against all five sibling lanes.
+**Which sibling lanes were searched.** All 22 candidates this lane had at the wave-3 merge were judged for all five sibling lanes (each entry above names them, or says every sibling).
 
 **The same question under two ids** (same surface, the same kind of answer line; no id is renamed or re-keyed in this pass, and which name survives is left to a later ruling): `def-generic-constraint-union` here and `def-generic-pep695` in python; `def-method-value` here and `def-first-class-callable` in php; `def-method-expression` here and `def-callable-string` in php; `def-generic-struct-method` here and `def-generic-impl-two-params` in rust; `def-generic-registry-instantiation` here and `def-route-axum-generic-handler` in rust.
 
-**Ids that three or more lanes carry and this lane does not (box B.1; one id was open on main and mapped by the README (`def-async-function`)).** Each came into its third lane through this pass. Every lane was read for each of these ids.
+**Ids that three or more lanes carry and this lane does not (box B.1; one id was open on main and mapped by the README (`def-async-function`)).** Each came into its third lane through this pass. A row that says the language lacks the construct is a statement about the language; the other rows say what this lane's code holds or lacks.
 
 - `def-new-in-initializer`: Go lacks the construct: Go has no parameter defaults.
 - `def-nullsafe-chain`: Go lacks the construct: Go has no null-safe member operator.
@@ -233,7 +233,7 @@ One rule for all six lanes (operator decision of 2026-11-30): a common candidate
 
 Box B.1 for this lane: open on 3 ids (marked above); the others are mapped.
 
-**Box D.2 after the pass: OPEN.** 62 ids are one-lane; the box can be ticked as written only when none of them is a question a sibling lane could ask unchanged, and the candidates listed above under B2, B4, B5 or B6 are such questions. Every candidate of this lane was read against all five sibling lanes.
+**Box D.2 after the pass: OPEN.** 62 ids are one-lane; the box can be ticked as written only when none of them is a question a sibling lane could ask unchanged, and the candidates listed above under B2, B4, B5 or B6 are such questions. Every candidate of this lane was judged for all five sibling lanes.
 
 ## Integrations (E.2)
 

@@ -184,11 +184,11 @@ One rule for all six lanes (operator decision of 2026-11-30): a common candidate
 - `def-reexport-two-levels` (a). typescript, python: B4, asked under the two-lane id `def-through-barrel` (an import through a re-exporting index lands on the declaring module). javascript: B5, same question under `def-cjs-reexport` (packages/bench/src/index.cjs:16 through a one-line re-exporting module). go, php: B3. No re-export of a name from another package.
 - `def-generic-impl-two-params` (a). go: B5, same question under `def-generic-struct-method`. typescript: B5 after this pass, under the carried `def-generic-struct-method`. python: B2. No generic class with methods of its own. php, javascript: B3. No type parameters.
 
-**Which sibling lanes were searched.** All 11 candidates this lane had at the wave-3 merge were read against all five sibling lanes.
+**Which sibling lanes were searched.** All 11 candidates this lane had at the wave-3 merge were judged for all five sibling lanes (each entry above names them, or says every sibling).
 
 **The same question under two ids** (same surface, the same kind of answer line; no id is renamed or re-keyed in this pass, and which name survives is left to a later ruling): `def-hrtb-bound` here and `def-generic-pep695` in python; `def-async-trait-method` here and `impl-trait-abstract` in php; `def-generic-impl-two-params` here and `def-generic-struct-method` in go; `def-route-axum-generic-handler` here and `def-generic-registry-instantiation` in go; `def-cross-crate-trait` here and `def-jsdoc-typedef` in javascript; `def-reexport-two-levels` here and `def-cjs-reexport` in javascript; `def-cross-crate-trait` here and `vendor-shouldbroadcast-contract` in php.
 
-**Ids that three or more lanes carry and this lane does not (box B.1; one id was open on main and mapped by the README (`parse-negative-unclosed-class`)).** Each came into its third lane through this pass. Every lane was read for each of these ids.
+**Ids that three or more lanes carry and this lane does not (box B.1; one id was open on main and mapped by the README (`parse-negative-unclosed-class`)).** Each came into its third lane through this pass. A row that says the language lacks the construct is a statement about the language; the other rows say what this lane's code holds or lacks.
 
 - `def-new-in-initializer`: Rust lacks the construct: Rust has no parameter defaults.
 - `def-nullsafe-chain`: Rust lacks the construct: Rust has no null-safe member operator; an absent value is an Option handled by combinators.
@@ -200,7 +200,7 @@ One rule for all six lanes (operator decision of 2026-11-30): a common candidate
 
 Box B.1 for this lane: open on 3 ids (marked above); the others are mapped.
 
-**Box D.2 after the pass: OPEN.** 48 ids are one-lane; the box can be ticked as written only when none of them is a question a sibling lane could ask unchanged, and the candidates listed above under B2, B4, B5 or B6 are such questions. Every candidate of this lane was read against all five sibling lanes.
+**Box D.2 after the pass: OPEN.** 48 ids are one-lane; the box can be ticked as written only when none of them is a question a sibling lane could ask unchanged, and the candidates listed above under B2, B4, B5 or B6 are such questions. Every candidate of this lane was judged for all five sibling lanes.
 
 ## Indexer surface (box E)
 
