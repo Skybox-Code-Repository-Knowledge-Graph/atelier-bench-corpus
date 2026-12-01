@@ -243,6 +243,18 @@ for Rust its published framework extractors are "Axum routes, Reqwest HTTP" (rul
   with its run id. Where the server and a key disagree the tree decides and the report says so; no key
   is changed to match the server.
 
+### E.4 Tasks skybox 0.9.0 gets wrong today
+
+The indexer under test is skybox 0.9.0. The evidence is the [`score-tools` run 46581783836](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/actions/runs/46581783836) on main e9b6c32 (conclusion success): `skybox-rust/skybox-rust.report.json` holds each verdict and reason below, `skybox-rust/skybox-rust.json` what skybox returned. Paths are relative to this lane directory, and every location below is in `crates/atelier-bench/src/support/method_pick.rs`, given by line. Each task below has the verdict FAIL in that run, and in each skybox answered with a wrong location:
+
+| Task | Construct | The key answers | Skybox returned | The report's reason |
+| --- | --- | --- | --- | --- |
+| `resolution-trait-in-scope-method` | `ticket.caption()` is `Brief`'s, the one trait the test file imports; both traits declare `caption` | `:56`, `Brief`'s impl | `:41`, `:46`, `:50`, the other `caption` declarations (`ambiguous: 3 candidates`) | `target not returned: expected crates/atelier-bench/src/support/method_pick.rs:56, got crates/atelier-bench/src/support/method_pick.rs:41 and 2 more; excluded "fn caption(&self) -> String" returned` |
+| `resolution-impl-by-type-arg` | `Tagged(45_u32).describe()` is the `u32` impl block's, one of two blocks that each declare `describe` | `:102`, the `u32` block | `:96` only, the other block (`resolved to Method:Tagged:describe:0:crates/atelier-bench/src/support/method_pick.rs`) | `target not returned: expected crates/atelier-bench/src/support/method_pick.rs:102, got crates/atelier-bench/src/support/method_pick.rs:96; excluded "pub fn describe(&self) -> &'a str" returned` |
+| `resolution-by-value-receiver-trait` | on an owned ticket `closed.stamp()` finds `Stamp::stamp(self)` before the inherent `stamp(&self)`, whose receiver is `&Ticket` | `:69`, the trait impl | `:34`, the inherent method, and `:65`, the trait declaration (`ambiguous: 2 candidates`) | `target not returned: expected crates/atelier-bench/src/support/method_pick.rs:69, got crates/atelier-bench/src/support/method_pick.rs:34 and 1 more; excluded "pub fn stamp(&self) -> String" returned` |
+
+Each key comes from the tree and was not changed for, or because of, the tool (C.7). These failures are a dated snapshot of that run: a later skybox release may pass them, and this section is then updated while the task stays.
+
 ## License
 
 MIT. Corpus content is clean-room for bench use.

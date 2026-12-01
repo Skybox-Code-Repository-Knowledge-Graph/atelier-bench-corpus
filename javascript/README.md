@@ -248,6 +248,18 @@ Box B.1 for this lane: open on 7 ids (marked above); the others are mapped.
 
 **Box D.2 after the pass: OPEN.** 51 ids are one-lane; the box can be ticked as written only when none of them is a question a sibling lane could ask unchanged, and the candidates listed above under B2, B4, B5 or B6 are such questions. Every candidate of this lane was judged for all five sibling lanes, so the list of reasons is complete.
 
+## Tasks skybox 0.9.0 gets wrong today (E.4)
+
+The indexer under test is skybox 0.9.0. The evidence is the [`score-tools` run 46581783836](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/actions/runs/46581783836) on main e9b6c32 (conclusion success): `skybox-javascript/skybox-javascript.report.json` holds each verdict and reason below, `skybox-javascript/skybox-javascript.json` what skybox returned. Paths are relative to this lane directory. Each task below has the verdict FAIL in that run, and in each skybox answered with a wrong location:
+
+| Task | Construct | The key answers | Skybox returned | The report's reason |
+| --- | --- | --- | --- | --- |
+| `def-exports-condition-require` | `centsLabel` required from CommonJS: the `"require"` condition of the package's `exports` map sends it to the `.cjs` file | `packages/bench/src/interop/centsLabel.cjs:11` | `packages/bench/src/interop/centsLabel.mjs:11`, the ES module twin (`resolved to Function:packages/bench/src/interop/centsLabel.mjs:centsLabel:1`) | `target not returned: expected packages/bench/src/interop/centsLabel.cjs:11, got packages/bench/src/interop/centsLabel.mjs:11; excluded "packages/bench/src/interop/centsLabel.mjs" returned` |
+| `def-module-exports-reassigned` | `formatCents` after a later `module.exports =` replaces the exports object and drops the earlier `exports.formatCents` | `packages/bench/src/interop/exportsReset.cjs:19` | `packages/bench/src/contracts/formatterContract.cjs:23`, a method of the same name in another file | `target not returned: expected packages/bench/src/interop/exportsReset.cjs:19, got packages/bench/src/contracts/formatterContract.cjs:23` |
+| `def-define-property-accessor` | `day.load`, an accessor installed on the prototype by `Object.defineProperty` outside any class body | `packages/core/src/support/slotBoard.js:66` | `packages/routes/src/sveltekit/src/routes/reports/[slug]/+page.js:10`, an unrelated function named `load` | `target not returned: expected packages/core/src/support/slotBoard.js:66, got packages/routes/src/sveltekit/src/routes/reports/[slug]/+page.js:10` |
+
+Each key comes from the tree and was not changed for, or because of, the tool (C.7). These failures are a dated snapshot of that run: a later skybox release may pass them, and this section is then updated while the task stays.
+
 ## Language server (E.5)
 
 `typescript-language-server` 6.1.0 (exact-pinned devDependency) starting the TypeScript language service of the pinned `typescript` 5.7.3 over `jsconfig.json`. `node bench/lsp-check.mjs` asks it every hover, document_symbol, call_hierarchy and implementation key and writes `bench/lsp-check.md`: 18 tasks, 8 agree, 7 disagree, 3 get no answer (asked twice: the first pass, before the project has loaded, answers three tasks differently, and the report lists them). Each disagreement is read against the tree there; no key was changed to match the server.

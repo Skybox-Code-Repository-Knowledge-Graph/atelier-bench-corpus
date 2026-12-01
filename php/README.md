@@ -228,6 +228,17 @@ Laravel routes is the one route parser listed for PHP. It is scored by `def-rout
 | Generated code | Blade templates run only as the PHP Blade compiles them to: `def-blade-model-method`, `def-accessor-attribute`, `lw-sfc-computed`, `parse-negative-unclosed-blade` |
 | Conditional compilation | PHP has none (no preprocessor and no build-time flags), so no task |
 
+### E.4 Tasks skybox 0.9.0 gets wrong today
+
+The indexer under test is skybox 0.9.0. The evidence is the [`score-tools` run 46581783836](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/actions/runs/46581783836) on main e9b6c32 (conclusion success): `skybox-php/skybox-php.report.json` holds each verdict and reason below, `skybox-php/skybox-php.json` what skybox returned. Paths are relative to this lane directory. Each task below has the verdict FAIL in that run, and in each skybox answered with a wrong location:
+
+| Task | Construct | The key answers | Skybox returned | The report's reason |
+| --- | --- | --- | --- | --- |
+| `def-query-scope` | the local query scope: `->open()` on a Builder resolves to `scopeOpen()` on the model through the scope prefix, and nothing named `open()` exists | `app/Models/RepairOrder.php:123` | no node of the model: `bench/lsp_check.php:373` and two `public/js/filament/...` files (`ambiguous: 4 candidates`) | `target not returned: expected app/Models/RepairOrder.php:123, got bench/lsp_check.php:373 and 2 more` |
+| `lw-fullpage-route` | the Livewire full-page route: the route action is a component class and its handler is `render()` | `app/Livewire/StatusBoard.php:55` | `app/Livewire/StatusBoard.php:19`, the class declaration, not the handler (`resolved to Class:app/Livewire/StatusBoard.php:StatusBoard`) | `target not returned: expected app/Livewire/StatusBoard.php:55, got app/Livewire/StatusBoard.php:19; a returned range covers the target line, but a declaration is matched by its exact line` |
+
+Each key comes from the tree and was not changed for, or because of, the tool (C.7). These failures are a dated snapshot of that run: a later skybox release may pass them, and this section is then updated while the task stays.
+
 ### E.5 Language server
 
 Pinned: **phpactor 2026.11.22.0**, the release phar (sha256 `1ae84e18348754a94ad28b14d3ec341aded0d2c082be61e155bc33fc42690659`). It answers `hover`, `document_symbol` and `implementation`. Neither installable server tried (phpactor 2026.11.22.0, intelephense 1.18.5 (npm)) answers `call_hierarchy`: both answer `textDocument/prepareCallHierarchy` with -32601 and neither advertises `callHierarchyProvider` in `initialize` (intelephense 1.18.5 advertises no `implementationProvider` either, and answers every implementation query with null). So the four `call_hierarchy` keys (`card-complete-hub`, `hierarchy-complete-chain`, `hierarchy-incoming-transition`, `hierarchy-cross-package`) have no server second opinion and rest on reading both bodies.
