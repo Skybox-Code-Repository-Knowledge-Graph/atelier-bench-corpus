@@ -127,6 +127,8 @@ jobs:
       # ships, over the lane's hover, document_symbol, call_hierarchy and implementation keys.
       # The report is printed, not judged: a disagreement never fails the job, a server that
       # cannot load the workspace does. rust/bench/lsp-check.md is this step's output.
+      # The Node tests of rust/bench run first and do fail the job: the check's own tests, and
+      # the recount of the keyed counts from the .rs files (bench/keyed-counts.test.mjs).
       - name: rust-analyzer over the language-server keys (report)
         if: ${{ !cancelled() }}
         env:
@@ -135,7 +137,7 @@ jobs:
         run: |
           rustup component add rust-analyzer
           rust-analyzer --version
-          node --test bench/lsp-check.test.mjs
+          node --test bench/*.test.mjs
           node bench/lsp-check.mjs --server rust-analyzer
 
       - name: Upload verifier output

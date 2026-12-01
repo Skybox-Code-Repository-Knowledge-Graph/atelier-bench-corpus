@@ -54,6 +54,11 @@ const DECLARATIONS: Record<string, Record<string, string>> = {
     "refs-money-class": {
         "packages/core/src/money.ts:export namespace Money {": "the namespace half of the class + namespace merge",
     },
+    "refs-format-reference": {
+        "packages/core/src/support/helpers.ts:export function atelierFormatReference(prefix: string, num: number, year: number): string;":
+            "the second overload signature of the asked function (the from line is the first)",
+        "packages/core/src/support/helpers.ts:export function atelierFormatReference(": "the implementation signature of the asked function",
+    },
 };
 
 function sourceFiles(dir: string, out: string[] = []): string[] {

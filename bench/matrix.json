@@ -53,7 +53,10 @@
     "card-complete-hub": {
       "surface": "call_hierarchy",
       "lanes": [
-        "php"
+        "php",
+        "rust",
+        "typescript",
+        "javascript"
       ]
     },
     "card-embedded-promotion": {
@@ -117,6 +120,7 @@
     "def-anonymous-struct": {
       "surface": "definition",
       "lanes": [
+        "typescript",
         "go"
       ]
     },
@@ -298,7 +302,9 @@
     "def-closure-field": {
       "surface": "definition",
       "lanes": [
-        "rust"
+        "rust",
+        "python",
+        "go"
       ]
     },
     "def-computed-method-name": {
@@ -370,7 +376,9 @@
     "def-cross-crate-trait": {
       "surface": "definition",
       "lanes": [
-        "rust"
+        "rust",
+        "typescript",
+        "go"
       ]
     },
     "def-dataclass-field": {
@@ -443,7 +451,10 @@
     "def-dunder-format": {
       "surface": "definition",
       "lanes": [
-        "python"
+        "rust",
+        "typescript",
+        "python",
+        "go"
       ]
     },
     "def-dunder-new": {
@@ -638,7 +649,9 @@
     "def-first-class-callable": {
       "surface": "definition",
       "lanes": [
-        "php"
+        "php",
+        "javascript",
+        "python"
       ]
     },
     "def-free-function": {
@@ -726,13 +739,16 @@
     "def-generic-pep695": {
       "surface": "definition",
       "lanes": [
+        "typescript",
         "python"
       ]
     },
     "def-generic-pinned-method": {
       "surface": "definition",
       "lanes": [
-        "typescript"
+        "rust",
+        "typescript",
+        "go"
       ]
     },
     "def-generic-registry-instantiation": {
@@ -744,6 +760,7 @@
     "def-generic-struct-method": {
       "surface": "definition",
       "lanes": [
+        "typescript",
         "go"
       ]
     },
@@ -965,6 +982,7 @@
     "def-match-class-pattern": {
       "surface": "definition",
       "lanes": [
+        "rust",
         "python"
       ]
     },
@@ -1071,6 +1089,8 @@
     "def-name-mangling": {
       "surface": "definition",
       "lanes": [
+        "typescript",
+        "javascript",
         "python"
       ]
     },
@@ -1107,19 +1127,24 @@
     "def-new-in-initializer": {
       "surface": "definition",
       "lanes": [
-        "php"
+        "php",
+        "typescript",
+        "javascript"
       ]
     },
     "def-nullsafe-chain": {
       "surface": "definition",
       "lanes": [
-        "php"
+        "php",
+        "typescript",
+        "javascript"
       ]
     },
     "def-operator-overload": {
       "surface": "definition",
       "lanes": [
-        "rust"
+        "rust",
+        "python"
       ]
     },
     "def-overload": {
@@ -1192,6 +1217,7 @@
     "def-property": {
       "surface": "definition",
       "lanes": [
+        "typescript",
         "python"
       ]
     },
@@ -1227,7 +1253,8 @@
     "def-readonly-promoted": {
       "surface": "definition",
       "lanes": [
-        "php"
+        "php",
+        "rust"
       ]
     },
     "def-reexport-two-levels": {
@@ -1495,6 +1522,7 @@
     "def-string-key-exporter": {
       "surface": "definition",
       "lanes": [
+        "php",
         "python"
       ]
     },
@@ -1531,6 +1559,7 @@
     "def-super-cooperative": {
       "surface": "definition",
       "lanes": [
+        "php",
         "python"
       ]
     },
@@ -1639,7 +1668,10 @@
     "def-typed-dict-key": {
       "surface": "definition",
       "lanes": [
-        "python"
+        "rust",
+        "typescript",
+        "python",
+        "go"
       ]
     },
     "def-unique-symbol": {
@@ -1978,6 +2010,8 @@
     "imp-relative-import": {
       "surface": "import-precision",
       "lanes": [
+        "typescript",
+        "javascript",
         "python"
       ]
     },
@@ -1995,7 +2029,11 @@
     "impl-abstract-report": {
       "surface": "implementation",
       "lanes": [
-        "typescript"
+        "php",
+        "typescript",
+        "javascript",
+        "python",
+        "go"
       ]
     },
     "impl-derived-serialize": {
@@ -2366,6 +2404,7 @@
     "refs-format-reference": {
       "surface": "references",
       "lanes": [
+        "typescript",
         "javascript"
       ]
     },
@@ -2477,7 +2516,10 @@
     "refs-trait-usage": {
       "surface": "references",
       "lanes": [
-        "php"
+        "php",
+        "rust",
+        "python",
+        "go"
       ]
     },
     "refs-transition-to": {
@@ -2506,6 +2548,7 @@
     "refs-with-reference": {
       "surface": "references",
       "lanes": [
+        "typescript",
         "javascript"
       ]
     },
@@ -2572,6 +2615,7 @@
     "resolution-calculate-through-binding": {
       "surface": "resolution",
       "lanes": [
+        "typescript",
         "javascript"
       ]
     },
@@ -2596,6 +2640,8 @@
     "resolution-diamond-mro": {
       "surface": "resolution",
       "lanes": [
+        "php",
+        "typescript",
         "python"
       ]
     },

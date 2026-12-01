@@ -97,6 +97,7 @@ cargo run -p atelier-app -- seed
 cargo run -p atelier-app -- export-report gross-profit
 cargo run -p atelier-app -- recalculate-inventory
 node --test bench/lsp-check.test.mjs                 # the language-server check's own tests
+node --test bench/keyed-counts.test.mjs              # recounts the keyed counts from the .rs files, as text (no cargo)
 rustup component add rust-analyzer && node bench/lsp-check.mjs   # box E.5 report
 ```
 
@@ -108,7 +109,7 @@ HTTP surface: `GET /report/{reference}` (e.g. `AT-2026-000001`), `GET /api/order
 
 | Artifact | Role |
 | --- | --- |
-| `bench/tasks.json` | 113 needle-based accuracy tasks (`from` → `expect` file/needle pairs): 59 shared canonical ids (three or more lanes), 3 two-lane ids (`def-crate-const`, `parse-negative-bad-generics`, `refs-rule-registry`) and 51 one-lane ids (box D.2 below) |
+| `bench/tasks.json` | 120 needle-based accuracy tasks (`from` → `expect` file/needle pairs): 66 shared canonical ids (three or more lanes), 6 two-lane ids (`def-crate-const`, `def-match-class-pattern`, `def-operator-overload`, `def-readonly-promoted`, `parse-negative-bad-generics`, `refs-rule-registry`) and 48 one-lane ids (box D.2 below). Seven of the 120 are ids carried from the common candidates of the python, php and typescript lanes (issue #223: `def-match-class-pattern`, `def-typed-dict-key`, `refs-trait-usage`, `card-complete-hub`, `def-readonly-promoted`, `def-generic-pinned-method`, `def-dunder-format`) |
 | `bench/lsp-check.mjs` | Runs rust-analyzer over the hover, document_symbol, call_hierarchy and implementation keys and prints one verdict per task; never changes a key. Its committed output is `bench/lsp-check.md` |
 | `bench/verify-tasks` | Self-check that every task needle still resolves to exactly one line (`optional_sites` included), every `repeated_sites` needle to exactly its `lines` count (a whole number, 2 or more), every references `exact_count` equals its `known_sites` entries plus the sum of `lines` with no line counted twice, and every `must_not_include` entry written as text or as a `.*` pattern occurs in the code of the lane's sources (outside `//` and `/* */` comments and string and char literals) |
 
@@ -140,7 +141,7 @@ change (bench lane owns `bench/`; crate lanes keep needles green).
 | `GET /api/exports/{slug}` | One registered report as CSV through the generic handler `export_rows::<CsvExporter>`: the axum route variant of box E.1 |
 
 ## One-lane ids (box D.2)
-Three counts (ruling R20). **(a)** One-lane ids in `bench/tasks.json`: 51 (54 with the three
+Three counts (ruling R20). **(a)** One-lane ids in `bench/tasks.json`: 48 (54 with the six
 two-lane ids, the looser reading of "lane-only"). **(b)** Of those, ids whose `from` or `expect`
 sits on a construct only Rust or axum has, common candidates and duplicates excluded: 38. The less
 obvious ones: `def-cfg-gated` and `refs-cfg-gated-type` sit on `#[cfg(feature = ...)]` items (go's
@@ -160,8 +161,46 @@ Excluded from (b): 11 common candidates other lanes could carry unchanged (`def-
 `def-closure-field`, `def-generic-impl-two-params`), the route variant
 `def-route-axum-generic-handler` (ruling R14) and `parse-negative-unclosed-impl`, the lane's
 stand-in for the shared `parse-negative-unclosed-class` (box B.1). (a) and (b) are above 30; box
-D.2 stays **OPEN**: the 11 common candidates wait for a follow-up lane. Ids that only repeated a
+D.2 stays **OPEN**: 8 of the 11 common candidates stay one-lane after the cross-lane pass (below). Ids that only repeated a
 question the lane already asks were retired in wave 3.
+
+### After the cross-lane pass (issue #223)
+
+One rule for all six lanes (operator decision of 2026-11-30): a common candidate is carried into a sibling lane only where that lane's code already has the construct, under the same id, keyed from that lane's tree; no application code is written to create one. What follows is this lane's state after that pass.
+
+- **Column (a)**, one-lane ids in `bench/tasks.json`: **48** (51 before the pass). Columns (b) and (c) are unchanged: no id of theirs was touched.
+- **Carried out of this lane** (3, now shared ids, in no one-lane count): `def-closure-field` (python, go), `def-cross-crate-trait` (typescript, go), `def-operator-overload` (python).
+- **Carried into this lane** (7, keyed from this tree): `card-complete-hub`, `def-dunder-format`, `def-generic-pinned-method`, `def-match-class-pattern`, `def-readonly-promoted`, `def-typed-dict-key`, `refs-trait-usage`.
+- **`def-readonly-promoted` keys one half of the php original.** There `new self(...)` builds a `readonly class`, and the answer line is that class statement. Here `Self { threshold }` (crates/atelier-app/src/jobs.rs) resolves to the struct the impl block is for. What carries over is `Self` in a constructor expression resolving to its type; Rust has no readonly class, so that half of the php question is not asked here.
+
+**Common candidates that stay one-lane (8), each with the reason per sibling lane.** B2: the sibling's code lacks the construct though its language has it. B3: the sibling's language or framework lacks it. B4: the sibling asks it under a shared id. B5: the sibling asks the same question under its own one-lane id (no id is renamed in this pass). B6: a plain question (both the line asked from and the answer line are plain) that every sibling asks under shared ids. B2, B4, B5 and B6 keep box D.2 open; B3 does not. The class is the own-lines test ruled for this pass: a = the line asked from or the answer line is written in syntax or an API only this language or framework has, b = both lines are plain.
+
+- `def-error-conversion` (a). every sibling: B3. A conversion generated by an attribute has no form in the siblings.
+- `def-registry-entry` (b). every sibling: B6. A construction resolving to the type's declaration is the shared `def-error-subclass`; the registry itself is asked under the shared `refs-report-registry` and `docsym-report-registry`.
+- `def-serde-tagged-enum` (b). every sibling: B6. A type name resolving to its declaration is the shared `def-error-subclass`; enums are asked under the shared `def-enum-variant`.
+- `def-impl-trait-return` (a). every sibling: B4, asked under the shared id `def-generator-function` (a call of a function that returns a lazy sequence resolves to that function; typescript packages/app/src/http/reportLoader.ts:25 to :17). An unnamed return type has no form there.
+- `def-lifetime-struct` (a). every sibling: B3. No lifetimes.
+- `def-hrtb-bound` (a). python, go, javascript: B5, the same question (a call of a generic free function to its declaration) under `def-generic-pep695`, `def-generic-constraint-union`, `def-jsdoc-template`; differs: no higher-ranked bound. typescript: B5 after this pass, under the carried `def-generic-pep695`. php: B3. No generic function.
+- `def-reexport-two-levels` (a). typescript, python: B4, asked under the two-lane id `def-through-barrel` (an import through a re-exporting index lands on the declaring module). javascript: B5, same question under `def-cjs-reexport` (packages/bench/src/index.cjs:16 through a one-line re-exporting module). go, php: B3. No re-export of a name from another package.
+- `def-generic-impl-two-params` (a). go: B5, same question under `def-generic-struct-method`. typescript: B5 after this pass, under the carried `def-generic-struct-method`. python: B2. No generic class with methods of its own. php, javascript: B3. No type parameters.
+
+**Which sibling lanes were searched.** All 11 candidates this lane had at the wave-3 merge were judged for all five sibling lanes (each entry above names them, or says every sibling).
+
+**The same question under two ids** (same surface, the same kind of answer line; no id is renamed or re-keyed in this pass, and which name survives is left to a later ruling): `def-hrtb-bound` here and `def-generic-pep695` in python; `def-async-trait-method` here and `impl-trait-abstract` in php; `def-generic-impl-two-params` here and `def-generic-struct-method` in go; `def-route-axum-generic-handler` here and `def-generic-registry-instantiation` in go; `def-cross-crate-trait` here and `def-jsdoc-typedef` in javascript; `def-reexport-two-levels` here and `def-cjs-reexport` in javascript; `def-cross-crate-trait` here and `vendor-shouldbroadcast-contract` in php.
+
+**Ids that three or more lanes carry and this lane does not (box B.1; one id was open on main and mapped by the README (`parse-negative-unclosed-class`)).** Each came into its third lane through this pass. A row that says the language lacks the construct is a statement about the language; the other rows say what this lane's code holds or lacks.
+
+- `def-new-in-initializer`: Rust lacks the construct: Rust has no parameter defaults.
+- `def-nullsafe-chain`: Rust lacks the construct: Rust has no null-safe member operator; an absent value is an Option handled by combinators.
+- `impl-abstract-report`: Rust lacks the construct: Rust has no subclassing; the report types implement a trait, which `impl-report-contract` asks.
+- `resolution-diamond-mro`: NOT covered by the box's clause (the language has the construct, this lane's code does not): a trait declaration names its supertraits on one line (`pub trait CompositeContract: ReportContract + CacheableContract + ScheduleContract {}`), and two supertraits that share a supertrait would reach it by two paths. No trait of the lane does: of the eleven declarations that name supertraits, the only supertrait with supertraits of its own is `ReportContract` (`Send + Sync`, std's markers), reached by one path. A type's parents are asked under the shared `parents-class-one-plus-two`; nearest lane-local id `parents-supertrait-send-sync`.
+- `def-first-class-callable`: NOT covered by the box's clause (the language has the construct, this lane's code does not): Rust can pass a function by its path, and the lane does so only with std's (`String::as_str`, `str::len`), never with a function of the lane; nearest lane-local id `def-hrtb-bound`, whose call passes `str::len`.
+- `imp-relative-import`: NOT covered by the box's clause (the language has the construct, this lane's code does not): Rust has `use super::Name`, and the lane's only `super::` imports are the `use super::*` globs of test modules, which the shared `imp-glob-import` asks; `use crate::` paths start at the crate root. Nearest lane-local id `def-reexport-two-levels`.
+- `def-name-mangling`: Rust lacks the construct: Rust has no class-private name: a field without `pub` is an ordinary name hidden by module scope, visible to all code of its module and not to one type alone.
+
+Box B.1 for this lane: open on 3 ids (marked above); the others are mapped.
+
+**Box D.2 after the pass: OPEN.** 48 ids are one-lane; the box can be ticked as written only when none of them is a question a sibling lane could ask unchanged, and the candidates listed above under B2, B4, B5 or B6 are such questions. Every candidate of this lane was judged for all five sibling lanes.
 
 ## Indexer surface (box E)
 
