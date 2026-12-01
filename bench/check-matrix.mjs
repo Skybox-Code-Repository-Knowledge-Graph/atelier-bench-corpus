@@ -690,7 +690,7 @@ function duplicateIdProblem(lanes) {
  *     .gitattributes files of the checked tree itself, and nothing of any repository REPO_ROOT may
  *     sit in.
  *   - The environment git sees names no repository (GIT_LOCATING_ENV is dropped), carries no
- *     configuration, template or attribute source (CONFIG_CARRIERS is dropped), and no user or
+ *     configuration, template, attribute source or trace output (CONFIG_CARRIERS is dropped), and no user or
  *     system configuration or attributes file: GIT_CONFIG_GLOBAL, GIT_CONFIG_NOSYSTEM and
  *     GIT_ATTR_NOSYSTEM are set, and core.attributesFile is the null device.
  *   - git is asked twice, with core.ignorecase false and true (what `git init` sets on a
@@ -754,7 +754,7 @@ function crlfAttributesProblem() {
 
 /**
  * git for crlfAttributesProblem: the caller's environment without what locates a repository, without
- * what carries configuration, a template or an attribute source (CONFIG_CARRIERS), and with the
+ * what carries configuration, a template, an attribute source or trace output (CONFIG_CARRIERS), and with the
  * user's and the system's configuration and attributes files off.
  */
 function attributeGit(args, cwd) {
