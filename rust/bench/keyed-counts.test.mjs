@@ -16,7 +16,7 @@
 //     per site; a trait's own declaration of the method ends in a semicolon and is not one.
 //
 // Recounted in the second half of this file (issue #223, B4): card-rule-contract (impl headers
-// plus the arms of the define_rules! invocation), imp-glob-import (the public items of the
+// plus the arms of every invocation of the macro that generates the impls, in any delimiter form), imp-glob-import (the public items of the
 // module), def-const-generic, def-cfg-gated, def-async-trait-method, parents-class-one-plus-two,
 // the two document_symbol tasks (a line reader of the file's items, held against the key's own
 // symbols list and the N its note states) and the two call_hierarchy floors (distinct calling
@@ -176,6 +176,59 @@ const fileLines = (file) => (FILES.find(([name]) => name === file) ?? assert.fai
 const atOf = (file, index) => `${file}:${index + 1}`;
 const sameSet = (found, keyed, what) => assert.deepEqual([...found].sort(), [...keyed].sort(), what);
 
+/**
+ * The text between the delimiter that opens at `col` of line `start` and its match, comments and
+ * string literals cut. By default only the top level of the delimiters is kept (what a nested
+ * `(...)`, `{...}` or `[...]` holds is dropped); `deep` keeps everything.
+ */
+function delimitedText(lines, start, col, deep = false) {
+    let depth = 0;
+    let out = "";
+    for (let at = start; at < lines.length; at++) {
+        const code = codeOf(lines[at]);
+        for (let i = at === start ? col : 0; i < code.length; i++) {
+            const char = code[i];
+            if ("{([".includes(char)) {
+                depth++;
+                if (deep && depth > 1) out += char;
+                continue;
+            }
+            if ("})]".includes(char)) {
+                depth--;
+                if (depth === 0) return out;
+                if (deep) out += char;
+                continue;
+            }
+            if (deep || depth === 1) out += char;
+        }
+        out += "\n";
+    }
+    return assert.fail(`${lines[start].trim()}: the delimiter that opens here is never closed`);
+}
+
+/** The names of the macro_rules! definitions whose whole body matches `pattern`. */
+function macrosGenerating(pattern) {
+    const names = [];
+    for (const [, lines] of FILES) {
+        lines.forEach((line, index) => {
+            const found = /^\s*macro_rules!\s+(\w+)\s*([{([])/.exec(line);
+            if (found && pattern.test(delimitedText(lines, index, found.index + found[0].length - 1, true))) names.push(found[1]);
+        });
+    }
+    return names;
+}
+
+/** The top-level text of every invocation `name!(...)`, `name! {...}` or `name![...]` in the lines. */
+function invocationsOf(lines, name) {
+    const texts = [];
+    const call = new RegExp(`(?<![A-Za-z0-9_$])${escape(name)}!\\s*([{([])`, "g");
+    lines.forEach((line, index) => {
+        if (/^\s*macro_rules!/.test(line)) return;
+        for (const found of codeOf(line).matchAll(call)) texts.push(delimitedText(lines, index, found.index + found[0].length - 1));
+    });
+    return texts;
+}
+
 describe("cardinality counts split into text and macro", () => {
     test("card-rule-contract: impl headers outside cfg gates plus the arms of the macro invocation", () => {
         const { from, expect } = task("card-rule-contract");
@@ -190,13 +243,16 @@ describe("cardinality counts split into text and macro", () => {
                 (before.trim().startsWith("#[cfg(") ? gated : textual).push(found[3]);
             });
         }
+        // the macro that generates the impls is the one whose macro_rules! body holds `impl Trait for`; every
+        // invocation of it, in any file and any delimiter form, contributes one implementor per `Name =>` arm
+        const generators = macrosGenerating(new RegExp(`\\bimpl\\s+([A-Za-z0-9_]+::)*${escape(from.symbol)}\\s+for\\b`));
+        assert.ok(generators.length > 0, "no macro_rules! body generates an impl of the trait");
         const generated = [];
         for (const [, lines] of FILES) {
-            const start = lines.findIndex((line) => /^[a-z_]+!\s*\{\s*$/.test(line) && !line.startsWith("macro_rules!"));
-            if (start < 0) continue;
-            for (let at = start + 1; at < lines.length && lines[at] !== "}"; at++) {
-                const arm = /^\s*([A-Z][A-Za-z0-9]*)\s*=>/.exec(codeOf(lines[at]));
-                if (arm) generated.push(arm[1]);
+            for (const generator of generators) {
+                for (const text of invocationsOf(lines, generator)) {
+                    for (const arm of text.matchAll(/(?:^|,)\s*([A-Z][A-Za-z0-9]*)\s*=>/g)) generated.push(arm[1]);
+                }
             }
         }
 
