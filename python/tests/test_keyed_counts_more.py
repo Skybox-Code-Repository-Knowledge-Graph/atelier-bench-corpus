@@ -32,6 +32,7 @@ same name would be told apart only by the assertion against the keyed lines.
 from __future__ import annotations
 
 import ast
+import functools
 import importlib
 import inspect
 import json
@@ -116,7 +117,9 @@ def lines_naming_with_strings(symbol: str) -> set[str]:
     return found
 
 
+@functools.cache
 def load_lane_classes() -> list[type]:
+    """The classes of the packages that import without a framework: used for what only the runtime knows (abstractness, register())."""
     for package in ("atelier_core", "atelier_bench", "atelier_app"):
         for module in pkgutil.walk_packages([str(LANE / package)], prefix=f"{package}."):
             importlib.import_module(module.name)
@@ -127,9 +130,80 @@ def load_lane_classes() -> list[type]:
     return sorted(set(classes), key=lambda cls: (cls.__module__, cls.__qualname__))
 
 
+def lane_class_nodes() -> list[tuple[str, ast.ClassDef]]:
+    """Every class statement of every file of the lane (ROOTS: tests/, bench/ and atelier_frameworks included), read from its tree."""
+    return [(relative, node) for relative, tree in TREES.items() for node in ast.walk(tree) if isinstance(node, ast.ClassDef)]
+
+
+def base_names(node: ast.ClassDef) -> list[str]:
+    names: list[str] = []
+    for base in node.bases:
+        target = base.value if isinstance(base, ast.Subscript) else base
+        if isinstance(target, ast.Name):
+            names.append(target.id)
+        elif isinstance(target, ast.Attribute):
+            names.append(target.attr)
+    return names
+
+
+def classes_below(base: str) -> list[tuple[str, ast.ClassDef]]:
+    """The class statements whose bases reach the class `base`, by name, through the lane's own classes."""
+    nodes = lane_class_nodes()
+    parents: dict[str, set[str]] = {}
+    for _, node in nodes:
+        parents.setdefault(node.name, set()).update(base_names(node))
+
+    def reaches(name: str, seen: frozenset[str] = frozenset()) -> bool:
+        return any(parent == base or (parent not in seen and reaches(parent, seen | {name})) for parent in parents.get(name, ()))
+
+    return [(relative, node) for relative, node in nodes if node.name != base and reaches(node.name)]
+
+
+def members_of(node: ast.ClassDef, seen: frozenset[str] = frozenset()) -> set[str]:
+    """The names the class statement binds in its body, and those of every lane class it names as a base."""
+    found: set[str] = set()
+    for item in node.body:
+        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            found.add(item.name)
+        elif isinstance(item, ast.Assign):
+            found.update(target.id for target in item.targets if isinstance(target, ast.Name))
+        elif isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
+            found.add(item.target.id)
+    for name in base_names(node):
+        if name not in seen:
+            for _, parent in lane_class_nodes():
+                if parent.name == name:
+                    found |= members_of(parent, seen | {node.name})
+    return found
+
+
+def declares_abstract(node: ast.ClassDef) -> bool:
+    return any(
+        isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
+        and any((isinstance(mark, ast.Name) and mark.id == "abstractmethod") or (isinstance(mark, ast.Attribute) and mark.attr == "abstractmethod") for mark in item.decorator_list)
+        for item in node.body
+    )
+
+
+def class_is_abstract(relative: str, node: ast.ClassDef) -> bool:
+    """The runtime's answer where the class is importable here; otherwise whether the class statement declares an abstract method."""
+    for cls in load_lane_classes():
+        file = inspect.getsourcefile(cls)
+        if file and Path(file).resolve().relative_to(LANE).as_posix() == relative and cls.__name__ == node.name:
+            return inspect.isabstract(cls)
+    return declares_abstract(node)
+
+
+def called_name(call: ast.Call) -> str | None:
+    if isinstance(call.func, ast.Name):
+        return call.func.id
+    return call.func.attr if isinstance(call.func, ast.Attribute) else None
+
+
 def class_at(cls: type) -> str:
     file = Path(inspect.getsourcefile(cls) or "").resolve().relative_to(LANE).as_posix()
-    return f"{file}:{inspect.getsourcelines(cls)[1]}"
+    line = next(node.lineno for node in ast.walk(TREES[file]) if isinstance(node, ast.ClassDef) and node.name == cls.__name__)
+    return f"{file}:{line}"
 
 
 def sites(expect: dict[str, Any], key: str) -> list[str]:
@@ -211,28 +285,23 @@ class KeyedCountsMoreTest(unittest.TestCase):
         self.assertEqual(len(counted), task["expect"]["exact_count"])
 
     def test_abc_contracts_count_every_class_that_has_them_in_the_mro(self) -> None:
-        classes = load_lane_classes()
         for task_id in ("impl-report-contract", "impl-notifier-contract", "card-report-contract", "card-rule-contract"):
             with self.subTest(task=task_id):
                 task = TASKS[task_id]
-                module = importlib.import_module(task["from"]["file"].removesuffix(".py").replace("/", "."))
-                base = getattr(module, task["from"]["symbol"])
-                under = [cls for cls in classes if cls is not base and base in cls.__mro__]
-                concrete = sorted(class_at(cls) for cls in under if not inspect.isabstract(cls))
-                abstract = sorted(class_at(cls) for cls in under if inspect.isabstract(cls))
+                under = classes_below(task["from"]["symbol"])
+                concrete = sorted(f"{relative}:{node.lineno}" for relative, node in under if not class_is_abstract(relative, node))
+                abstract = sorted(f"{relative}:{node.lineno}" for relative, node in under if class_is_abstract(relative, node))
                 expect = task["expect"]
                 values: list[str] = []
                 if "structural_count" in expect:
-                    # the structural values: constructor calls of the dataclass the key's value lines name
+                    # the structural values: constructor calls of the dataclass the key's value lines name, in every file of the lane
                     value_sites = [site for site in expect["implementations"] if not re.match(r"\s*class\s", site["needle"])]
                     constructor = re.match(r"\s*(\w+)\(", value_sites[0]["needle"]).group(1)
                     for relative, tree in TREES.items():
-                        if relative.startswith(("tests/", "bench/")):
-                            continue
                         values.extend(
                             f"{relative}:{node.lineno}"
                             for node in ast.walk(tree)
-                            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == constructor
+                            if isinstance(node, ast.Call) and called_name(node) == constructor
                         )
 
                 self.assertEqual(sorted(concrete + values), sites(expect, "implementations"))
@@ -246,24 +315,32 @@ class KeyedCountsMoreTest(unittest.TestCase):
         task = TASKS["impl-intake-contract"]
         module = importlib.import_module(task["from"]["file"].removesuffix(".py").replace("/", "."))
         base = getattr(module, task["from"]["symbol"])
-        counted = sorted(class_at(cls) for cls in load_lane_classes() if cls is not base and issubclass(cls, base))
+        registered = {class_at(cls) for cls in load_lane_classes() if cls is not base and issubclass(cls, base)}
+        counted = sorted(registered | {f"{relative}:{node.lineno}" for relative, node in classes_below(base.__name__)})
 
         self.assertEqual(counted, sites(task["expect"], "implementations"))
         self.assertEqual(len(counted), task["expect"]["exact_count"])
         keyed_lines(task["expect"])
+        keyed_lines(task["expect"])
 
     def test_protocol_contracts_count_every_concrete_class_with_the_members(self) -> None:
-        classes = load_lane_classes()
         for task_id in ("impl-invoice-calculator", "impl-repository-generic"):
             with self.subTest(task=task_id):
                 task = TASKS[task_id]
-                module = importlib.import_module(task["from"]["file"].removesuffix(".py").replace("/", "."))
-                protocol = getattr(module, task["from"]["symbol"])
-                members = {name for name, value in vars(protocol).items() if callable(value) and not name.startswith("_")}
+                protocol_name = task["from"]["symbol"]
+                protocol = next(node for _, node in lane_class_nodes() if node.name == protocol_name)
+                members = {
+                    item.name
+                    for item in protocol.body
+                    if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) and not item.name.startswith("_")
+                }
                 counted = sorted(
-                    class_at(cls)
-                    for cls in classes
-                    if cls is not protocol and not getattr(cls, "_is_protocol", False) and not inspect.isabstract(cls) and all(hasattr(cls, name) for name in members)
+                    f"{relative}:{node.lineno}"
+                    for relative, node in lane_class_nodes()
+                    if node.name != protocol_name
+                    and "Protocol" not in base_names(node)
+                    and not class_is_abstract(relative, node)
+                    and members <= members_of(node)
                 )
 
                 self.assertEqual(counted, sites(task["expect"], "implementations"))
