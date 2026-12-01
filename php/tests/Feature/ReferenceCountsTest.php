@@ -8,27 +8,53 @@ use RecursiveIteratorIterator;
 use Tests\TestCase;
 
 /**
- * Recounts the references keys of bench/tasks.json that ask about a function declared at
- * namespace level (issue #223). The count was made by hand; without this test one more call of
- * the function left the verifier and the suite green.
+ * Recounts the references keys of bench/tasks.json (issue #223): a function declared at
+ * namespace level, a method, a class, a trait, a constant, and the two keys whose symbol is a
+ * string (a Pennant flag, a Livewire event name). The counts were made by hand; without this test
+ * one more line naming a counted symbol left the verifier and the suite green.
  *
  * The asked name is read from the task (from.symbol) and never written here: this directory is
  * part of what is counted. A site is a line on which a name token of the PHP source is that
  * name, the line asked from excepted; comments, docblocks and string literals are other tokens,
- * so they are never sites, as the references rule of the notes says. In a Blade template a site
- * is a line that holds the name as a whole word outside a Blade comment.
+ * so they are never sites, as the references rule of the notes says. A key whose symbol is not
+ * an identifier is a string: a site is a line that holds a string token of exactly that value. In
+ * a Blade template a site is a line that holds the name as a whole word outside a Blade comment.
+ * Three kinds of line are never counted: a declaration of a member of the same name in another
+ * class (the name token follows the function keyword), a line the key lists as an optional site,
+ * which the notes accept but never count, and a line NAMESAKES lists with its reason.
  *
- * Limits, by name: the recount matches the name, not the binding, so a method or a constant of
- * the same name would count; and it reads the directories listed in ROOTS, not vendor, storage,
+ * Limits, by name: the recount matches the name, not the binding, so a call of a same-named
+ * method on another receiver would count (the assertion against the keyed lines names it, and
+ * NAMESAKES holds the one the lane has today); and it reads the directories listed in ROOTS, not vendor, storage,
  * public, fixtures or bench.
  */
 class ReferenceCountsTest extends TestCase
 {
-    private const BY_FUNCTION_NAME = ['refs-format-reference'];
+    private const BY_NAME = [
+        'refs-format-reference',
+        'refs-transition-to',
+        'refs-consumed-quantity',
+        'refs-trait-usage',
+        'refs-attribute-usage',
+        'refs-money-class',
+        'refs-dataset-seeded',
+        'refs-row-from-cents',
+        'refs-report-registry',
+        'rel-morphedbymany',
+        'refs-string-event-name',
+        'int-pennant-flag',
+    ];
+
+    /** Lines whose only mention is another symbol of the same name, each with the reason a reader can check. */
+    private const NAMESAKES = [
+        'rel-morphedbymany' => [
+            ['file' => 'app/Models/Part.php', 'needle' => "->repairOrders()->sum('part_repair_order.quantity')", 'why' => 'a call of the relation of the same name that Part declares for itself'],
+        ],
+    ];
 
     private const ROOTS = ['app', 'bootstrap', 'config', 'database', 'lang', 'resources', 'routes', 'tests'];
 
-    public function test_every_function_keyed_references_count_follows_the_tree(): void
+    public function test_every_keyed_references_count_follows_the_tree(): void
     {
         $tasks = array_column(
             json_decode((string) file_get_contents(base_path('bench/tasks.json')), true)['tasks'],
@@ -36,12 +62,16 @@ class ReferenceCountsTest extends TestCase
             'id',
         );
 
-        foreach (self::BY_FUNCTION_NAME as $id) {
+        foreach (self::BY_NAME as $id) {
             $this->assertArrayHasKey($id, $tasks);
             $task = $tasks[$id];
+            $symbol = $task['from']['symbol'];
+            $optional = array_map(fn (array $site): string => $this->lineOf($site), $task['expect']['optional_sites'] ?? []);
             $counted = array_values(array_diff(
-                $this->linesNaming($task['from']['symbol']),
+                preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $symbol) === 1 ? $this->linesNaming($symbol) : $this->linesHoldingString($symbol),
                 [$this->lineOf($task['from'])],
+                $optional,
+                array_map(fn (array $site): string => $this->lineOf($site), self::NAMESAKES[$id] ?? []),
             ));
             $keyed = array_map(fn (array $site): string => $this->lineOf($site), $task['expect']['known_sites']);
 
@@ -70,12 +100,31 @@ class ReferenceCountsTest extends TestCase
 
                 continue;
             }
+            $previous = null;
             foreach (token_get_all($source) as $token) {
-                if (! is_array($token) || ! in_array($token[0], [T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED], true)) {
+                if (is_array($token) && in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
                     continue;
                 }
-                $segments = explode('\\', $token[1]);
-                if (end($segments) === $name) {
+                if (is_array($token) && in_array($token[0], [T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED], true) && ! (is_array($previous) && $previous[0] === T_FUNCTION)) {
+                    $segments = explode('\\', $token[1]);
+                    if (end($segments) === $name) {
+                        $found[$relative.':'.$token[2]] = true;
+                    }
+                }
+                $previous = $token;
+            }
+        }
+
+        return array_keys($found);
+    }
+
+    /** @return list<string> `file:line` of every line of the lane that holds a string token of exactly that value */
+    private function linesHoldingString(string $value): array
+    {
+        $found = [];
+        foreach ($this->laneFiles() as $relative) {
+            foreach (token_get_all((string) file_get_contents(base_path($relative))) as $token) {
+                if (is_array($token) && $token[0] === T_CONSTANT_ENCAPSED_STRING && trim($token[1], '\'"') === $value) {
                     $found[$relative.':'.$token[2]] = true;
                 }
             }
