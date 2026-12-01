@@ -2406,6 +2406,7 @@
     "refs-format-reference": {
       "surface": "references",
       "lanes": [
+        "php",
         "typescript",
         "javascript",
         "python"
