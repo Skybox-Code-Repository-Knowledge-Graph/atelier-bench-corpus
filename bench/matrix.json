@@ -983,7 +983,8 @@
       "surface": "definition",
       "lanes": [
         "rust",
-        "python"
+        "python",
+        "go"
       ]
     },
     "def-metaclass-call": {
@@ -1115,6 +1116,7 @@
     "def-namedtuple-field": {
       "surface": "definition",
       "lanes": [
+        "rust",
         "python"
       ]
     },
@@ -1254,7 +1256,8 @@
       "surface": "definition",
       "lanes": [
         "php",
-        "rust"
+        "rust",
+        "python"
       ]
     },
     "def-reexport-two-levels": {
@@ -1481,7 +1484,8 @@
     "def-static-block-init": {
       "surface": "definition",
       "lanes": [
-        "javascript"
+        "javascript",
+        "python"
       ]
     },
     "def-static-closure": {
@@ -2404,8 +2408,12 @@
     "refs-format-reference": {
       "surface": "references",
       "lanes": [
+        "php",
+        "rust",
         "typescript",
-        "javascript"
+        "javascript",
+        "python",
+        "go"
       ]
     },
     "refs-func-type-handler": {
@@ -2615,8 +2623,11 @@
     "resolution-calculate-through-binding": {
       "surface": "resolution",
       "lanes": [
+        "php",
+        "rust",
         "typescript",
-        "javascript"
+        "javascript",
+        "python"
       ]
     },
     "resolution-class-interface-merge": {
@@ -2890,7 +2901,8 @@
     "resolution-this-rebinding": {
       "surface": "resolution",
       "lanes": [
-        "javascript"
+        "javascript",
+        "python"
       ]
     },
     "resolution-trait-conflict-insteadof": {

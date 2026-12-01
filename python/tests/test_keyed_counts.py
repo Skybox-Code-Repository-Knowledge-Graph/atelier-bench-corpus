@@ -3,7 +3,7 @@
 The counts were made by hand, and nothing compared them with the code: one more line naming a
 counted symbol, or one more report class, left the verifier and the suite green.
 
-- eight references keys, refs-trait-usage among them: every line of the lane's .py files that
+- nine references keys, refs-trait-usage among them: every line of the lane's .py files that
   names the symbol as code, under the references rule of the notes (a load of the name, an
   attribute access, a name an import statement binds), the line asked from excepted. Read from
   the syntax tree, so a comment or a docstring is never a site.
@@ -11,6 +11,8 @@ counted symbol, or one more report class, left the verifier and the suite green.
 - impl-abstract-report: every class of the lane that subclasses the report base. A class that
   can be instantiated is counted; one that leaves an abstract method open is an optional site.
   Read from the loaded classes.
+- resolution-calculate-through-binding: every method of the asked name that a class of the lane
+  declares with a body. A def whose whole body is `...` is a Protocol stub and answers no call.
 
 Limits, by name: the references recount matches the name, not the binding, so another object
 of the same name would count, and it does not look inside string annotations. Three references
@@ -71,7 +73,14 @@ NAME_REFERENCES = (
     "refs-row-from-cents",
     "refs-report-registry",
     "refs-cached-property",
+    "refs-format-reference",
 )
+
+
+def is_stub(function: ast.FunctionDef) -> bool:
+    """A def whose whole body is `...`: a Protocol or overload stub, which no call can run."""
+    only = function.body[0] if len(function.body) == 1 else None
+    return isinstance(only, ast.Expr) and isinstance(only.value, ast.Constant) and only.value.value is Ellipsis
 
 
 def keyed_lines(expect: dict[str, Any]) -> list[str]:
@@ -110,6 +119,24 @@ class KeyedCountsTest(unittest.TestCase):
 
         self.assertEqual(sorted(counted), sorted(keyed_lines(task["expect"])))
         self.assertEqual(len(counted), task["expect"]["exact_count"])
+
+    def test_dispatch_count_lists_every_method_that_can_answer_the_call(self) -> None:
+        task = TASKS["resolution-calculate-through-binding"]
+        name = task["from"]["symbol"]
+        counted: set[str] = set()
+        for root in ROOTS:
+            for path in sorted((LANE / root).rglob("*.py")):
+                relative = path.relative_to(LANE).as_posix()
+                for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), filename=relative)):
+                    if not isinstance(node, ast.ClassDef):
+                        continue
+                    for member in node.body:
+                        if isinstance(member, ast.FunctionDef) and member.name == name and not is_stub(member):
+                            counted.add(f"{relative}:{member.lineno}")
+
+        self.assertEqual(sorted(counted), sorted(line_of(site) for site in task["expect"]["known_sites"]))
+        self.assertEqual(len(counted), task["expect"]["exact_count"])
+        self.assertIn(line_of(task["expect"]["candidate"]), counted)
 
     def test_impl_abstract_report_counts_every_concrete_subclass(self) -> None:
         task = TASKS["impl-abstract-report"]
