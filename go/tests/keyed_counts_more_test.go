@@ -51,6 +51,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -121,6 +122,7 @@ type recountPackage struct {
 	path  string
 	files []*ast.File
 	pkg   *types.Package
+	errs  []error
 }
 
 type recountLane struct {
@@ -129,6 +131,7 @@ type recountLane struct {
 	pkgs     map[string]*recountPackage
 	ordered  []*recountPackage
 	files    map[string]*ast.File
+	stubbed  map[string]bool
 	external types.Importer
 }
 
@@ -157,6 +160,7 @@ func (l *recountLane) Import(path string) (*types.Package, error) {
 	}
 	stub := types.NewPackage(path, filepath.Base(path))
 	stub.MarkComplete()
+	l.stubbed[path] = true
 	return stub, nil
 }
 
@@ -165,7 +169,7 @@ func (l *recountLane) check(p *recountPackage) *types.Package {
 		return p.pkg
 	}
 	p.pkg = types.NewPackage(p.path, p.files[0].Name.Name)
-	config := types.Config{Importer: l, FakeImportC: true, Error: func(error) {}}
+	config := types.Config{Importer: l, FakeImportC: true, Error: func(err error) { p.errs = append(p.errs, err) }}
 	checked, _ := config.Check(p.path, l.fset, p.files, l.info)
 	if checked != nil {
 		p.pkg = checked
@@ -195,9 +199,15 @@ func recountLoad() (*recountLane, error) {
 			Selections: map[*ast.SelectorExpr]*types.Selection{},
 		},
 		pkgs:     map[string]*recountPackage{},
+		stubbed:  map[string]bool{},
 		files:    map[string]*ast.File{},
 		external: importer.ForCompiler(fset, "source", nil),
 	}
+
+	// the build the notes define: CI's linux/amd64, whatever machine runs this test
+	compiled := build.Default
+	compiled.GOOS = "linux"
+	compiled.GOARCH = "amd64"
 
 	err = filepath.WalkDir(laneRoot, func(path string, entry os.DirEntry, walkErr error) error {
 		if walkErr != nil || !entry.IsDir() {
@@ -228,7 +238,7 @@ func recountLoad() (*recountLane, error) {
 			if item.IsDir() || !strings.HasSuffix(item.Name(), ".go") {
 				continue
 			}
-			if ok, matchErr := build.Default.MatchFile(path, item.Name()); matchErr != nil || !ok {
+			if ok, matchErr := compiled.MatchFile(path, item.Name()); matchErr != nil || !ok {
 				continue
 			}
 			file, err := parser.ParseFile(fset, filepath.Join(path, item.Name()), nil, parser.SkipObjectResolution)
@@ -254,7 +264,34 @@ func recountLoad() (*recountLane, error) {
 	for _, p := range lane.ordered {
 		lane.check(p)
 	}
+	if errs := lane.laneTypeErrors(); len(errs) > 0 {
+		return nil, fmt.Errorf("the lane does not type-check, so a use could be missing from a count:\n%s", strings.Join(errs, "\n"))
+	}
 	return lane, nil
+}
+
+// laneTypeErrors lists the type errors of every package of the lane except those that import a
+// package this test could not resolve (a framework: its stub declares nothing, so what a file
+// takes from it is undefined by construction).
+func (l *recountLane) laneTypeErrors() []string {
+	var found []string
+	for _, p := range l.ordered {
+		bound := false
+		for _, file := range p.files {
+			for _, spec := range file.Imports {
+				if path, err := strconv.Unquote(spec.Path.Value); err == nil && l.stubbed[path] {
+					bound = true
+				}
+			}
+		}
+		if bound {
+			continue
+		}
+		for _, err := range p.errs {
+			found = append(found, p.path+": "+err.Error())
+		}
+	}
+	return found
 }
 
 // at is "file:line" of a position, the file relative to the lane root.
