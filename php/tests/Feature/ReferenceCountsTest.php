@@ -16,9 +16,12 @@ use Tests\TestCase;
  * The asked name is read from the task (from.symbol) and never written here: this directory is
  * part of what is counted. A site is a line on which a name token of the PHP source is that
  * name, the line asked from excepted; comments, docblocks and string literals are other tokens,
- * so they are never sites, as the references rule of the notes says. A key whose symbol is not
- * an identifier is a string: a site is a line that holds a string token of exactly that value. In
- * a Blade template a site is a line that holds the name as a whole word outside a Blade comment.
+ * so they are never sites, as the references rule of the notes says. A `use function` import of
+ * the name is a site: the name there follows `use function`, so it is an import, not a declaration.
+ * A key whose symbol is not an identifier is a string: a site is a line that holds a string token
+ * of exactly that value. In a Blade template a site of a name is a line that holds the name as a
+ * whole word outside a Blade comment, and a site of a string key is a line that holds the value
+ * quoted (single or double quotes) outside a Blade comment.
  * Three kinds of line are never counted: a declaration of a member of the same name in another
  * class (the name token follows the function keyword), a line the key lists as an optional site,
  * which the notes accept but never count, and a line NAMESAKES lists with its reason.
