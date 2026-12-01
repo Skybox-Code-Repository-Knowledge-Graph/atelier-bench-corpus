@@ -11,11 +11,13 @@
  *     at the top level of the file is one declaration of the merge.
  *   - the glob import (kind glob): the names the module behind `export * from` exports at the top
  *     level, read from the task's own from line.
- *   - the call-hierarchy floors (min_incoming): the callers of the asked name, a caller being the
- *     innermost function (a method, a function, an arrow function) that holds a call of it. The
- *     note of a task that words its floor as "at least" is checked as a floor, with every listed
- *     site one of the callers; a note that states the callers without it is checked for equality,
- *     so one more caller makes the key stale instead of passing.
+ *   - the call-hierarchy floors (min_incoming): the notes word it as "a floor on distinct callers
+ *     (a function, method or test callback whose body holds at least one call to the anchored
+ *     method), not on call sites; each incoming_includes entry is one call-site line inside a caller
+ *     it lists". The recount takes the innermost function, method or arrow function that holds a
+ *     call of the asked name as the caller, asserts the tree holds at least min_incoming of them
+ *     and that every listed line is a call of the name. A floor stays green when a caller is added;
+ *     it goes red when a listed caller stops calling.
  *
  * The asked names are read from the tasks and never written here: this directory is part of what
  * the reference counts walk, and a name written here would be a site. Limits, by name: a name is
@@ -39,7 +41,6 @@ interface Site {
 interface Task {
     id: string;
     surface: string;
-    note?: string;
     from: Site & { symbol: string };
     expect: {
         kind?: string;
@@ -113,7 +114,7 @@ const manifest = JSON.parse(readFileSync(join(LANE, "bench", "tasks.json"), "utf
 const tasksWhere = (keep: (task: Task) => boolean): Task[] => manifest.tasks.filter(keep);
 
 describe("overload counts follow the tree", () => {
-    const tasks = tasksWhere((task) => task.surface === "definition" && task.expect.exact_count !== undefined && /overload signatures/.test(task.note ?? ""));
+    const tasks = tasksWhere((task) => task.surface === "definition" && task.expect.exact_count !== undefined);
 
     it("finds the lane's counted overload tasks", () => {
         expect(tasks.length).toBeGreaterThanOrEqual(2);
@@ -206,12 +207,10 @@ describe("glob import counts follow the exporting module", () => {
             }
 
             expect(names).toHaveLength(task.expect.exact_count!);
-            for (const name of task.expect.must_include ?? []) {
-                expect(names).toContain(name);
-            }
-            for (const site of task.expect.known_sites ?? []) {
-                expect(declaredAt).toContain(oneLine(site));
-            }
+            // The notes: known_sites holds some of the counted names, must_include the others.
+            const sited = (task.expect.known_sites ?? []).map((site) => names[declaredAt.indexOf(oneLine(site))]);
+            expect(sited, "a known site is not the declaration of an exported name").not.toContain(undefined);
+            expect([...sited, ...(task.expect.must_include ?? [])].sort()).toEqual([...names].sort());
         });
     }
 });
@@ -246,14 +245,9 @@ describe("call-hierarchy floors follow the callers in the tree", () => {
                 });
             }
 
-            const listed = task.expect.incoming_includes!.map(oneLine);
-            expect(task.expect.min_incoming).toBeLessThanOrEqual(listed.length);
             expect(callers.size).toBeGreaterThanOrEqual(task.expect.min_incoming!);
-            for (const site of listed) {
+            for (const site of task.expect.incoming_includes!.map(oneLine)) {
                 expect(callLines, `${site} holds no call of the asked name`).toContain(site);
-            }
-            if (!/at least/.test(task.note ?? "")) {
-                expect(callers.size, "the note states the callers, not a floor").toBe(task.expect.min_incoming);
             }
         });
     }
