@@ -1,14 +1,15 @@
 package tests
 
-// Recounts a references key of bench/tasks.json from the syntax tree (issue #223): the count was
-// made by hand, and nothing compared it with the code, so one more embedding of the type left
-// the verifier and the tests green.
+// Recounts references keys of bench/tasks.json from the syntax tree (issue #223): the counts were
+// made by hand, and nothing compared them with the code, so one more embedding of the type, or
+// one more call of the function, left the verifier and the tests green.
 //
-// For a task that starts on a type declaration, a line counts when an identifier on it names
-// that type: a bare identifier inside the declaring package, or a selector on the name the file
-// imports that package under. The declaration line itself, the key of a composite literal and a
-// field selection through a value are not uses of the type (the key and the selection name the
-// embedded FIELD, which the embedding line declares), and comments are not code.
+// For a task that starts on a package-level declaration, a type or a function, a line counts
+// when an identifier on it names that declaration: a bare identifier inside the declaring
+// package, or a selector on the name the file imports that package under. The declaration line
+// itself, the key of a composite literal and a field selection through a value are not uses (the
+// key and the selection name the embedded FIELD, which the embedding line declares), and
+// comments and string literals are not code.
 //
 // Limits, by name: no type information is used, so a local variable that shadows the import
 // name, or a second type of the same name in the declaring package's test package, would be
@@ -44,8 +45,9 @@ type keyedTask struct {
 	} `json:"expect"`
 }
 
-// typeReferenceTasks are the references tasks this file recounts: each starts on a type.
-var typeReferenceTasks = []string{"refs-trait-usage"}
+// typeReferenceTasks are the references tasks this file recounts: each starts on a type or a
+// function that a package declares at top level.
+var typeReferenceTasks = []string{"refs-trait-usage", "refs-format-reference"}
 
 const laneRoot = ".."
 

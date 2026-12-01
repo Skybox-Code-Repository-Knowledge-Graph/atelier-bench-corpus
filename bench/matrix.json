@@ -983,7 +983,8 @@
       "surface": "definition",
       "lanes": [
         "rust",
-        "python"
+        "python",
+        "go"
       ]
     },
     "def-metaclass-call": {
@@ -2409,7 +2410,8 @@
         "php",
         "typescript",
         "javascript",
-        "python"
+        "python",
+        "go"
       ]
     },
     "refs-func-type-handler": {
