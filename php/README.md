@@ -30,7 +30,7 @@ Install from the **committed** `composer.lock` only (`composer install`). Do not
 | `database/` | Migrations, factories, deterministic `DatabaseSeeder`, delegating `CanonicalSeeder` | 41 |
 | `routes/` | `web.php`, `api.php`, `console.php` | 3 |
 | `resources/views/` | Report view, Blade components, Livewire SFC, Filament pages | 12 |
-| `tests/` | Feature + Unit suite (119 tests), Dusk scaffold | 26 |
+| `tests/` | Feature + Unit suite (119 tests), Dusk scaffold | 30 |
 | `bench/` | `tasks.json` + `verify_tasks.php` self-check; the needle check has **zero composer dependencies** (the `--lint` Blade fixture check needs `vendor/`); `lsp_check.php` and its report `lsp-check.md` (section E.5) | 2 |
 | `fixtures/broken-syntax/` | Intentionally invalid PHP + Blade, **DO NOT FIX** | 2 |
 
