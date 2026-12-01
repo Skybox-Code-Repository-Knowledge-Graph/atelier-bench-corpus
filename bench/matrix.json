@@ -2627,8 +2627,7 @@
         "rust",
         "typescript",
         "javascript",
-        "python",
-        "go"
+        "python"
       ]
     },
     "resolution-class-interface-merge": {

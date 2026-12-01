@@ -42,7 +42,6 @@ type keyedTask struct {
 	Expect struct {
 		ExactCount int         `json:"exact_count"`
 		KnownSites []keyedSite `json:"known_sites"`
-		Candidate  *keyedSite  `json:"candidate"`
 	} `json:"expect"`
 }
 
@@ -205,78 +204,6 @@ func typeReferenceLines(t *testing.T, modulePath, declDir, symbol string) map[st
 		t.Fatal(err)
 	}
 	return lines
-}
-
-// TestDispatchCountFollowsTheTree recounts resolution-calculate-through-binding: every method of
-// the asked name that a type of the lane declares. An interface lists the method without a body
-// and declares no func, so it is not counted. Methods are told apart by name alone, so a method
-// of that name on a type outside the contract would count (the lane has none).
-func TestDispatchCountFollowsTheTree(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join(laneRoot, "bench", "tasks.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var manifest struct {
-		Tasks []keyedTask `json:"tasks"`
-	}
-	if err := json.Unmarshal(raw, &manifest); err != nil {
-		t.Fatal(err)
-	}
-	var task *keyedTask
-	for index := range manifest.Tasks {
-		if manifest.Tasks[index].ID == "resolution-calculate-through-binding" {
-			task = &manifest.Tasks[index]
-		}
-	}
-	if task == nil || task.Expect.Candidate == nil {
-		t.Fatal("resolution-calculate-through-binding with a candidate is not in bench/tasks.json")
-	}
-
-	var got []string
-	files := token.NewFileSet()
-	err = filepath.WalkDir(laneRoot, func(path string, entry os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if entry.IsDir() {
-			if name := entry.Name(); name == "fixtures" || name == "vendor" || name == "testdata" || (strings.HasPrefix(name, ".") && name != "..") {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if !strings.HasSuffix(path, ".go") {
-			return nil
-		}
-		file, err := parser.ParseFile(files, path, nil, parser.SkipObjectResolution)
-		if err != nil {
-			return err
-		}
-		relative := filepath.ToSlash(strings.TrimPrefix(path, laneRoot+string(filepath.Separator)))
-		for _, declaration := range file.Decls {
-			if method, ok := declaration.(*ast.FuncDecl); ok && method.Recv != nil && method.Name.Name == task.From.Symbol {
-				got = append(got, fmt.Sprintf("%s:%d", relative, files.Position(method.Pos()).Line))
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var keyed []string
-	for _, site := range task.Expect.KnownSites {
-		keyed = append(keyed, lineOfNeedle(t, site))
-	}
-	sort.Strings(got)
-	sort.Strings(keyed)
-	if strings.Join(got, "\n") != strings.Join(keyed, "\n") {
-		t.Errorf("%s: the tree has\n%s\nthe key lists\n%s", task.ID, strings.Join(got, "\n"), strings.Join(keyed, "\n"))
-	}
-	if len(got) != task.Expect.ExactCount {
-		t.Errorf("%s: %d methods in the tree, exact_count %d", task.ID, len(got), task.Expect.ExactCount)
-	}
-	if candidate := lineOfNeedle(t, *task.Expect.Candidate); !strings.Contains("\n"+strings.Join(got, "\n")+"\n", "\n"+candidate+"\n") {
-		t.Errorf("%s: the candidate %s is not one of the methods", task.ID, candidate)
-	}
 }
 
 // TestEmbeddingCountFollowsTheTree recounts impl-abstract-report: every struct type of the lane
