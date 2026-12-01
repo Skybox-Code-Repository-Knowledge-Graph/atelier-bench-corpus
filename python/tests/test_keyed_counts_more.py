@@ -12,8 +12,9 @@ the references recounts walk, and a name written here would be a site.
   importable packages (atelier_core, atelier_bench, atelier_app) is read with the runtime (MRO,
   issubclass, abstractness); a class of tests/, bench/ and atelier_frameworks/ is read from its class
   statement: its bases by the name the file's imports give them (an alias is read back to the name it
-  imports), a base outside the lane resolved through builtins or the file's own imports and read with
-  dir(), and a base that resolves to neither FAILS the test, naming the class and the base.
+  imports), a base outside the lane resolved through builtins or the file's own imports, read with
+  dir() and counted under a contract its own MRO has (an alias another module re-exports under a
+  different name), and a base that resolves to neither FAILS the test, naming the class and the base.
   card-rule-contract adds the values a dataclass constructor call builds (one per call); the virtual
   subclass of impl-intake-contract is read with issubclass; a Protocol contract is satisfied by shape,
   read as every concrete class of the lane that has each member the Protocol declares.
@@ -238,10 +239,15 @@ def lane_classes() -> list[tuple[str, ast.ClassDef, type | None]]:
 
 
 def classes_below(base: type) -> list[tuple[str, ast.ClassDef, type | None]]:
-    """The classes that have `base` above them: by the MRO for a class the runtime holds, by base names through the lane's own classes otherwise."""
+    """The classes that have `base` above them: by the MRO for a class the runtime holds, by base names through the lane's own classes
+    otherwise; a base of a class statement that resolves outside the lane counts as `base` when its own MRO has `base` (an alias
+    another module re-exports under a different name)."""
     parents: dict[str, set[str]] = {}
     for relative, node in lane_class_nodes():
         parents.setdefault(node.name, set()).update(base_names(relative, node))
+    for relative, node, cls in lane_classes():
+        if cls is None and any(isinstance(resolved, type) and base in resolved.__mro__ for resolved in outside_bases(relative, node)):
+            parents[node.name].add(base.__name__)
 
     def reaches(name: str, seen: frozenset[str] = frozenset()) -> bool:
         return any(parent == base.__name__ or (parent not in seen and reaches(parent, seen | {name})) for parent in parents.get(name, ()))
