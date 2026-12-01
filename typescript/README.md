@@ -287,6 +287,17 @@ the output of a schema extractor.
 | Conditional compilation | Not a class TypeScript has: there is no `#if` or `cfg`; `declare` and `.d.ts` files describe code, they do not select it. |
 | TypeScript's own | declaration merging (`resolution-class-interface-merge`, `resolution-namespace-vs-enum`, `resolution-interface-merge`, `dir-declaration-merge-not-inheritance`), structural typing (`resolution-structural-concern`, `card-rule-contract`), control-flow narrowing (`resolution-discriminated-union`, `resolution-assertion-narrowing`), computed types (`resolution-utility-return-type`, `resolution-mapped-utility-member`) |
 
+### E.4 Tasks skybox 0.9.0 gets wrong today
+
+The indexer under test is skybox 0.9.0. The evidence is the [`score-tools` run 46581783836](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/actions/runs/46581783836) on main e9b6c32 (conclusion success): `skybox-typescript/skybox-typescript.report.json` holds each verdict and reason below, `skybox-typescript/skybox-typescript.json` what skybox returned. Paths are relative to this lane directory. Each task below has the verdict FAIL in that run, and in each skybox answered with a wrong or incomplete location:
+
+| Task | Construct | The key answers | Skybox returned | The report's reason |
+| --- | --- | --- | --- | --- |
+| `resolution-assertion-narrowing` | after `assertRush(order)` (`asserts order is RushOrder`), `order.priority` is the member the `RushOrder` interface re-declares, not the class's property | `packages/core/src/support/orderGuards.ts:11` | `packages/core/src/models/repairOrder.ts:28`, the class's property (`resolved to Property:packages/core/src/models/repairOrder.ts:priority`) | `target not returned: expected packages/core/src/support/orderGuards.ts:11, got packages/core/src/models/repairOrder.ts:28` |
+| `dir-declaration-merge-not-inheritance` | `enum RepairStatus` and `namespace RepairStatus` merge into one name, and the merge is not an inheritance edge | `packages/core/src/support/status.ts:4` and `:19`, the two declarations | `packages/core/src/support/status.ts:4` only, the enum (`resolved to Enum:packages/core/src/support/status.ts:RepairStatus`) | `1 of 2 declaration(s) not returned, first packages/core/src/support/status.ts:19` |
+
+Each key comes from the tree and was not changed for, or because of, the tool (C.7). These failures are a dated snapshot of that run: a later skybox release may pass them, and this section is then updated while the task stays.
+
 ## License
 
 MIT. Corpus content is clean-room for bench use.

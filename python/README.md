@@ -216,7 +216,17 @@ Known-hard resolution classes (checklist E.3), each exercised:
 | Conditional compilation | Python compiles nothing conditionally; its counterpart is the import under `if TYPE_CHECKING:`, which never runs: `resolution-type-only-import`, `imp-type-only-no-value-edge` |
 | Runtime-built import | `def-dynamic-import-module` |
 
-E.4 (a task the indexer is known to get wrong) follows the key freeze (ruling R4) and is not part of this README yet.
+### E.4 Tasks skybox 0.9.0 gets wrong today
+
+The indexer under test is skybox 0.9.0. The evidence is the [`score-tools` run 46581783836](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/actions/runs/46581783836) on main e9b6c32 (conclusion success): `skybox-python/skybox-python.report.json` holds each verdict and reason below, `skybox-python/skybox-python.json` what skybox returned. Paths are relative to this lane directory. Each task below has the verdict FAIL in that run, and in each skybox answered with a location that is not the key's target:
+
+| Task | Construct | The key answers | Skybox returned | The report's reason |
+| --- | --- | --- | --- | --- |
+| `def-class-keyword` | `prefix="SCR"` in a class statement's bases, handed by type creation to the nearest `__init_subclass__`'s `prefix` parameter | `atelier_core/support/stock_ledger.py:243`, the `__init_subclass__` | `atelier_core/support/helpers.py:21` and `atelier_core/support/stock_ledger.py:241`, two other attributes named `prefix` (`ambiguous: 2 candidates`) | `target not returned: expected atelier_core/support/stock_ledger.py:243, got atelier_core/support/helpers.py:21 and 1 more` |
+| `def-metaclass-call` | `Bin(...)` runs the metaclass `Interned.__call__` before `Bin.__init__` | `atelier_core/support/stock_ledger.py:45`, the `__call__`; the class statement at `:55` is accepted beside it, not instead | `atelier_core/support/stock_ledger.py:55` only, the class statement (`resolved to Class:atelier_core/support/stock_ledger.py:Bin`) | `target not returned: expected atelier_core/support/stock_ledger.py:45, got atelier_core/support/stock_ledger.py:55` |
+| `def-singledispatch` | `format_cell(Money(5))` resolves to the registered overload for `Money`, not the generic body | `atelier_bench/contracts/formatter_contract.py:35`, the overload; the generic function at `:29` is accepted beside it, not instead | `atelier_bench/contracts/formatter_contract.py:29` only, the generic function (`resolved to Function:atelier_bench/contracts/formatter_contract.py:format_cell:1`) | `target not returned: expected atelier_bench/contracts/formatter_contract.py:35, got atelier_bench/contracts/formatter_contract.py:29` |
+
+Each key comes from the tree and was not changed for, or because of, the tool (C.7). These failures are a dated snapshot of that run: a later skybox release may pass them, and this section is then updated while the task stays.
 
 ## Language server
 

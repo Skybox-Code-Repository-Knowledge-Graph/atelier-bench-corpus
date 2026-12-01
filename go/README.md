@@ -267,6 +267,18 @@ string-keyed link from a JSON wire name (`body["reference"]` in a test) to the s
 | Generated code | `def-generated-file`, `hover-generated-marker` |
 | Conditional compilation | `def-build-tag-gated` (the `//go:build darwin` / `!darwin` pair), `def-goos-file-suffix` (the `_linux.go` / `_darwin.go` file names, with no build line) |
 
+## Tasks skybox 0.9.0 gets wrong today (E.4)
+
+The indexer under test is skybox 0.9.0. The evidence is the [`score-tools` run 46581783836](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/actions/runs/46581783836) on main e9b6c32 (conclusion success): `skybox-go/skybox-go.report.json` holds each verdict and reason below, `skybox-go/skybox-go.json` what skybox returned. Paths are relative to this lane directory. Each task below has the verdict FAIL in that run, and in each skybox answered with a wrong location:
+
+| Task | Construct | The key answers | Skybox returned | The report's reason |
+| --- | --- | --- | --- | --- |
+| `resolution-embedded-field-name` | the field `c.StandardInvoiceCalculator` that `RushInvoiceCalculator` declares by embedding the type, not the struct of the same spelling | `core/services/rush.go:19` | `core/services/standard.go:19`, the struct (`resolved to Struct:core/services/standard.go:StandardInvoiceCalculator`) | `target not returned: expected core/services/rush.go:19, got core/services/standard.go:19; excluded "core/services/standard.go#StandardInvoiceCalculator" returned` |
+| `refs-promotion-depth-loser` | the references of `Labels.Summary`, the method that loses the depth contest on a `Ticket` | `core/workshop/ticket.go:61`, `tests/workshop_test.go:31` | `core/workshop/ticket.go:56` and `:61`; line 56 is `t.Summary()`, which Go resolves to another type's `Summary` | `1 of 2 site(s) not returned, first tests/workshop_test.go:31; 1 location(s) that are not listed sites, first core/workshop/ticket.go:56; excluded "return fmt.Sprintf(\"#%d %s\", t.Number, t.Summary())" returned` |
+| `impl-sealed-unexported-method` | the implementors of `Stage`, whose unexported `sealed()` is qualified by its package | `core/workshop/stage.go:20`, `:28`, `:38` | those three and `core/quoting/quoting.go:22` and `:32` (`LabourLine`, `PartLine`: the same method spelling in another package, which do not satisfy `Stage`) | `2 location(s) that are not listed declarations, first core/quoting/quoting.go:22; excluded "core/quoting/" returned` |
+
+Each key comes from the tree and was not changed for, or because of, the tool (C.7). These failures are a dated snapshot of that run: a later skybox release may pass them, and this section is then updated while the task stays.
+
 ## Language server (E.5)
 
 The language server this lane's stack starts is **gopls v0.24.0**
