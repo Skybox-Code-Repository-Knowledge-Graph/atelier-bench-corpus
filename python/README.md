@@ -218,7 +218,7 @@ Known-hard resolution classes (checklist E.3), each exercised:
 
 ### E.4 Tasks skybox 0.9.0 gets wrong today
 
-The indexer under test is skybox 0.9.0. The evidence is the [`score-tools` run 46581783836](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/actions/runs/46581783836) on main e9b6c32 (conclusion success): `skybox-python/skybox-python.report.json` holds each verdict and reason below, `skybox-python/skybox-python.json` what skybox returned. Paths are relative to this lane directory. Each task below has the verdict FAIL in that run, and in each skybox answered with a location that is not the key's:
+The indexer under test is skybox 0.9.0. The evidence is the [`score-tools` run 46581783836](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/actions/runs/46581783836) on main e9b6c32 (conclusion success): `skybox-python/skybox-python.report.json` holds each verdict and reason below, `skybox-python/skybox-python.json` what skybox returned. Paths are relative to this lane directory. Each task below has the verdict FAIL in that run, and in each skybox answered with a location that is not the key's target:
 
 | Task | Construct | The key answers | Skybox returned | The report's reason |
 | --- | --- | --- | --- | --- |
