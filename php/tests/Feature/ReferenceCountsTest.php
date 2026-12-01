@@ -87,11 +87,7 @@ class ReferenceCountsTest extends TestCase
         foreach ($this->laneFiles() as $relative) {
             $source = (string) file_get_contents(base_path($relative));
             if (str_ends_with($relative, '.blade.php')) {
-                $withoutComments = (string) preg_replace_callback(
-                    '/\{\{--.*?--\}\}/s',
-                    fn (array $match): string => str_repeat("\n", substr_count($match[0], "\n")),
-                    $source,
-                );
+                $withoutComments = $this->withoutBladeComments($source);
                 foreach (explode("\n", $withoutComments) as $index => $line) {
                     if (preg_match('/(?<![A-Za-z0-9_])'.preg_quote($name, '/').'(?![A-Za-z0-9_])/', $line) === 1) {
                         $found[$relative.':'.($index + 1)] = true;
@@ -101,16 +97,20 @@ class ReferenceCountsTest extends TestCase
                 continue;
             }
             $previous = null;
+            $beforePrevious = null;
             foreach (token_get_all($source) as $token) {
                 if (is_array($token) && in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
                     continue;
                 }
-                if (is_array($token) && in_array($token[0], [T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED], true) && ! (is_array($previous) && $previous[0] === T_FUNCTION)) {
+                // A name right after `function` is a declaration, except in `use function Ns\name;`, which is an import and a site (notes N16).
+                $declaration = is_array($previous) && $previous[0] === T_FUNCTION && ! (is_array($beforePrevious) && $beforePrevious[0] === T_USE);
+                if (is_array($token) && in_array($token[0], [T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED], true) && ! $declaration) {
                     $segments = explode('\\', $token[1]);
                     if (end($segments) === $name) {
                         $found[$relative.':'.$token[2]] = true;
                     }
                 }
+                $beforePrevious = $previous;
                 $previous = $token;
             }
         }
@@ -123,7 +123,17 @@ class ReferenceCountsTest extends TestCase
     {
         $found = [];
         foreach ($this->laneFiles() as $relative) {
-            foreach (token_get_all((string) file_get_contents(base_path($relative))) as $token) {
+            $source = (string) file_get_contents(base_path($relative));
+            if (str_ends_with($relative, '.blade.php')) {
+                foreach (explode("\n", $this->withoutBladeComments($source)) as $index => $line) {
+                    if (str_contains($line, "'".$value."'") || str_contains($line, '"'.$value.'"')) {
+                        $found[$relative.':'.($index + 1)] = true;
+                    }
+                }
+
+                continue;
+            }
+            foreach (token_get_all($source) as $token) {
                 if (is_array($token) && $token[0] === T_CONSTANT_ENCAPSED_STRING && trim($token[1], '\'"') === $value) {
                     $found[$relative.':'.$token[2]] = true;
                 }
@@ -131,6 +141,16 @@ class ReferenceCountsTest extends TestCase
         }
 
         return array_keys($found);
+    }
+
+    /** The source with every `{{-- --}}` comment blanked, its line breaks kept so line numbers hold. */
+    private function withoutBladeComments(string $source): string
+    {
+        return (string) preg_replace_callback(
+            '/\{\{--.*?--\}\}/s',
+            fn (array $match): string => str_repeat("\n", substr_count($match[0], "\n")),
+            $source,
+        );
     }
 
     /** @return list<string> lane-relative paths of the PHP and Blade files under ROOTS */
