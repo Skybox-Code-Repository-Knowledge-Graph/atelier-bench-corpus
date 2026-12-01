@@ -2623,8 +2623,12 @@
     "resolution-calculate-through-binding": {
       "surface": "resolution",
       "lanes": [
+        "php",
+        "rust",
         "typescript",
-        "javascript"
+        "javascript",
+        "python",
+        "go"
       ]
     },
     "resolution-class-interface-merge": {

@@ -12,6 +12,8 @@
 //     the string literal.
 //   - implementation and cardinality on a trait: one `impl Trait for Type` header per site.
 //   - multi-parent on a trait declaration: the bounds written after the colon.
+//   - resolution with a count (a call several declarations can answer): one `fn name(...) {` line
+//     per site; a trait's own declaration of the method ends in a semicolon and is not one.
 //
 // NOT recounted here, by name, because no line-level reading decides them: card-rule-contract
 // (its 48 sites are unit structs, half of them behind one macro and a build feature),
@@ -127,6 +129,18 @@ describe("references counts follow the tree", () => {
 
         assert.deepEqual([...counted].sort(), keyedLines(expect).sort());
         assert.equal(counted.length, expect.exact_count);
+    });
+});
+
+describe("dispatch counts follow the tree", () => {
+    test("resolution-calculate-through-binding: every fn of the asked name that has a body", () => {
+        const { from, expect } = task("resolution-calculate-through-binding");
+        const withBody = new RegExp(`^\\s*(pub(\\([a-z]+\\))?\\s+)?(async\\s+)?fn\\s+${escape(from.symbol)}\\s*[(<].*\\{\\s*$`);
+        const counted = linesWhere((line) => withBody.test(codeOf(line)));
+
+        assert.deepEqual([...counted].sort(), keyedLines(expect).sort());
+        assert.equal(counted.length, expect.exact_count);
+        assert.ok(counted.includes(oneLine(expect.candidate)));
     });
 });
 
