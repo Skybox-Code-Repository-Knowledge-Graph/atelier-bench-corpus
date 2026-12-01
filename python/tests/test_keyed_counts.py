@@ -3,7 +3,7 @@
 The counts were made by hand, and nothing compared them with the code: one more line naming a
 counted symbol, or one more report class, left the verifier and the suite green.
 
-- eight references keys, refs-trait-usage among them: every line of the lane's .py files that
+- nine references keys, refs-trait-usage among them: every line of the lane's .py files that
   names the symbol as code, under the references rule of the notes (a load of the name, an
   attribute access, a name an import statement binds), the line asked from excepted. Read from
   the syntax tree, so a comment or a docstring is never a site.
@@ -71,6 +71,7 @@ NAME_REFERENCES = (
     "refs-row-from-cents",
     "refs-report-registry",
     "refs-cached-property",
+    "refs-format-reference",
 )
 
 

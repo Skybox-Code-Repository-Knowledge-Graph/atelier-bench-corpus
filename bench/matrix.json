@@ -1254,7 +1254,8 @@
       "surface": "definition",
       "lanes": [
         "php",
-        "rust"
+        "rust",
+        "python"
       ]
     },
     "def-reexport-two-levels": {
@@ -1481,7 +1482,8 @@
     "def-static-block-init": {
       "surface": "definition",
       "lanes": [
-        "javascript"
+        "javascript",
+        "python"
       ]
     },
     "def-static-closure": {
@@ -2405,7 +2407,8 @@
       "surface": "references",
       "lanes": [
         "typescript",
-        "javascript"
+        "javascript",
+        "python"
       ]
     },
     "refs-func-type-handler": {
@@ -2890,7 +2893,8 @@
     "resolution-this-rebinding": {
       "surface": "resolution",
       "lanes": [
-        "javascript"
+        "javascript",
+        "python"
       ]
     },
     "resolution-trait-conflict-insteadof": {
