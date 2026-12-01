@@ -40,6 +40,7 @@ package tests
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/build"
@@ -204,10 +205,14 @@ func recountLoad() (*recountLane, error) {
 		external: importer.ForCompiler(fset, "source", nil),
 	}
 
-	// the build the notes define: CI's linux/amd64, whatever machine runs this test
+	// the build the notes define: CI's linux/amd64, whatever machine runs this test. The source
+	// importer reads build.Default for the standard library (a _linux.go file of the lane takes
+	// syscall names only linux has), so it is switched for the load and put back after it: the
+	// other tests of the package read the host's.
+	host := build.Default
+	defer func() { build.Default = host }()
+	build.Default.GOOS, build.Default.GOARCH, build.Default.CgoEnabled = "linux", "amd64", false
 	compiled := build.Default
-	compiled.GOOS = "linux"
-	compiled.GOARCH = "amd64"
 
 	err = filepath.WalkDir(laneRoot, func(path string, entry os.DirEntry, walkErr error) error {
 		if walkErr != nil || !entry.IsDir() {
@@ -270,28 +275,47 @@ func recountLoad() (*recountLane, error) {
 	return lane, nil
 }
 
-// laneTypeErrors lists the type errors of every package of the lane except those that import a
-// package this test could not resolve (a framework: its stub declares nothing, so what a file
-// takes from it is undefined by construction).
+// laneTypeErrors lists the type errors of the lane, except one kind: a file that imports a package
+// this test could not resolve (a framework: its stub declares nothing) is let off the errors
+// "undefined: <stub>.X", the names it takes from the stub, and only those. Any other error of the
+// same file or package (a wrong type, an unresolved name of the lane) is still a lane that does
+// not type-check.
 func (l *recountLane) laneTypeErrors() []string {
 	var found []string
 	for _, p := range l.ordered {
-		bound := false
+		stubs := map[string][]string{} // file name -> the identifiers its stubbed imports are spelled with
 		for _, file := range p.files {
+			filename := l.fset.Position(file.Pos()).Filename
 			for _, spec := range file.Imports {
-				if path, err := strconv.Unquote(spec.Path.Value); err == nil && l.stubbed[path] {
-					bound = true
+				path, err := strconv.Unquote(spec.Path.Value)
+				if err != nil || !l.stubbed[path] {
+					continue
 				}
+				ident := filepath.Base(path)
+				if spec.Name != nil {
+					ident = spec.Name.Name
+				}
+				stubs[filename] = append(stubs[filename], ident)
 			}
 		}
-		if bound {
-			continue
-		}
 		for _, err := range p.errs {
+			var typed types.Error
+			if errors.As(err, &typed) && undefinedInStub(typed.Msg, stubs[l.fset.Position(typed.Pos).Filename]) {
+				continue
+			}
 			found = append(found, p.path+": "+err.Error())
 		}
 	}
 	return found
+}
+
+func undefinedInStub(message string, idents []string) bool {
+	for _, ident := range idents {
+		if regexp.MustCompile(`^undefined: ` + regexp.QuoteMeta(ident) + `\.\w+$`).MatchString(message) {
+			return true
+		}
+	}
+	return false
 }
 
 // at is "file:line" of a position, the file relative to the lane root.
