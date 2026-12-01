@@ -15,13 +15,13 @@
 //   - resolution with a count (a call several declarations can answer): one `fn name(...) {` line
 //     per site; a trait's own declaration of the method ends in a semicolon and is not one.
 //
-// NOT recounted here, by name, because no line-level reading decides them: card-rule-contract
-// (its 48 sites are unit structs, half of them behind one macro and a build feature),
-// def-async-trait-method (methods, not impl headers), def-const-generic and def-cfg-gated (one
-// impl block and one feature-gated pair, keyed as definitions), parents-class-one-plus-two (a
-// trait and its supertraits reached from an impl header), imp-glob-import (the names a glob
-// brings in), and the two call_hierarchy floors (hierarchy-incoming-transition,
-// card-complete-hub), which count calling functions.
+// Recounted in the second half of this file (issue #223, B4): card-rule-contract (impl headers
+// plus the arms of the define_rules! invocation), imp-glob-import (the public items of the
+// module), def-const-generic, def-cfg-gated, def-async-trait-method, parents-class-one-plus-two,
+// the two document_symbol tasks (a line reader of the file's items, held against the key's own
+// symbols list and the N its note states) and the two call_hierarchy floors (distinct calling
+// functions). A floor stays green when a caller is added and goes red when a listed caller stops
+// calling; no key is made exact here.
 
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -166,6 +166,213 @@ describe("supertrait counts follow the trait declaration", () => {
             oneLine(from);
 
             assert.equal(declared[1].split("+").filter((bound) => bound.trim() !== "").length, expect.exact_count);
+        });
+    }
+});
+
+// ---- B4 (issue #223): the counts the first half could not read line by line ----
+
+const fileLines = (file) => (FILES.find(([name]) => name === file) ?? assert.fail(`${file} is not a source file of the lane`))[1];
+const atOf = (file, index) => `${file}:${index + 1}`;
+const sameSet = (found, keyed, what) => assert.deepEqual([...found].sort(), [...keyed].sort(), what);
+
+describe("cardinality counts split into text and macro", () => {
+    test("card-rule-contract: impl headers outside cfg gates plus the arms of the macro invocation", () => {
+        const { from, expect } = task("card-rule-contract");
+        const header = new RegExp(`^\\s*(unsafe\\s+)?impl\\s+([A-Za-z0-9_]+::)*${escape(from.symbol)}\\s+for\\s+([A-Za-z0-9_]+)\\b`);
+        const textual = [];
+        const gated = [];
+        for (const [file, lines] of FILES) {
+            lines.forEach((line, index) => {
+                const found = header.exec(codeOf(line));
+                if (!found) return;
+                const before = lines[index - 1] ?? "";
+                (before.trim().startsWith("#[cfg(") ? gated : textual).push(found[3]);
+            });
+        }
+        const generated = [];
+        for (const [, lines] of FILES) {
+            const start = lines.findIndex((line) => /^[a-z_]+!\s*\{\s*$/.test(line) && !line.startsWith("macro_rules!"));
+            if (start < 0) continue;
+            for (let at = start + 1; at < lines.length && lines[at] !== "}"; at++) {
+                const arm = /^\s*([A-Z][A-Za-z0-9]*)\s*=>/.exec(codeOf(lines[at]));
+                if (arm) generated.push(arm[1]);
+            }
+        }
+
+        const names = expect.implementations.map((site) => {
+            oneLine(site);
+            return /([A-Z][A-Za-z0-9]*)\s*(?:;|=>)/.exec(site.needle)[1];
+        });
+        sameSet([...textual, ...generated], names, "implementors by name");
+        assert.equal(textual.length, expect.textual_count);
+        assert.equal(generated.length, expect.generated_count);
+        assert.equal(textual.length + generated.length, expect.exact_count);
+        // the excluded ones: the blanket impl has generics and is no header here; the gated impls are named by the key
+        const excluded = expect.must_not_include.filter((text) => /^[A-Z][A-Za-z0-9]*$/.test(text));
+        sameSet(gated, excluded, "cfg-gated implementors named in must_not_include");
+    });
+});
+
+describe("glob import counts follow the module", () => {
+    test("imp-glob-import: the public items of the globbed module", () => {
+        const { from, expect } = task("imp-glob-import");
+        const path = /use\s+crate::([\w:]+)::\*;/.exec(from.needle);
+        assert.ok(path, "the from needle is not a crate-rooted glob use");
+        const crateRoot = from.file.slice(0, from.file.indexOf("/src/") + 5);
+        const file = `${crateRoot}${path[1].replaceAll("::", "/")}.rs`;
+        const lines = fileLines(file);
+        const items = [];
+        lines.forEach((line, index) => {
+            assert.ok(!/^pub\s+(use|mod)\b/.test(line), `${file}:${index + 1}: a re-export or module this recount does not read`);
+            const item = /^pub\s+(?:unsafe\s+)?(?:trait|struct|enum|fn|const|static|type|union)\s+(\w+)/.exec(line);
+            if (item) items.push(atOf(file, index));
+        });
+
+        assert.equal(items.length, expect.exact_count);
+        for (const site of expect.known_sites) {
+            assert.ok(items.includes(oneLine(site)), `${site.needle} is not an item of the module`);
+        }
+    });
+});
+
+describe("definition lists follow the tree", () => {
+    test("def-const-generic: the inherent impl blocks of the asked type", () => {
+        const { from, expect } = task("def-const-generic");
+        const inherent = new RegExp(`^\\s*impl(<[^>]*>)?\\s+${escape(from.symbol)}\\b`);
+        const counted = linesWhere((line) => inherent.test(codeOf(line)));
+
+        sameSet(counted, expect.implementations.map(oneLine), "impl blocks");
+        oneLine(expect);
+    });
+
+    test("def-cfg-gated: the type items under a cfg attribute", () => {
+        const { expect } = task("def-cfg-gated");
+        const counted = [];
+        for (const [file, lines] of FILES) {
+            lines.forEach((line, index) => {
+                if (!/^\s*(pub(\([a-z]+\))?\s+)?(struct|enum|trait|union|static|const|type)\b/.test(line)) return;
+                let up = index - 1;
+                while (up >= 0 && lines[up].trim().startsWith("#[")) {
+                    if (lines[up].trim().startsWith("#[cfg(")) {
+                        counted.push(atOf(file, index));
+                        break;
+                    }
+                    up--;
+                }
+            });
+        }
+
+        sameSet(counted, expect.implementations.map(oneLine), "gated items");
+    });
+
+    test("def-async-trait-method: the methods of the asked name that the impls of the trait define", () => {
+        const { from, expect } = task("def-async-trait-method");
+        const withBody = new RegExp(`^\\s*(pub(\\([a-z]+\\))?\\s+)?(async\\s+)?fn\\s+${escape(from.symbol)}\\s*[(<].*\\{\\s*$`);
+        const lines = fileLines(from.file);
+        const declared = lines.findIndex((line) => line.includes(from.needle));
+        const trait = [...lines.slice(0, declared)].reverse().map((line) => /\btrait\s+(\w+)/.exec(line)).find(Boolean)[1];
+        const headers = linesWhere((line) => new RegExp(`^\\s*impl\\s+(\\w+::)*${trait}\\s+for\\s`).test(codeOf(line)));
+        const counted = linesWhere((line) => withBody.test(codeOf(line)));
+
+        sameSet(counted, expect.implementations.map(oneLine), "methods with a body");
+        assert.equal(headers.length, expect.exact_count);
+        assert.equal(counted.length, expect.exact_count);
+    });
+});
+
+describe("parents of an impl follow the trait declarations", () => {
+    test("parents-class-one-plus-two: the named trait plus its supertraits", () => {
+        const { from, expect } = task("parents-class-one-plus-two");
+        const named = /impl\s+(\w+)\s+for\s/.exec(from.needle)[1];
+        const declaration = (name) => linesWhere((line) => new RegExp(`^\\s*(pub(\\([a-z]+\\))?\\s+)?trait\\s+${name}\\b`).test(codeOf(line)));
+        const [namedAt] = declaration(named);
+        assert.ok(namedAt, `${named} has no trait declaration`);
+        const [file, line] = [namedAt.slice(0, namedAt.lastIndexOf(":")), Number(namedAt.slice(namedAt.lastIndexOf(":") + 1))];
+        const bounds = /trait\s+\w+\s*:\s*([^{]+)\{/.exec(fileLines(file)[line - 1])[1].split("+").map((bound) => bound.trim()).filter(Boolean);
+
+        assert.equal(1, expect.extends_count);
+        assert.equal(bounds.length, expect.implements_count);
+        assert.equal(expect.extends_count + bounds.length, expect.exact_count);
+        sameSet([namedAt, ...bounds.flatMap(declaration)], expect.implementations.map(oneLine), "the declarations of the parents");
+    });
+});
+
+/** The symbols a Rust file declares, read line by line under the notes' document_symbol rule. */
+function symbolsOf(file) {
+    const found = [];
+    let depth = 0;
+    let container; // the kind of the item whose braces are open at depth 1
+    for (const raw of fileLines(file)) {
+        const code = codeOf(raw);
+        const line = code.trim();
+        if (depth === 0) {
+            const item = /^(?:pub(?:\([a-z]+\))?\s+)?(?:unsafe\s+)?(?:async\s+)?(struct|enum|trait|union|fn|const|static|type|mod)\s+(\w+)/.exec(line);
+            const impl = /^(?:unsafe\s+)?impl(?:<[^>]*>)?\s+(.+?)\s*\{?$/.exec(line);
+            if (item) {
+                found.push(item[2]);
+                container = item[1];
+            } else if (impl) {
+                found.push(`impl ${impl[1]}`);
+                container = "impl";
+            }
+        } else if (depth === 1) {
+            if (container === "struct" || container === "union") {
+                const field = /^(?:pub(?:\([a-z]+\))?\s+)?(\w+)\s*:/.exec(line);
+                if (field) found.push(field[1]);
+            } else if (container === "enum") {
+                const variant = /^([A-Z]\w*)\b/.exec(line);
+                if (variant) found.push(variant[1]);
+            } else if (container === "impl" || container === "trait") {
+                const member = /^(?:pub(?:\([a-z]+\))?\s+)?(?:async\s+)?(?:fn|const|type)\s+(\w+)/.exec(line);
+                if (member) found.push(member[1]);
+            }
+        }
+        depth += (code.match(/\{/g) ?? []).length - (code.match(/\}/g) ?? []).length;
+    }
+    return found;
+}
+
+describe("document symbols follow the file", () => {
+    for (const id of ["docsym-repair-order", "docsym-report-registry"]) {
+        test(id, () => {
+            const { from, note, expect } = task(id);
+            const symbols = symbolsOf(from.file);
+            const stated = Number(/N = (\d+)/.exec(note)[1]);
+
+            sameSet(symbols, expect.symbols, "the symbols the file declares");
+            assert.equal(symbols.length, stated);
+            assert.equal(expect.min_symbols, Math.floor(0.75 * symbols.length));
+            for (const name of expect.must_include) assert.ok(symbols.includes(name), `${name} is not a symbol of the file`);
+        });
+    }
+});
+
+describe("call-hierarchy floors follow the callers", () => {
+    for (const id of ["hierarchy-incoming-transition", "card-complete-hub"]) {
+        test(id, () => {
+            const { from, expect } = task(id);
+            const call = new RegExp(`(?<![A-Za-z0-9_])${escape(from.symbol)}\\s*\\(`);
+            const declaration = new RegExp(`\\bfn\\s+${escape(from.symbol)}\\b`);
+            const callers = new Set();
+            const callLines = new Map();
+            for (const [file, lines] of FILES) {
+                lines.forEach((line, index) => {
+                    const code = codeOf(line);
+                    if (!call.test(code) || declaration.test(code)) return;
+                    let up = index;
+                    while (up >= 0 && !/^\s*(pub(\([a-z]+\))?\s+)?(async\s+)?fn\s+\w+/.test(lines[up])) up--;
+                    callers.add(atOf(file, up));
+                    callLines.set(atOf(file, index), atOf(file, up));
+                });
+            }
+
+            const listed = expect.incoming_includes.map(oneLine);
+            // the notes: the floor is the number of distinct calling functions the list holds, one call line each
+            assert.equal(expect.min_incoming, listed.length);
+            assert.equal(new Set(listed.map((at) => callLines.get(at))).size, listed.length, "two listed lines share a caller");
+            for (const at of listed) assert.ok(callLines.has(at), `${at} holds no call of the asked name`);
+            assert.ok(callers.size >= expect.min_incoming, `${callers.size} callers in the tree, floor ${expect.min_incoming}`);
         });
     }
 });
