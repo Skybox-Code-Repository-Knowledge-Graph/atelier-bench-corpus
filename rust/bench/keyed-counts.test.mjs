@@ -218,13 +218,28 @@ function macrosGenerating(pattern) {
     return names;
 }
 
-/** The top-level text of every invocation `name!(...)`, `name! {...}` or `name![...]` in the lines. */
+/**
+ * The top-level text of every invocation `name!(...)`, `name! {...}` or `name![...]` in the lines;
+ * the delimiter may stand on a line after the `name!`.
+ */
 function invocationsOf(lines, name) {
     const texts = [];
-    const call = new RegExp(`(?<![A-Za-z0-9_$])${escape(name)}!\\s*([{([])`, "g");
+    const call = new RegExp(`(?<![A-Za-z0-9_$])${escape(name)}!`, "g");
     lines.forEach((line, index) => {
         if (/^\s*macro_rules!/.test(line)) return;
-        for (const found of codeOf(line).matchAll(call)) texts.push(delimitedText(lines, index, found.index + found[0].length - 1));
+        for (const found of codeOf(line).matchAll(call)) {
+            let at = index;
+            let col = found.index + found[0].length;
+            let code = codeOf(lines[at]);
+            for (;;) {
+                while (col < code.length && /\s/.test(code[col])) col++;
+                if (col < code.length || at + 1 >= lines.length) break;
+                at++;
+                col = 0;
+                code = codeOf(lines[at]);
+            }
+            if (col < code.length && "{([".includes(code[col])) texts.push(delimitedText(lines, at, col));
+        }
     });
     return texts;
 }
