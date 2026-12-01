@@ -8,10 +8,15 @@ the references recounts walk, and a name written here would be a site.
 - refs-init-subclass-hook: the class statements whose bases reach the class that declares the
   hook; no site spells the hook's name, so the base chain is what is read.
 - implementation and cardinality tasks on an ABC contract: every class of the lane that has the
-  contract in its MRO, a concrete one counted, an abstract one an optional site; card-rule-contract
-  adds the values a dataclass constructor call builds (one per call); the virtual subclass of
-  impl-intake-contract is read with issubclass; a Protocol contract is satisfied by shape, read
-  as every concrete class of the lane that has each member the Protocol declares.
+  contract in its MRO, a concrete one counted, an abstract one an optional site. A class of the
+  importable packages (atelier_core, atelier_bench, atelier_app) is read with the runtime (MRO,
+  issubclass, abstractness); a class of tests/, bench/ and atelier_frameworks/ is read from its class
+  statement: its bases by the name the file's imports give them (an alias is read back to the name it
+  imports), a base outside the lane resolved through builtins or the file's own imports and read with
+  dir(), and a base that resolves to neither FAILS the test, naming the class and the base.
+  card-rule-contract adds the values a dataclass constructor call builds (one per call); the virtual
+  subclass of impl-intake-contract is read with issubclass; a Protocol contract is satisfied by shape,
+  read as every concrete class of the lane that has each member the Protocol declares.
 - multi-parent: the bases of the asked class statement.
 - def-overload (the @overload stubs), def-string-key-dispatch (the methods whose name the string
   builds), def-dynamic-import-module (the modules the string can select), dir-mro-linearization
@@ -32,6 +37,7 @@ same name would be told apart only by the assertion against the keyed lines.
 from __future__ import annotations
 
 import ast
+import builtins
 import functools
 import importlib
 import inspect
@@ -117,6 +123,9 @@ def lines_naming_with_strings(symbol: str) -> set[str]:
     return found
 
 
+MISSING: Any = object()
+
+
 @functools.cache
 def load_lane_classes() -> list[type]:
     """The classes of the packages that import without a framework: used for what only the runtime knows (abstractness, register())."""
@@ -135,31 +144,104 @@ def lane_class_nodes() -> list[tuple[str, ast.ClassDef]]:
     return [(relative, node) for relative, tree in TREES.items() for node in ast.walk(tree) if isinstance(node, ast.ClassDef)]
 
 
-def base_names(node: ast.ClassDef) -> list[str]:
-    names: list[str] = []
+@functools.cache
+def lane_names() -> frozenset[str]:
+    return frozenset(node.name for _, node in lane_class_nodes())
+
+
+@functools.cache
+def import_bindings(relative: str) -> dict[str, tuple[str, str | None]]:
+    """The names the imports of a file bind, each with the module it comes from and the name it takes there (None for `import module`)."""
+    found: dict[str, tuple[str, str | None]] = {}
+    for node in ast.walk(TREES[relative]):
+        if isinstance(node, ast.ImportFrom):
+            module = "." * node.level + (node.module or "")
+            found.update({(alias.asname or alias.name): (module, alias.name) for alias in node.names})
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                found[alias.asname or alias.name.split(".")[0]] = (alias.name if alias.asname else alias.name.split(".")[0], None)
+    return found
+
+
+def base_refs(relative: str, node: ast.ClassDef) -> list[tuple[str, ast.expr]]:
+    """Each base of a class statement with the name it has where it is defined: the name an import alias takes, the attribute of a dotted base."""
+    refs: list[tuple[str, ast.expr]] = []
     for base in node.bases:
         target = base.value if isinstance(base, ast.Subscript) else base
         if isinstance(target, ast.Name):
-            names.append(target.id)
+            bound = import_bindings(relative).get(target.id)
+            refs.append((bound[1] if bound and bound[1] else target.id, target))
         elif isinstance(target, ast.Attribute):
-            names.append(target.attr)
-    return names
+            refs.append((target.attr, target))
+        else:
+            refs.append((ast.unparse(target), target))
+    return refs
+
+
+def base_names(relative: str, node: ast.ClassDef) -> list[str]:
+    return [name for name, _ in base_refs(relative, node)]
+
+
+def outside_base(relative: str, base: ast.expr) -> Any:
+    """The object a base names through builtins or the imports of its file; MISSING where neither gives one."""
+    chain: list[str] = []
+    while isinstance(base, ast.Attribute):
+        chain.append(base.attr)
+        base = base.value
+    if not isinstance(base, ast.Name):
+        return MISSING
+    bound = import_bindings(relative).get(base.id)
+    try:
+        if bound is None:
+            found = getattr(builtins, base.id)
+        elif bound[1] is None:
+            found = importlib.import_module(bound[0])
+        else:
+            module = importlib.import_module(bound[0])
+            found = getattr(module, bound[1]) if hasattr(module, bound[1]) else importlib.import_module(f"{bound[0]}.{bound[1]}")
+        for part in reversed(chain):
+            found = getattr(found, part)
+    except Exception:
+        return MISSING
+    return found
+
+
+def outside_bases(relative: str, node: ast.ClassDef) -> list[Any]:
+    """The objects of the bases of a class statement that no lane class bears the name of. A base that resolves to none FAILS, naming
+    the class and the base: a miss here would be a class counted by a base nobody read."""
+    found: list[Any] = []
+    for name, base in base_refs(relative, node):
+        if name in lane_names():
+            continue
+        resolved = outside_base(relative, base)
+        if resolved is MISSING:
+            raise AssertionError(
+                f"{relative}:{node.lineno}: class {node.name} has the base {ast.unparse(base)}, "
+                "which is no lane class and resolves through neither builtins nor the imports of its file"
+            )
+        found.append(resolved)
+    return found
 
 
 @functools.cache
 def lane_classes() -> list[tuple[str, ast.ClassDef, type | None]]:
     """Every class statement of the lane with the runtime class where the importable packages hold it: the runtime is the answer for
     what it can see (the MRO, however a base is imported; `hasattr`; `register()`), the class statements for what it cannot (tests/,
-    bench/ and atelier_frameworks/, which are read, not imported)."""
-    runtime = {class_at(cls): cls for cls in load_lane_classes()}
-    return [(relative, node, runtime.get(f"{relative}:{node.lineno}")) for relative, node in lane_class_nodes()]
+    bench/ and atelier_frameworks/, which are read, not imported: their bases are read through the file's import aliases, and every
+    base outside the lane is resolved or fails)."""
+    runtime = {at: cls for cls in load_lane_classes() if (at := class_at(cls)) is not None}
+    entries = [(relative, node, runtime.get(f"{relative}:{node.lineno}")) for relative, node in lane_class_nodes()]
+    for relative, node, cls in entries:
+        if cls is None:
+            outside_bases(relative, node)
+    return entries
 
 
 def classes_below(base: type) -> list[tuple[str, ast.ClassDef, type | None]]:
     """The classes that have `base` above them: by the MRO for a class the runtime holds, by base names through the lane's own classes otherwise."""
     parents: dict[str, set[str]] = {}
-    for _, node in lane_class_nodes():
-        parents.setdefault(node.name, set()).update(base_names(node))
+    for relative, node in lane_class_nodes():
+        parents.setdefault(node.name, set()).update(base_names(relative, node))
 
     def reaches(name: str, seen: frozenset[str] = frozenset()) -> bool:
         return any(parent == base.__name__ or (parent not in seen and reaches(parent, seen | {name})) for parent in parents.get(name, ()))
@@ -171,8 +253,8 @@ def classes_below(base: type) -> list[tuple[str, ast.ClassDef, type | None]]:
     ]
 
 
-def members_of(node: ast.ClassDef, seen: frozenset[str] = frozenset()) -> set[str]:
-    """The names the class statement binds in its body, and those of every lane class it names as a base."""
+def members_of(relative: str, node: ast.ClassDef, seen: frozenset[str] = frozenset()) -> set[str]:
+    """The names the class statement binds in its body, those of every lane class it names as a base, and `dir()` of every base outside the lane."""
     found: set[str] = set()
     for item in node.body:
         if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -181,11 +263,13 @@ def members_of(node: ast.ClassDef, seen: frozenset[str] = frozenset()) -> set[st
             found.update(target.id for target in item.targets if isinstance(target, ast.Name))
         elif isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
             found.add(item.target.id)
-    for name in base_names(node):
+    for name in base_names(relative, node):
         if name not in seen:
-            for _, parent in lane_class_nodes():
+            for parent_file, parent in lane_class_nodes():
                 if parent.name == name:
-                    found |= members_of(parent, seen | {node.name})
+                    found |= members_of(parent_file, parent, seen | {node.name})
+    for resolved in outside_bases(relative, node):
+        found |= set(dir(resolved))
     return found
 
 
@@ -196,31 +280,31 @@ def is_abstract_method(item: ast.stmt) -> bool:
     )
 
 
-def ast_abstract(node: ast.ClassDef) -> bool:
+def ast_abstract(relative: str, node: ast.ClassDef) -> bool:
     """Whether a class statement leaves an abstract method open: one declared abstract in it or in a lane class it names as a base, bound nowhere else."""
     declared: set[str] = set()
     defined: set[str] = set()
     seen: set[int] = set()
 
-    def visit(current: ast.ClassDef) -> None:
+    def visit(file: str, current: ast.ClassDef) -> None:
         if id(current) in seen:
             return
         seen.add(id(current))
         for item in current.body:
             if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 (declared if is_abstract_method(item) else defined).add(item.name)
-        for name in base_names(current):
-            for _, parent in lane_class_nodes():
+        for name in base_names(file, current):
+            for parent_file, parent in lane_class_nodes():
                 if parent.name == name:
-                    visit(parent)
+                    visit(parent_file, parent)
 
-    visit(node)
+    visit(relative, node)
     return bool(declared - defined)
 
 
-def abstract_at(node: ast.ClassDef, cls: type | None) -> bool:
+def abstract_at(relative: str, node: ast.ClassDef, cls: type | None) -> bool:
     """The runtime's answer where the class is importable here; otherwise the class statement's."""
-    return inspect.isabstract(cls) if cls is not None else ast_abstract(node)
+    return inspect.isabstract(cls) if cls is not None else ast_abstract(relative, node)
 
 
 def called_name(call: ast.Call) -> str | None:
@@ -229,10 +313,11 @@ def called_name(call: ast.Call) -> str | None:
     return call.func.attr if isinstance(call.func, ast.Attribute) else None
 
 
-def class_at(cls: type) -> str:
+def class_at(cls: type) -> str | None:
+    """The `file:line` of the class statement that declares the class, None for a class built without one (namedtuple, functional Enum, make_dataclass)."""
     file = Path(inspect.getsourcefile(cls) or "").resolve().relative_to(LANE).as_posix()
-    line = next(node.lineno for node in ast.walk(TREES[file]) if isinstance(node, ast.ClassDef) and node.name == cls.__name__)
-    return f"{file}:{line}"
+    line = next((node.lineno for node in ast.walk(TREES[file]) if isinstance(node, ast.ClassDef) and node.name == cls.__name__), None)
+    return None if line is None else f"{file}:{line}"
 
 
 def sites(expect: dict[str, Any], key: str) -> list[str]:
@@ -319,8 +404,8 @@ class KeyedCountsMoreTest(unittest.TestCase):
                 task = TASKS[task_id]
                 module = importlib.import_module(task["from"]["file"].removesuffix(".py").replace("/", "."))
                 under = classes_below(getattr(module, task["from"]["symbol"]))
-                concrete = sorted(f"{relative}:{node.lineno}" for relative, node, cls in under if not abstract_at(node, cls))
-                abstract = sorted(f"{relative}:{node.lineno}" for relative, node, cls in under if abstract_at(node, cls))
+                concrete = sorted(f"{relative}:{node.lineno}" for relative, node, cls in under if not abstract_at(relative, node, cls))
+                abstract = sorted(f"{relative}:{node.lineno}" for relative, node, cls in under if abstract_at(relative, node, cls))
                 expect = task["expect"]
                 values: list[str] = []
                 if "structural_count" in expect:
@@ -369,10 +454,10 @@ class KeyedCountsMoreTest(unittest.TestCase):
                     f"{relative}:{node.lineno}"
                     for relative, node, cls in lane_classes()
                     if node.name != protocol_name
-                    and "Protocol" not in base_names(node)
+                    and "Protocol" not in base_names(relative, node)
                     and not (cls is not None and getattr(cls, "_is_protocol", False))
-                    and not abstract_at(node, cls)
-                    and (all(hasattr(cls, name) for name in members) if cls is not None else members <= members_of(node))
+                    and not abstract_at(relative, node, cls)
+                    and (all(hasattr(cls, name) for name in members) if cls is not None else members <= members_of(relative, node))
                 )
 
                 self.assertEqual(counted, sites(task["expect"], "implementations"))
