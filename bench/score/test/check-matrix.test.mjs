@@ -523,6 +523,75 @@ test("guard: the user's git configuration (GIT_CONFIG_GLOBAL) is not read by the
     assert.equal(result.status, 0, result.stderr);
 });
 
+// m4-2 of the PR #246 round 4 review: the script sets GIT_CONFIG_NOSYSTEM itself. runWith puts the
+// caller's variables after HERMETIC_GIT, so this run hands the script a git that reads the system
+// configuration (GIT_CONFIG_NOSYSTEM=0) and names a system file that sets attr.tree; the script's
+// own setting is the only thing between that file and check-attr. (GIT_ATTR_NOSYSTEM stays declared,
+// not pinned: where the system attributes file lives is fixed when git is built.)
+test("guard: the system git configuration (GIT_CONFIG_SYSTEM, with GIT_CONFIG_NOSYSTEM=0 in the caller's environment) is not read by the attribute question", (t) => {
+    const dir = mkdtempSync(join(tmpdir(), "check-matrix-system-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const config = join(dir, "system-gitconfig");
+    writeFileSync(config, `[attr]\n\ttree = ${EMPTY_TREE}\n`);
+    const result = runWith(scratch(t), { GIT_CONFIG_NOSYSTEM: "0", GIT_CONFIG_SYSTEM: config }, "--write", "--matrix-only");
+    assert.equal(result.status, 0, result.stderr);
+});
+
+// m4-3: a caller's git trace sent to stdout lands after the answer line of check-attr; it must not
+// make a good tree refused, and must not make a bad one pass.
+test("guard: a caller's GIT_TRACE2, GIT_TRACE2_EVENT or GIT_TRACE2_PERF sent to stdout changes no verdict", (t) => {
+    for (const name of ["GIT_TRACE2", "GIT_TRACE2_EVENT", "GIT_TRACE2_PERF"]) {
+        const good = runWith(scratch(t), { [name]: "/dev/stdout" }, "--write", "--matrix-only");
+        assert.equal(good.status, 0, `${name}, good copy: ${good.stderr}`);
+        const root = scratch(t);
+        writeFileSync(join(root, NESTED), "crlf.txt text\n");
+        const bad = runWith(root, { [name]: "/dev/stdout" }, "--write", "--matrix-only");
+        assert.equal(bad.status, 1, `${name}, bad copy: not refused: ${lastLine(bad.stdout)}`);
+        assert.match(bad.stderr, /\(git check-attr says text: set\)/, name);
+    }
+});
+
+// m4-5: Windows environment names are case-insensitive, so the two filters match any case. On POSIX
+// git itself ignores a mixed-case name, so no verdict shows that it was dropped: a `git` on PATH
+// that records the environment it was started with is the witness.
+test("guard: a mixed-case name of GIT_LOCATING_ENV or CONFIG_CARRIERS reaches no git the guard starts for the attribute question", (t) => {
+    if (process.platform === "win32") {
+        return;
+    }
+    const realGit = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
+    const dir = mkdtempSync(join(tmpdir(), "check-matrix-shim-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const record = join(dir, "record");
+    writeFileSync(join(dir, "git"), `#!/bin/sh\nprintf '@@CALL %s\\n' "$*" >> '${record}'\nenv >> '${record}'\nexec '${realGit}' "$@"\n`);
+    chmodSync(join(dir, "git"), 0o755);
+    const result = runWith(scratch(t), { PATH: `${dir}:${process.env.PATH}`, Git_Template_Dir: "/nonexistent-template", Git_Dir: "/nonexistent-git-dir", Git_Config_Count: "0" }, "--write", "--matrix-only");
+    assert.equal(result.status, 0, result.stderr);
+    const calls = readFileSync(record, "utf8").split("@@CALL ").slice(1).map((call) => ({ argv: call.split("\n")[0], env: call.split("\n").slice(1) }));
+    const attribute = calls.filter((call) => /\binit\b|\bcheck-attr\b/.test(call.argv));
+    const others = calls.filter((call) => !attribute.includes(call));
+    assert.ok(attribute.length >= 3, `init and two check-attr calls were recorded, saw ${attribute.map((call) => call.argv).join(" | ")}`);
+    // The witness is sound: the git calls that are not the attribute question do see the caller's variable.
+    assert.ok(others.some((call) => call.env.includes("Git_Template_Dir=/nonexistent-template")), "the shim records the caller's mixed-case variable");
+    for (const call of calls) {
+        assert.ok(!call.env.some((line) => /^git_dir=/i.test(line)), `GIT_LOCATING_ENV reached: ${call.argv}`);
+    }
+    for (const call of attribute) {
+        assert.ok(!call.env.some((line) => /^git_template_dir=|^git_config_count=/i.test(line)), `CONFIG_CARRIERS reached: ${call.argv}`);
+    }
+});
+
+// m4-1 and m4-4 of the same review: two comments of check-matrix.mjs said more than is true.
+test("guard: the comments on GIT_LOCATING_ENV and crlfAttributesProblem say only what is true", () => {
+    const listed = spawnSync("git", ["rev-parse", "--local-env-vars"], { encoding: "utf8", env: hermeticEnv() }).stdout.split(/\s+/).filter(Boolean);
+    assert.ok(listed.includes("GIT_DIR"), "the probe reads git's list");
+    if (SCRIPT.includes("a subset of `git rev-parse --local-env-vars`")) {
+        assert.deepEqual(GIT_LOCATING_ENV.filter((name) => !listed.includes(name)), [], "a subset claims every name is in git's list");
+    }
+    // With TMPDIR inside the tree (test above) the scratch directory is made there, then removed.
+    assert.ok(!SCRIPT.includes("Nothing is written into the checked tree"), "the scratch directory can be inside the tree");
+    assert.ok(SCRIPT.includes("leaves nothing in the checked tree"));
+});
+
 test("guard: a relative TMPDIR gives the right verdict and leaves nothing in the tree", (t) => {
     for (const nested of [undefined, "crlf.txt text\n"]) {
         const root = scratch(t);

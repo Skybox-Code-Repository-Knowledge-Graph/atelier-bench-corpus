@@ -86,15 +86,18 @@ const GAP_WORD = /(?<![-A-Za-z0-9])gaps?(?![-A-Za-z0-9])/i;
 const IGNORECASE_READINGS = ["false", "true"];
 const KNOWN_ARGS = ["--write", "--matrix-only"];
 // The variables through which a caller's environment tells git WHICH repository, work tree and index
-// to use (git exports them to hooks; a subset of `git rev-parse --local-env-vars`). Every git call of
-// this script drops them (callerEnv()), so it never follows the caller's repository; the variables
-// that carry configuration stay, except in the attribute question (attributeGit()), which also drops
-// CONFIG_CARRIERS and nulls the user's and the system's configuration and attributes files.
+// to use (git exports them to hooks; drawn from `git rev-parse --local-env-vars`, plus GIT_NAMESPACE).
+// Every git call of this script drops them (callerEnv()), so it never follows the caller's repository;
+// the variables that carry configuration stay, except in the attribute question (attributeGit()),
+// which also drops CONFIG_CARRIERS and nulls the user's and the system's configuration and attributes
+// files. Both filters match any case: Windows environment names are case-insensitive.
 const GIT_LOCATING_ENV = ["GIT_DIR", "GIT_WORK_TREE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
     "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE", "GIT_NAMESPACE", "GIT_PREFIX"];
-// What can still change what the attribute question reads, from the caller's environment: configuration
-// given through the environment (init.templateDir, attr.tree), a template directory, an attribute source.
-const CONFIG_CARRIERS = /^(?:GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT|GIT_CONFIG_KEY_.*|GIT_CONFIG_VALUE_.*|GIT_TEMPLATE_DIR|GIT_ATTR_SOURCE)$/;
+// What can still change what the attribute question reads, or the answer it prints, from the caller's
+// environment: configuration given through the environment (init.templateDir, attr.tree), a template
+// directory, an attribute source, and git's trace output (GIT_TRACE2 and the others may be sent to
+// stdout, behind the answer line).
+const CONFIG_CARRIERS = /^(?:GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT|GIT_CONFIG_KEY_.*|GIT_CONFIG_VALUE_.*|GIT_TEMPLATE_DIR|GIT_ATTR_SOURCE|GIT_TRACE.*)$/i;
 
 // Known lane verify commands. A lane is included only when its directory carries
 // bench/tasks.json on disk -- a lane that does not exist yet is simply omitted (issue #5).
@@ -634,7 +637,7 @@ function git(args) {
 
 /** This process's environment without the variables that tell git which repository, work tree and index to use. */
 function callerEnv() {
-    return Object.fromEntries(Object.entries(process.env).filter(([name]) => !GIT_LOCATING_ENV.includes(name)));
+    return Object.fromEntries(Object.entries(process.env).filter(([name]) => !GIT_LOCATING_ENV.includes(name.toUpperCase())));
 }
 
 /**
@@ -687,13 +690,13 @@ function duplicateIdProblem(lanes) {
  *     .gitattributes files of the checked tree itself, and nothing of any repository REPO_ROOT may
  *     sit in.
  *   - The environment git sees names no repository (GIT_LOCATING_ENV is dropped), carries no
- *     configuration, template or attribute source (CONFIG_CARRIERS is dropped), and no user or
+ *     configuration, template, attribute source or trace output (CONFIG_CARRIERS is dropped), and no user or
  *     system configuration or attributes file: GIT_CONFIG_GLOBAL, GIT_CONFIG_NOSYSTEM and
  *     GIT_ATTR_NOSYSTEM are set, and core.attributesFile is the null device.
  *   - git is asked twice, with core.ignorecase false and true (what `git init` sets on a
  *     case-insensitive file system): the file passes only when `text` is unset under both.
- *   - Nothing is written into the checked tree, and the temporary directory is removed on every
- *     way out.
+ *   - The check leaves nothing in the checked tree (the temporary directory is made under TMPDIR,
+ *     which may be inside it) and removes the temporary directory on every way out.
  * The one assumption is git on PATH, as everywhere else in this script. When git cannot be run,
  * exits non-zero or prints no answer it can read, the run is refused, and the message names which.
  */
@@ -751,7 +754,7 @@ function crlfAttributesProblem() {
 
 /**
  * git for crlfAttributesProblem: the caller's environment without what locates a repository, without
- * what carries configuration, a template or an attribute source (CONFIG_CARRIERS), and with the
+ * what carries configuration, a template, an attribute source or trace output (CONFIG_CARRIERS), and with the
  * user's and the system's configuration and attributes files off.
  */
 function attributeGit(args, cwd) {
