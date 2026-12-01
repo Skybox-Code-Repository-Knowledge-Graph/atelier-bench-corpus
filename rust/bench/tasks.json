@@ -3144,6 +3144,55 @@
                 "file": "crates/atelier-core/src/money.rs",
                 "needle": "fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {"
             }
+        },
+        {
+            "id": "def-namedtuple-field",
+            "surface": "definition",
+            "note": "Carried from the python lane (issue #223), where the type is a NamedTuple built by position. Here Tagged is a tuple struct: `Tagged(45_u32)` is a call of the constructor the compiler derives from the struct's field list, so no fn exists to land on and the answer is the struct statement. The fields of a tuple struct have positions and no names, which is the part of the python question that does not carry over.",
+            "from": {
+                "file": "crates/atelier-bench/tests/method_pick.rs",
+                "needle": "Tagged(45_u32)",
+                "symbol": "Tagged"
+            },
+            "expect": {
+                "file": "crates/atelier-bench/src/support/method_pick.rs",
+                "needle": "pub struct Tagged<T>(pub T);"
+            }
+        },
+        {
+            "id": "refs-format-reference",
+            "surface": "references",
+            "note": "Carried from the javascript lane (issue #223). 5 lines name the function by an identifier or path that resolves to it: the `use` and the call in concerns/has_reference.rs, the crate root's `pub use`, and the two calls in the unit tests of support/helpers.rs. bench/keyed-counts.test.mjs recounts the 5 as text.",
+            "from": {
+                "file": "crates/atelier-core/src/support/helpers.rs",
+                "needle": "pub fn atelier_format_reference(prefix: &str, number: u32) -> String {",
+                "symbol": "atelier_format_reference"
+            },
+            "expect": {
+                "exact_count": 5,
+                "known_sites": [
+                    {
+                        "file": "crates/atelier-core/src/concerns/has_reference.rs",
+                        "needle": "use crate::support::helpers::{ATELIER_REF_PREFIX, atelier_format_reference};"
+                    },
+                    {
+                        "file": "crates/atelier-core/src/concerns/has_reference.rs",
+                        "needle": "atelier_format_reference(Self::PREFIX, self.reference_number())"
+                    },
+                    {
+                        "file": "crates/atelier-core/src/lib.rs",
+                        "needle": "pub use crate::support::helpers::{ATELIER_REF_PREFIX, atelier_format_reference};"
+                    },
+                    {
+                        "file": "crates/atelier-core/src/support/helpers.rs",
+                        "needle": "atelier_format_reference(ATELIER_REF_PREFIX, 123),"
+                    },
+                    {
+                        "file": "crates/atelier-core/src/support/helpers.rs",
+                        "needle": "let formatted = atelier_format_reference(ATELIER_REF_PREFIX, 7);"
+                    }
+                ]
+            }
         }
     ]
 }

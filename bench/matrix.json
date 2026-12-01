@@ -1116,6 +1116,7 @@
     "def-namedtuple-field": {
       "surface": "definition",
       "lanes": [
+        "rust",
         "python"
       ]
     },
@@ -2408,6 +2409,7 @@
       "surface": "references",
       "lanes": [
         "php",
+        "rust",
         "typescript",
         "javascript",
         "python",

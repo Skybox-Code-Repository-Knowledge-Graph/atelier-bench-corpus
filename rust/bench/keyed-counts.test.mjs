@@ -89,6 +89,7 @@ const REFERENCES = {
     "refs-rule-registry": {},
     "refs-report-registry": {},
     "refs-trait-usage": {},
+    "refs-format-reference": {},
     "refs-dataset-seeded": { by: "Dataset::seeded" }, // AppState::seeded is another function
     "refs-row-from-cents": { by: "ReportRow::from_cents" }, // Money::from_cents is another function
     "refs-money-class": {
