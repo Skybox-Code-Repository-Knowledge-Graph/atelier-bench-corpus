@@ -23,8 +23,11 @@
 //    lane's source, and a hover id shared by several lanes uses one string in all of them; and a
 //    list task that states a count lists exactly that many implementations; and bench/TOOL-SURFACE.md
 //    (what checklist section E is graded against) names only task ids its lanes have, quotes only
-//    text its lanes' READMEs have, lists each lane's extractors as SKYBOX_EXTRACTORS pins them, and
-//    pins the skybox version score-tools.yml installs (issue #223).
+//    text its lanes' READMEs have (a gap quote that names the extractor and says gap, a server
+//    source that names the server and its version), lists each lane's extractors as
+//    SKYBOX_EXTRACTORS pins them, each in the class its own R3 table gives it, and pins the skybox
+//    version score-tools.yml installs (issue #223). Where git is asked (tracked files, the `text`
+//    attribute), it is asked about the checked tree only, whatever repository the caller exports.
 // 1. For each lane in matrix.json's `lanes`, runs its verifier from the lane directory and
 //    requires exit 0.
 // 2. Cross-checks the ids each verifier reported against that lane's bench/tasks.json, then
@@ -38,7 +41,8 @@
 // 5. Prints a coverage grid and `matrix: OK (<n> canonical ids, <m> lanes)`, or the first
 //    violation, and exits accordingly.
 
-import { readFileSync, writeFileSync, existsSync, readdirSync, realpathSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, readdirSync, realpathSync, mkdtempSync, rmSync } from "node:fs";
+import { devNull, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
@@ -76,7 +80,21 @@ const SKYBOX_EXTRACTORS = {
 // A README quote in bench/TOOL-SURFACE.md (a deliberate gap, a language-server source) has at least
 // this many words, so a fragment such as "a" or a bare name cannot stand in for a statement.
 const QUOTE_MIN_WORDS = 5;
+// A deliberate-gap quote says so: the word "gap" or "gaps", in any case, joined to no other letter, digit or hyphen ("stop-gap" is not one).
+const GAP_WORD = /(?<![-A-Za-z0-9])gaps?(?![-A-Za-z0-9])/i;
+// core.ignorecase readings crlfAttributesProblem asks git under: the file passes only when `text` is unset under both.
+const IGNORECASE_READINGS = ["false", "true"];
 const KNOWN_ARGS = ["--write", "--matrix-only"];
+// The variables through which a caller's environment tells git WHICH repository, work tree and index
+// to use (git exports them to hooks; a subset of `git rev-parse --local-env-vars`). Every git call of
+// this script drops them (callerEnv()), so it never follows the caller's repository; the variables
+// that carry configuration stay, except in the attribute question (attributeGit()), which also drops
+// CONFIG_CARRIERS and nulls the user's and the system's configuration and attributes files.
+const GIT_LOCATING_ENV = ["GIT_DIR", "GIT_WORK_TREE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE", "GIT_NAMESPACE", "GIT_PREFIX"];
+// What can still change what the attribute question reads, from the caller's environment: configuration
+// given through the environment (init.templateDir, attr.tree), a template directory, an attribute source.
+const CONFIG_CARRIERS = /^(?:GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT|GIT_CONFIG_KEY_.*|GIT_CONFIG_VALUE_.*|GIT_TEMPLATE_DIR|GIT_ATTR_SOURCE)$/;
 
 // Known lane verify commands. A lane is included only when its directory carries
 // bench/tasks.json on disk -- a lane that does not exist yet is simply omitted (issue #5).
@@ -222,7 +240,7 @@ function runCheck() {
     return 0;
 }
 
-/** The first static guard that fails, or undefined. Reads files only; spawns nothing. */
+/** The first static guard that fails, or undefined. Reads files and asks git about one file (crlfAttributesProblem); runs no lane verifier. */
 function staticProblem(lanes) {
     return crlfFixtureProblem()
         ?? crlfAttributesProblem()
@@ -238,15 +256,26 @@ function staticProblem(lanes) {
  *     .github/workflows/score-tools.yml installs and SKYBOX_EXTRACTORS pins;
  *   - its quoted extractor list for each lane's language equals SKYBOX_EXTRACTORS, and each lane's
  *     coverage table ("### <lane>" under "## Per-lane coverage") has one row per extractor of that
- *     list, in that order;
+ *     list, in that order. Both are the FIRST table of their section (markdownTables reads no
+ *     other), told by the start of the header: another table put first is refused as such;
+ *   - its "Classes (ruling R3)" table places every extractor of each lane's language in exactly one
+ *     class, and a coverage row's Class cell is that class: a route parser relabelled `other`
+ *     could otherwise take a deliberate gap. The file's own table is the one source of the
+ *     classes; this script holds no second copy of it;
  *   - each row fills exactly one of Scored by (backticked ids, each in the lane's tasks.json),
- *     Deliberate gap (double-quoted lane README text that names the extractor; never for a route
- *     parser, ruling R3) and Not yet (`not yet`);
+ *     Deliberate gap (double-quoted lane README text that names the extractor as a whole word and
+ *     holds the word "gap"; never for a route parser, ruling R3) and Not yet (`not yet`);
  *   - each lane section has one `Language server (E.5): ` line, `not pinned yet` or a server with
- *     its version, ending in `; source "<lane README text>"` that carries that version.
- * A quote has at least QUOTE_MIN_WORDS words.
- * NOT proven: that a listed task really exercises the extractor (a reviewer's read, ruling R16), or
- * that SKYBOX_EXTRACTORS is what the package prints (re-run the command in the file).
+ *     its version, ending in `; source "<lane README text>"` that carries every version the line
+ *     names and names the server: every word the line writes before its first version and every
+ *     name the line backticks, each as a whole word.
+ * A quote has at least QUOTE_MIN_WORDS words. Names match in any case (hasWord); versions match
+ * as written.
+ * NOT proven: that a listed task really exercises the extractor (a reviewer's read, ruling R16);
+ * that SKYBOX_EXTRACTORS is what the package prints (re-run the command in the file); that a quote
+ * holding the name and "gap" is a sentence declaring the gap; or that the words before the first
+ * version are a language server's name and that the README sentence pins it (a quote holding
+ * those words and the version passes, whatever it says of them).
  */
 function toolSurfaceProblem(lanes) {
     const where = relative(TOOL_SURFACE_PATH);
@@ -270,9 +299,47 @@ function toolSurfaceProblem(lanes) {
         return `${where}: ${relative(SCORE_TOOLS_PATH)} installs skybox ${installed}, but SKYBOX_EXTRACTORS in bench/check-matrix.mjs is the list of ${SKYBOX_EXTRACTORS.version}; re-run the npm view command at ${installed} and update both`;
     }
 
-    const quoted = new Map((tables.get("Framework extractors (ruling R2)")?.rows ?? [])
-        .map(([language, list = ""]) => [language, list.split(", ")]));
+    // A section's first table is the only one read (markdownTables), so it must be the table this
+    // guard expects there, told by the start of its header: a notes table put first is refused by
+    // that name, not read as the rows.
+    const firstTable = (key, ...head) => {
+        const found = tables.get(key);
+        if (found === undefined || found.header === null) {
+            return { rows: [] };
+        }
+        return head.every((cell, index) => found.header[index] === cell)
+            ? { rows: found.rows }
+            : { problem: `${where}: the first table under "${key.split(" > ").at(-1)}" must be the one whose header starts "${head.join(" | ")}" (it starts "${found.header.slice(0, head.length).join(" | ")}"); put any other table after it` };
+    };
+    const quotedList = firstTable("Framework extractors (ruling R2)", "Language", "Framework extractors");
+    if (quotedList.problem !== undefined) {
+        return quotedList.problem;
+    }
+    const quoted = new Map(quotedList.rows.map(([language, list = ""]) => [language, list.split(", ")]));
     const serverPrefix = "Language server (E.5): ";
+
+    // Ruling R3's classes, from the file's own table: "<language>\n<extractor>" -> every class the
+    // table lists it under. A cell reads "Rust: Axum routes. TypeScript and JavaScript: Express, NestJS".
+    const classTable = firstTable("Classes (ruling R3)", "Class", "Extractors");
+    if (classTable.problem !== undefined) {
+        return classTable.problem;
+    }
+    const classesOf = new Map();
+    for (const [label = "", listed = ""] of classTable.rows) {
+        const klass = [...EXTRACTOR_CLASSES].find((known) => known.toLowerCase() === label.replace(/\s*\(E\.\d+\)$/, "").toLowerCase());
+        if (klass === undefined) {
+            return `${where}: the "Classes (ruling R3)" table has a class ${JSON.stringify(label)} that is not one of: ${[...EXTRACTOR_CLASSES].join("; ")}`;
+        }
+        for (const group of listed.split(". ")) {
+            const [, languages = "", extractors = ""] = /^([^:]+): (.+?)\.?$/.exec(group) ?? [];
+            for (const language of languages.split(/, | and /)) {
+                for (const extractor of extractors.split(", ")) {
+                    const key = `${language}\n${extractor}`;
+                    classesOf.set(key, [...(classesOf.get(key) ?? []), klass]);
+                }
+            }
+        }
+    }
 
     for (const lane of lanes) {
         const language = LANE_LANGUAGES[lane.name];
@@ -284,7 +351,17 @@ function toolSurfaceProblem(lanes) {
         if ((quoted.get(language) ?? []).join("\n") !== expected.join("\n")) {
             return `${where}: the quoted ${language} list is [${(quoted.get(language) ?? []).join(", ")}], but skybox ${SKYBOX_EXTRACTORS.version} ships [${expected.join(", ")}] (SKYBOX_EXTRACTORS, ruling R2)`;
         }
-        const rows = tables.get(`Per-lane coverage > ${lane.name}`)?.rows ?? [];
+        for (const extractor of expected) {
+            const placed = classesOf.get(`${language}\n${extractor}`) ?? [];
+            if (placed.length !== 1) {
+                return `${where}: the "Classes (ruling R3)" table places ${language} ${extractor} in ${placed.length === 0 ? "no class" : `${placed.length} classes (${placed.join("; ")})`}; every extractor of the quoted list sits in exactly one class`;
+            }
+        }
+        const coverage = firstTable(`Per-lane coverage > ${lane.name}`, "Extractor", "Class");
+        if (coverage.problem !== undefined) {
+            return coverage.problem;
+        }
+        const rows = coverage.rows;
         if (rows.length === 0) {
             return `${where}: no coverage table for lane ${lane.name} (a "### ${lane.name}" section under "## Per-lane coverage")`;
         }
@@ -295,15 +372,21 @@ function toolSurfaceProblem(lanes) {
 
         const ids = new Set(readLaneTasks(lane).keys());
         const readme = existsSync(join(REPO_ROOT, lane.name, "README.md")) ? readFileSync(join(REPO_ROOT, lane.name, "README.md"), "utf8") : "";
-        // Lane README text, double-quoted, of QUOTE_MIN_WORDS words or more, holding every `needs`.
-        const quotes = (quote, needs) => quote !== undefined
+        // Lane README text, double-quoted, of QUOTE_MIN_WORDS words or more, holding every one of
+        // `words` as a whole word (any case) and every one of `parts` as written.
+        const quotes = (quote, words, parts = []) => quote !== undefined
             && readme.includes(quote)
             && quote.trim().split(/\s+/).length >= QUOTE_MIN_WORDS
-            && needs.every((need) => quote.toLowerCase().includes(need.toLowerCase()));
+            && words.every((word) => hasWord(quote, word))
+            && parts.every((part) => quote.includes(part));
         for (const [extractor, klass, scoredBy = "", gap = "", notYet = ""] of rows) {
             const at = `${where}: ${lane.name} ${extractor}`;
             if (!EXTRACTOR_CLASSES.has(klass)) {
                 return `${at}: class ${JSON.stringify(klass)} is not one of: ${[...EXTRACTOR_CLASSES].join("; ")}`;
+            }
+            const ruled = classesOf.get(`${language}\n${extractor}`)[0];
+            if (klass !== ruled) {
+                return `${at}: class ${JSON.stringify(klass)}, but the "Classes (ruling R3)" table of this file places ${extractor} under ${JSON.stringify(ruled)}`;
             }
             const filled = [scoredBy, gap, notYet].filter((cell) => cell !== "").length;
             if (filled !== 1) {
@@ -323,8 +406,9 @@ function toolSurfaceProblem(lanes) {
             }
             // The extractor's own name, without a generic tail: "Reqwest HTTP" -> Reqwest, "Inertia (PHP side)" -> Inertia.
             const name = extractor.replace(/\s*\(.*\)$/, "").replace(/ (?:routes|HTTP)$/, "");
-            if (gap !== "" && !quotes(/^"(.+)"$/.exec(gap)?.[1], [name])) {
-                return `${at}: Deliberate gap must quote, in double quotes, ${lane.name}/README.md text of ${QUOTE_MIN_WORDS} or more words that names ${name} as a deliberate gap`;
+            const gapQuote = /^"(.+)"$/.exec(gap)?.[1];
+            if (gap !== "" && !(quotes(gapQuote, [name]) && GAP_WORD.test(gapQuote))) {
+                return `${at}: Deliberate gap must quote, in double quotes, ${lane.name}/README.md text of ${QUOTE_MIN_WORDS} or more words that names ${name} as a deliberate gap (the name as a whole word, and the word "gap")`;
             }
             if (notYet !== "" && notYet !== "not yet") {
                 return `${at}: the Not yet cell reads ${JSON.stringify(notYet)}; write "not yet" or fill another cell`;
@@ -339,12 +423,24 @@ function toolSurfaceProblem(lanes) {
         if (server !== "not pinned yet") {
             const [, named = "", source] = /^(.*); source "(.+)"$/.exec(server) ?? [];
             const versions = named.match(/\d+\.\d+(?:\.\d+)*/g) ?? [];
-            if (versions.length === 0 || !quotes(source, versions)) {
-                return `${where}: ${lane.name} language server: name the server with its version, then end the line with ; source "<${lane.name}/README.md text of ${QUOTE_MIN_WORDS} or more words that pins that version>", or write "not pinned yet"`;
+            // The server's name: every word before the line's first version (a `v` joined to the
+            // version aside), and every name the line backticks.
+            const lead = versions.length > 0 ? named.slice(0, named.indexOf(versions[0])).replace(/v$/, "") : "";
+            const names = [...lead.split(/\s+/), ...[...named.matchAll(/`([^`]+)`/g)].map(([, name]) => name)]
+                .map((word) => word.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, ""))
+                .filter((word) => word !== "");
+            if (versions.length === 0 || names.length === 0 || !quotes(source, names, versions)) {
+                return `${where}: ${lane.name} language server: name the server with its version, then end the line with ; source "<${lane.name}/README.md text of ${QUOTE_MIN_WORDS} or more words that names that server and pins that version>" (the text must hold every word the line writes before its first version and every name the line backticks, as whole words, and every version the line names), or write "not pinned yet"`;
             }
         }
     }
     return undefined;
+}
+
+/** Whether `text` holds `word` as a whole word, in any case: no letter, digit or hyphen joined to either end. */
+function hasWord(text, word) {
+    const literal = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(?<![-A-Za-z0-9])${literal}(?![-A-Za-z0-9])`, "i").test(text);
 }
 
 /**
@@ -511,12 +607,13 @@ function walkLane(dir, prefix) {
 
 /**
  * Absolute paths of the lane's source files, minus <lane>/bench/ and Markdown. Uses `git ls-files`
- * inside a work tree; outside one (git archive, tarball) it walks <lane>/ on disk instead.
+ * when REPO_ROOT is the top of a git work tree (inOwnWorkTree); anywhere else (a `git archive` or
+ * tarball extract, also one unpacked inside another repository) it walks <lane>/ on disk instead.
  */
 function laneSources(lane) {
-    const result = spawnSync("git", ["ls-files", "-z", "--", `${lane}/`], { cwd: REPO_ROOT, encoding: "utf8" });
+    const result = inOwnWorkTree() ? git(["ls-files", "-z", "--", `${lane}/`]) : undefined;
     let listed;
-    if (!result.error && result.status === 0) {
+    if (result !== undefined && !result.error && result.status === 0) {
         listed = result.stdout.split("\0");
     } else if (existsSync(join(REPO_ROOT, lane))) {
         listed = walkLane(join(REPO_ROOT, lane), `${lane}/`);
@@ -528,6 +625,25 @@ function laneSources(lane) {
         .map((path) => join(REPO_ROOT, path))
         .filter((path) => existsSync(path));
     return { paths };
+}
+
+/** git, run in REPO_ROOT, about the repository REPO_ROOT sits in whatever the caller exports. */
+function git(args) {
+    return spawnSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", env: callerEnv() });
+}
+
+/** This process's environment without the variables that tell git which repository, work tree and index to use. */
+function callerEnv() {
+    return Object.fromEntries(Object.entries(process.env).filter(([name]) => !GIT_LOCATING_ENV.includes(name)));
+}
+
+/**
+ * Whether REPO_ROOT is the top of a git work tree. False for a copy unpacked inside another
+ * repository: git answers there too, but about the outer repository's index and attributes.
+ */
+function inOwnWorkTree() {
+    const top = git(["rev-parse", "--show-toplevel"]);
+    return !top.error && top.status === 0 && top.stdout.trim() !== "" && realpathSync(top.stdout.trim()) === realpathSync(REPO_ROOT);
 }
 
 /**
@@ -563,13 +679,23 @@ function duplicateIdProblem(lanes) {
 /**
  * .gitattributes keeps bench/conformance/src/crlf.txt out of line-ending normalisation (issue
  * #223; crlfFixtureProblem checks only the bytes checked out now): its `text` attribute must be
- * unset. In a git work tree git itself is asked (`git check-attr text`). Outside one (a `git
- * archive` or tarball extract) every .gitattributes from the root down to the file's directory is
- * read, deeper files last, and the last line whose pattern matches the file and sets `text` must
- * unset it (`-text`, or the `binary` macro). That fallback matches patterns as git does for `*`,
- * `?` and the double star (leading or between slashes: zero or more directories; trailing:
- * everything inside), and against the file name for a pattern without a slash; it does not parse
- * character classes or expand macros other than `binary`.
+ * unset, and git is the one that says so, for every run: in a work tree, in a `git archive` or
+ * tarball extract, in a copy unpacked inside another repository.
+ *   - The question is `git check-attr text` against a bare git directory made by `git init
+ *     --template=` in a temporary directory, so it holds no template files and no info/attributes
+ *     (only the config `git init` writes); REPO_ROOT is its work tree. git then reads the
+ *     .gitattributes files of the checked tree itself, and nothing of any repository REPO_ROOT may
+ *     sit in.
+ *   - The environment git sees names no repository (GIT_LOCATING_ENV is dropped), carries no
+ *     configuration, template or attribute source (CONFIG_CARRIERS is dropped), and no user or
+ *     system configuration or attributes file: GIT_CONFIG_GLOBAL, GIT_CONFIG_NOSYSTEM and
+ *     GIT_ATTR_NOSYSTEM are set, and core.attributesFile is the null device.
+ *   - git is asked twice, with core.ignorecase false and true (what `git init` sets on a
+ *     case-insensitive file system): the file passes only when `text` is unset under both.
+ *   - Nothing is written into the checked tree, and the temporary directory is removed on every
+ *     way out.
+ * The one assumption is git on PATH, as everywhere else in this script. When git cannot be run,
+ * exits non-zero or prints no answer it can read, the run is refused, and the message names which.
  */
 function crlfAttributesProblem() {
     const target = relative(CRLF_FIXTURE_PATH);
@@ -577,89 +703,61 @@ function crlfAttributesProblem() {
     if (!existsSync(GITATTRIBUTES_PATH)) {
         return `.gitattributes is missing; ${fix}`;
     }
-    const state = gitTextAttribute(target) ?? parsedTextAttribute(target);
-    if (!state.unset) {
-        return `.gitattributes lets git normalise the line endings of ${target} (${state.why}); ${fix}`;
-    }
-    return undefined;
-}
-
-/** `git check-attr text` for a path, when REPO_ROOT is the top of a git work tree; else undefined. */
-function gitTextAttribute(path) {
-    const top = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: REPO_ROOT, encoding: "utf8" });
-    if (top.error || top.status !== 0 || realpathSync(top.stdout.trim()) !== realpathSync(REPO_ROOT)) {
+    const unanswered = (why) => `.gitattributes cannot be checked: ${why}; the check asks git (on PATH) for the text attribute of ${target}`;
+    const failure = (result, what) => {
+        if (result.error) {
+            return unanswered(`git could not be run for ${what} (${result.error.message})`);
+        }
+        return result.status === 0 ? undefined : unanswered(`git exited ${result.status} for ${what}: ${(result.stderr ?? "").trim().split("\n")[0]}`);
+    };
+    let scratchDir;
+    try {
+        // Absolute: init runs in scratchDir and check-attr in REPO_ROOT, so a relative TMPDIR would name two places.
+        scratchDir = mkdtempSync(join(resolve(tmpdir()), "check-matrix-attr-"));
+        const gitDir = resolve(scratchDir, "e.git");
+        // --template= : no template is copied in, so nothing the caller names seeds info/attributes (the strongest source).
+        const initFailure = failure(attributeGit(["init", "--bare", "-q", "--template=", gitDir], scratchDir), "init");
+        if (initFailure !== undefined) {
+            return initFailure;
+        }
+        for (const ignoreCase of IGNORECASE_READINGS) {
+            const reading = `check-attr with core.ignorecase=${ignoreCase}`;
+            const asked = attributeGit([
+                `--git-dir=${gitDir}`, `--work-tree=${REPO_ROOT}`,
+                "-c", "core.bare=false", "-c", `core.attributesFile=${devNull}`, "-c", `core.ignorecase=${ignoreCase}`,
+                "check-attr", "text", "--", target,
+            ], REPO_ROOT);
+            const askedFailure = failure(asked, reading);
+            if (askedFailure !== undefined) {
+                return askedFailure;
+            }
+            const value = /: text: (\S+)\s*$/.exec(asked.stdout ?? "")?.[1];
+            if (value === undefined) {
+                return unanswered(`git printed no answer it can read for ${reading}`);
+            }
+            if (value !== "unset") {
+                return `.gitattributes lets git normalise the line endings of ${target} (git check-attr says text: ${value}${ignoreCase === "true" ? " with core.ignorecase=true" : ""}); ${fix}`;
+            }
+        }
         return undefined;
+    } catch (error) {
+        return unanswered(error.message);
+    } finally {
+        if (scratchDir !== undefined) {
+            rmSync(scratchDir, { recursive: true, force: true });
+        }
     }
-    const attr = spawnSync("git", ["check-attr", "text", "--", path], { cwd: REPO_ROOT, encoding: "utf8" });
-    const value = /: text: (\S+)\s*$/.exec(attr.stdout ?? "")?.[1];
-    if (attr.error || attr.status !== 0 || value === undefined) {
-        return undefined;
-    }
-    return { unset: value === "unset", why: `git check-attr says text: ${value}` };
 }
 
-/** The fallback outside a work tree: every .gitattributes on the path, root first, last match wins. */
-function parsedTextAttribute(path) {
-    const dirs = path.split("/").slice(0, -1).map((_, index, parts) => `${parts.slice(0, index + 1).join("/")}/`);
-    let last;
-    for (const dir of ["", ...dirs]) {
-        const file = join(REPO_ROOT, dir, ".gitattributes");
-        if (!existsSync(file)) {
-            continue;
-        }
-        for (const raw of readFileSync(file, "utf8").split(/\r?\n/)) {
-            const line = raw.trim();
-            if (line === "" || line.startsWith("#")) {
-                continue;
-            }
-            const [pattern, ...attributes] = line.split(/\s+/);
-            if (!gitPatternMatches(pattern, path.slice(dir.length))) {
-                continue;
-            }
-            const where = dir === "" ? "" : ` in ${dir}.gitattributes`;
-            for (const attribute of attributes) {
-                if (attribute === "-text" || attribute === "binary") {
-                    last = { unset: true, why: `the last line setting text for it is "${line}"${where}` };
-                } else if (attribute === "text" || attribute.startsWith("text=") || attribute === "!text") {
-                    last = { unset: false, why: `the last line setting text for it is "${line}"${where}` };
-                }
-            }
-        }
-    }
-    return last ?? { unset: false, why: "no line unsets text for it" };
-}
-
-/** A .gitattributes pattern against a path relative to that file's directory. */
-function gitPatternMatches(pattern, path) {
-    if (pattern.endsWith("/")) {
-        return false; // a directory-only pattern never matches a file
-    }
-    // A slash at the start or in the middle anchors the pattern to the file's directory.
-    const anchored = pattern.includes("/");
-    const glob = pattern.startsWith("/") ? pattern.slice(1) : pattern;
-    const subject = anchored ? path : path.slice(path.lastIndexOf("/") + 1);
-    let regex = "";
-    for (let index = 0; index < glob.length;) {
-        if (glob.startsWith("**/", index) && (index === 0 || glob[index - 1] === "/")) {
-            regex += "(?:.*/)?"; // `**/` at the start and `/**/` match zero or more directories
-            index += 3;
-        } else if (glob.startsWith("/**", index) && index + 3 === glob.length) {
-            regex += "/.*"; // a trailing `/**` matches everything inside
-            index += 3;
-        } else if (glob[index] === "*") {
-            regex += "[^/]*";
-            while (glob[index] === "*") {
-                index += 1;
-            }
-        } else if (glob[index] === "?") {
-            regex += "[^/]";
-            index += 1;
-        } else {
-            regex += glob[index].replace(/[.+^${}()|[\]\\]/g, "\\$&");
-            index += 1;
-        }
-    }
-    return new RegExp(`^${regex}$`).test(subject);
+/**
+ * git for crlfAttributesProblem: the caller's environment without what locates a repository, without
+ * what carries configuration, a template or an attribute source (CONFIG_CARRIERS), and with the
+ * user's and the system's configuration and attributes files off.
+ */
+function attributeGit(args, cwd) {
+    const kept = Object.entries(callerEnv()).filter(([name]) => !CONFIG_CARRIERS.test(name));
+    const env = { ...Object.fromEntries(kept), GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_ATTR_NOSYSTEM: "1" };
+    return spawnSync("git", args, { cwd, encoding: "utf8", env });
 }
 
 /**
