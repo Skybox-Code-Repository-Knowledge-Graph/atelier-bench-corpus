@@ -18,6 +18,8 @@ use App\Support\Edge\PartCollectionFactory;
 use App\Support\Edge\PriorityMatcher;
 use App\Support\Edge\SeverityLevel;
 use App\Support\Edge\SeverityLevelDemo;
+use App\Support\Edge\SlotFilter;
+use App\Support\Edge\SlotLabel;
 use App\Support\Edge\Tally;
 use App\Support\Formatting\UnitFormatter;
 use App\Support\Formatting\UnitLabel;
@@ -132,6 +134,18 @@ class EdgeProbesTest extends TestCase
     public function test_interface_constant_is_read_through_an_implementor(): void
     {
         $this->assertSame(3600, (new CacheableTtlProbe())->ttlSeconds());
+    }
+
+    public function test_closure_property_decides_which_slots_stay(): void
+    {
+        $mornings = new SlotFilter(fn (int $slot): bool => $slot < 8);
+
+        $this->assertSame([2, 7], $mornings->keep([2, 9, 7, 8]));
+    }
+
+    public function test_interpolation_runs_the_string_conversion(): void
+    {
+        $this->assertSame('09:30 to 12:00', SlotLabel::range(new SlotLabel(3), new SlotLabel(8)));
     }
 
     public function test_namespaced_const_and_function_imports_resolve(): void

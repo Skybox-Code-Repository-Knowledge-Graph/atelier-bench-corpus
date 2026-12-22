@@ -303,6 +303,7 @@
     "def-closure-field": {
       "surface": "definition",
       "lanes": [
+        "php",
         "rust",
         "javascript",
         "python",
@@ -378,6 +379,7 @@
     "def-cross-crate-trait": {
       "surface": "definition",
       "lanes": [
+        "php",
         "rust",
         "typescript",
         "javascript",
@@ -454,6 +456,7 @@
     "def-dunder-format": {
       "surface": "definition",
       "lanes": [
+        "php",
         "rust",
         "typescript",
         "javascript",
@@ -2935,12 +2938,6 @@
       ]
     },
     "vendor-scout-trait": {
-      "surface": "definition",
-      "lanes": [
-        "php"
-      ]
-    },
-    "vendor-shouldbroadcast-contract": {
       "surface": "definition",
       "lanes": [
         "php"
