@@ -242,8 +242,8 @@ Box B.1 for this lane: closed. The two ids above are mapped, and no other id tha
 **Closing box B.1** (issue #223, decision of 2026-12-02: for the open rows of this box a lane may write the construct with a real use and a test, take the shared id for its own id that asks the same question, or carry the id from another line). The seven rows that were open here are closed:
 
 - `def-cross-crate-trait`: renamed from the lane's own `def-jsdoc-typedef`: a repository's `@type` annotation names the contract typedef of the core package.
-- `def-dunder-format`: renamed from the lane's own `def-symbol-keyed-method`: interpolating a `SlotWindow` runs its `[Symbol.toPrimitive]` method, which no call site names.
-- `refs-trait-usage`: renamed from `refs-with-reference`: the references of this lane's mixin installer. No key changed in the three renames.
+- `def-dunder-format`: renamed from the lane's own `def-symbol-keyed-method`: interpolating a `SlotWindow` runs its `[Symbol.toPrimitive]` method, which no call site names. The rename left the key unchanged, so it states no `kind`; the other five lanes state `operator_hook`.
+- `refs-trait-usage`: renamed from `refs-with-reference`: the references of this lane's mixin installer, the function `withReference`, as in typescript; php, rust, go and python count the references of the mixin type itself. No key changed in the three renames.
 - `def-typed-dict-key`: carried from a line the lane already had, the `@returns` type of `send` in abstractNotifier.cjs. `Delivery` is a record typedef with no constructor, built by object literals.
 - `resolution-diamond-mro`: written. `Courier` in packages/core/src/support/handover.js reaches the mixin `hasNameTag` through its base class and through `hasReceipt`.
 - `def-closure-field`: written. `SlotFilter` in packages/core/src/support/slotFilter.js keeps its rule in a field and calls it as `this.accepts(slot)`.

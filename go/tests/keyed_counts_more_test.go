@@ -885,7 +885,7 @@ func TestDocumentSymbolsFollowTheDeclarations(t *testing.T) {
 }
 
 // TestBindingDispatchFollowsTheContainer recounts the declarations a call through the container can
-// reach (notes rule 11). The asked line calls a method on what an accessor returns; the accessor
+// reach (notes rule 12). The asked line calls a method on what an accessor returns; the accessor
 // returns a field; one function sets that field, from a parameter. The types passed for that
 // parameter are the bound ones, and each one's method of the asked name is a site. A field set
 // anywhere else, or by assignment, is outside this reading and fails the test.

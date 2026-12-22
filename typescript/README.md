@@ -258,7 +258,7 @@ Box B.1 for this lane: closed. The one id above is mapped, and no other id that 
 
 **Closing box B.1** (issue #223, decision of 2026-12-02: for the open rows of this box a lane may write the construct with a real use and a test, take the shared id for its own id that asks the same question, or carry the id from another line). The four rows that were open here are closed:
 
-- `refs-trait-usage`: renamed from `refs-with-reference`, key unchanged: the references of this lane's mixin, the `withReference` factory. javascript renamed its twin with it, so the old id is in no lane.
+- `refs-trait-usage`: renamed from `refs-with-reference`, key unchanged: the references of this lane's mixin installer, the function `withReference`, as in javascript; php, rust, go and python count the references of the mixin type itself. javascript renamed its twin with it, so the old id is in no lane.
 - `def-closure-field`: written. `SlotFilter` in packages/core/src/support/slotFilter.ts holds its rule in a field of function type and calls it as `this.accepts(slot)`.
 - `def-first-class-callable`: written. `SlotFilter.keeper` hands out `this.keep.bind(this)`.
 - `def-readonly-promoted`: written. `BenchSpot.at` in packages/core/src/support/benchSpot.ts returns `new this(row, seat)`, and the constructor's parameters are `readonly`. All three are run by packages/core/tests/slotFilter.test.ts.
