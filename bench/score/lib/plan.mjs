@@ -308,6 +308,12 @@ export const DOCSYM_REFERENCE_DISAGREES = {
 };
 
 /**
+ * Why no rule scores the shared id resolution-calculate-through-binding (issue #135): the start of
+ * each lane's reason. The five keys have one shape, and the notes do not settle what the answer is.
+ */
+const BINDING_TWO_READINGS = "resolution-calculate-through-binding, which asks one question in every lane that carries it, has two readings: the answer is the default binding's implementation (the candidate), or both implementations the call can dispatch to (known_sites, exact_count 2); the candidate alone is right under the first and incomplete under the second";
+
+/**
  * Kind-less tasks with `exact_count` beside a target that no rule scores, keyed `lane:id`, with the
  * reason (issue #135). Their notes or their lane's own language server leave the answer unsettled,
  * and the key is not changed to fit a rule. Decided before any tool under test was measured on them.
@@ -316,7 +322,11 @@ export const TARGET_COUNT_UNSCORABLE = {
     "python:def-overload": "the key's sources disagree on what the answer is: its note says \"the definition is the implementation, the stubs are known_sites\", the typescript task def-overload, of the same shared id, says \"A tool that lists only one overload, or the implementation only, is incomplete\", and the python lane notes say \"exact_count gives the size of the answer, and known_sites ... list it\"; so an implementation-only answer is correct under one reading and incomplete under the other, and no rule the key states separates them (pyright 1.1.414 answers the implementation and both stubs)",
     "typescript:def-method-overload": "typescript-language-server 6.1.0 (TypeScript 5.9.3) returns only the overload signature the call matches, not the implementation the key names as candidate, while the note asks for both signatures and the implementation",
     "typescript:def-overload": "the candidate is a parameter line inside the implementation signature, not the line that names it, and typescript-language-server 6.1.0 (TypeScript 5.9.3) returns only the overload signature the call matches",
-    "javascript:resolution-calculate-through-binding": "no kind says whether the answer is the default binding's implementation (the candidate) or both implementations (exact_count 2), and typescript-language-server 6.1.0 (TypeScript 5.9.3) returns neither, only the @typedef property of the contract",
+    "javascript:resolution-calculate-through-binding": `${BINDING_TWO_READINGS}; the javascript lane notes say both, "candidate names the declaration the answer must land on" and "known_sites lists exactly the counted answers", and typescript-language-server 6.1.0 (TypeScript 5.9.3) returns neither implementation, only the @typedef property of the contract`,
+    "typescript:resolution-calculate-through-binding": `${BINDING_TWO_READINGS}; the typescript task note says "the binding decides which one runs", and no typescript lane note says which of the two is the answer`,
+    "python:resolution-calculate-through-binding": `${BINDING_TWO_READINGS}; the python lane notes say "exact_count gives the size of the answer", which is the second, and the php lane notes say the first`,
+    "php:resolution-calculate-through-binding": `${BINDING_TWO_READINGS}; the php lane notes say that the known_sites of a task that names its answer by a candidate "are not the answer and carry no count", which is the first, while this key counts them and its note says two classes "declare a calculate that can answer it"`,
+    "rust:resolution-calculate-through-binding": `${BINDING_TWO_READINGS}; the rust task note says two impl blocks "declare a calculate that can answer it", and no rust lane note says which of the two is the answer`,
 };
 
 /**

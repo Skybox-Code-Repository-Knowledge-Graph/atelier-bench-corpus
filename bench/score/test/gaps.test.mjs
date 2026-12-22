@@ -26,7 +26,12 @@ const DECIDED = {
     "go:resolution-arity-parameter-groups": { reason: /^kind arity: exact_count is the signature's parameter count/ },
     "typescript:def-method-overload": { reason: /returns only the overload signature the call matches/ },
     "typescript:def-overload": { reason: /parameter line inside the implementation signature/ },
-    "javascript:resolution-calculate-through-binding": { reason: /default binding's implementation .* or both implementations/ },
+    // the shared id resolution-calculate-through-binding: two readings, each lane with its own evidence
+    "javascript:resolution-calculate-through-binding": { reason: /default binding's implementation .* or both implementations .* the javascript lane notes say both, .* returns neither implementation/ },
+    "typescript:resolution-calculate-through-binding": { reason: /default binding's implementation .* or both implementations .* no typescript lane note says which of the two is the answer$/ },
+    "python:resolution-calculate-through-binding": { reason: /default binding's implementation .* or both implementations .* the python lane notes say "exact_count gives the size of the answer"/ },
+    "php:resolution-calculate-through-binding": { reason: /default binding's implementation .* or both implementations .* the php lane notes say .* "are not the answer and carry no count"/ },
+    "rust:resolution-calculate-through-binding": { reason: /default binding's implementation .* or both implementations .* no rust lane note says which of the two is the answer$/ },
     // contains on resolution, kind lane_local (go)
     ...Object.fromEntries(["calculate", "customer", "dataset", "formatter-billing", "money", "ref-prefix"]
         .map((name) => [`go:lane-local-${name}`, { reason: /^kind lane_local with only `contains`: .* names no declaration and excludes no sibling lane/ }])),
