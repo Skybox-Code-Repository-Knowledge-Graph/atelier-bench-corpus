@@ -142,7 +142,7 @@ change (bench lane owns `bench/`; crate lanes keep needles green).
 | `GET /api/exports/{slug}` | One registered report as CSV through the generic handler `export_rows::<CsvExporter>`: the axum route variant of box E.1 |
 
 ## One-lane ids (box D.2)
-Three counts (ruling R20). **(a)** One-lane ids in `bench/tasks.json`: 48 (54 with the six
+Three counts (ruling R20). **(a)** One-lane ids in `bench/tasks.json`: 48 (53 with the five
 two-lane ids, the looser reading of "lane-only"). **(b)** Of those, ids whose `from` or `expect`
 sits on a construct only Rust or axum has, common candidates and duplicates excluded: 38. The less
 obvious ones: `def-cfg-gated` and `refs-cfg-gated-type` sit on `#[cfg(feature = ...)]` items (go's

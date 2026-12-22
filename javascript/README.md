@@ -100,7 +100,7 @@ Local use:
 ```bash
 npm ci
 npm test                             # node --test, 183 tests
-npm run verify                       # 136 ground-truth tasks
+npm run verify                       # 137 ground-truth tasks
 npm run verify:lint                  # node --check over packages/ + broken-fixture guard + checkJs allowlist gate
 npm run typecheck                    # the pinned tsc on jsconfig.json, raw output (exits 2: the 61 allowlisted diagnostics)
 node packages/app/src/main.js serve 8080
@@ -234,12 +234,11 @@ One rule for all six lanes (operator decision of 2026-11-30): a common candidate
 
 **Ids that three or more lanes carry and this lane does not (box B.1; the list was empty before the cross-lane pass).** Each came into its third lane through the cross-lane pass or the sweep that followed it. A row that says the language lacks the construct is a statement about the language; the other rows say what this lane's code holds or lacks.
 
-- `def-generic-pinned-method`: JavaScript lacks the construct: JavaScript has no generic interface to pin; JSDoc templates are comments (ruled on issue #223).
 - `def-match-class-pattern`: JavaScript lacks the construct: JavaScript has no pattern matching: a `switch` arm is an expression compared with `===`, and a type is tested by `instanceof` in a condition, which names no type in an arm.
 
-Box B.1 for this lane: closed. The two ids above are mapped, and no other id that three or more lanes carry is missing here.
+Box B.1 for this lane: the one id above is mapped, and no other id that three or more lanes carry is missing here.
 
-**Closing box B.1** (issue #223, decision of 2026-12-02: for the open rows of this box a lane may write the construct with a real use and a test, take the shared id for its own id that asks the same question, or carry the id from another line). The seven rows that were open here are closed:
+**Closing box B.1** (issue #223, decision of 2026-12-02: for the open rows of this box a lane may write the construct with a real use and a test, take the shared id for its own id that asks the same question, or carry the id from another line). The seven rows that were open here are closed, and an eighth id, which this list used to map, is carried:
 
 - `def-cross-crate-trait`: renamed from the lane's own `def-jsdoc-typedef`: a repository's `@type` annotation names the contract typedef of the core package.
 - `def-dunder-format`: renamed from the lane's own `def-symbol-keyed-method`: interpolating a `SlotWindow` runs its `[Symbol.toPrimitive]` method, which no call site names. The rename left the key unchanged, so it states no `kind`; the other five lanes state `operator_hook`.
@@ -248,6 +247,7 @@ Box B.1 for this lane: closed. The two ids above are mapped, and no other id tha
 - `resolution-diamond-mro`: written. `Courier` in packages/core/src/support/handover.js reaches the mixin `hasNameTag` through its base class and through `hasReceipt`.
 - `def-closure-field`: written. `SlotFilter` in packages/core/src/support/slotFilter.js keeps its rule in a field and calls it as `this.accepts(slot)`.
 - `def-readonly-promoted`: written. `BenchSpot.at` in packages/core/src/support/benchSpot.js returns `new this(row, seat)`, and the constructor freezes the instance.
+- `def-generic-pinned-method`: carried from a line the lane already had, `repo.find(1)` in packages/bench/tests/breadth.test.cjs. The list above used to say that JavaScript lacks the construct because it has no generic interface. The lane writes one in JSDoc: `Repository` in packages/core/src/contracts/repository.js takes two `@template` parameters, and the `@type` tag of `OrderRepository` pins them to `number` and `RepairOrder`.
 
 **Box D.2 after the pass: OPEN.** 49 ids are one-lane; the box can be ticked as written only when none of them is a question a sibling lane could ask unchanged, and the candidates listed above under B2, B4, B5 or B6 are such questions. Every candidate of this lane was judged for all five sibling lanes, so the list of reasons is complete.
 
@@ -271,7 +271,7 @@ Each key comes from the tree and was not changed for, or because of, the tool (C
 
 | Artifact | Role |
 | --- | --- |
-| `bench/tasks.json` | 136 needle-based accuracy tasks (`from` → `expect` file/needle pairs), eleven of them ids carried from the common candidates of the python, php, typescript and rust lanes (issue #223: `resolution-diamond-mro`, `def-typed-dict-key`, `def-closure-field`, `def-readonly-promoted`, `imp-relative-import`, `def-name-mangling`, `card-complete-hub`, `def-first-class-callable`, `def-new-in-initializer`, `def-nullsafe-chain`, `impl-abstract-report`; shared ids, in no one-lane count). Surfaces: definition 74, resolution 17, references 10, import-precision 6, implementation 6, hover 6, direction 4, call_hierarchy 4, parse-negative 3, cardinality 2, multi-parent 2, document_symbol 2. Two ids that three or more lanes carry are not carried here (`def-generic-pinned-method`, `def-match-class-pattern`): JavaScript lacks both constructs, and the section "After the cross-lane pass" says why. |
+| `bench/tasks.json` | 137 needle-based accuracy tasks (`from` → `expect` file/needle pairs), twelve of them ids carried from the common candidates of the python, php, typescript and rust lanes (issue #223: `resolution-diamond-mro`, `def-typed-dict-key`, `def-closure-field`, `def-readonly-promoted`, `imp-relative-import`, `def-name-mangling`, `card-complete-hub`, `def-first-class-callable`, `def-new-in-initializer`, `def-nullsafe-chain`, `impl-abstract-report`, `def-generic-pinned-method`; shared ids, in no one-lane count). Surfaces: definition 75, resolution 17, references 10, import-precision 6, implementation 6, hover 6, direction 4, call_hierarchy 4, parse-negative 3, cardinality 2, multi-parent 2, document_symbol 2. One id that three or more lanes carry is not carried here (`def-match-class-pattern`): JavaScript lacks the construct, and the section "After the cross-lane pass" says why. |
 | `bench/lsp-check.md` | One run of the pinned language server over the 16 hover, document_symbol, call_hierarchy and implementation keys, each disagreement read against the tree (regenerate with `node bench/lsp-check.mjs`) |
 | `bench/checkjs-allowlist.txt` | The exact `tsc -p jsconfig.json` diagnostics the gate accepts (61 at the pinned versions); regenerate with `--lint --write-allowlist` |
 | `bench/verify-tasks/verify.mjs` | Self-check that every task needle still resolves to exactly one line |

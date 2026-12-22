@@ -3692,6 +3692,20 @@
                     }
                 ]
             }
+        },
+        {
+            "id": "def-generic-pinned-method",
+            "surface": "definition",
+            "note": "Carried from the typescript lane (issue #223). repo is an OrderRepository, whose JSDoc pins the generic Repository typedef to number and RepairOrder; the call resolves to this class's own find, not to the find property of the typedef.",
+            "from": {
+                "file": "packages/bench/tests/breadth.test.cjs",
+                "needle": "assert.ok(repo.find(1));",
+                "symbol": "find"
+            },
+            "expect": {
+                "file": "packages/bench/src/repositories/orderRepository.cjs",
+                "needle": "    find(id) {"
+            }
         }
     ]
 }

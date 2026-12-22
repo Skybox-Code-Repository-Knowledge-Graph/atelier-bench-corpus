@@ -3076,7 +3076,7 @@
         {
             "id": "card-complete-hub",
             "surface": "call_hierarchy",
-            "note": "Carried from the php lane (issue #223). Incoming edges on complete(): two calling functions, both tests of the lifecycle suite (two more call lines sit in one test of the bench crate, on identical lines that no needle tells apart). hierarchy-complete-chain starts on the same line and asks the outgoing edge.",
+            "note": "Carried from the php lane (issue #223). Incoming edges on complete(): two calling functions, both tests of the lifecycle suite (two more call lines sit in two tests of the bench crate, on identical lines that no needle tells apart). hierarchy-complete-chain starts on the same line and asks the outgoing edge.",
             "from": {
                 "file": "crates/atelier-core/src/models/repair_order.rs",
                 "needle": "pub fn complete(&mut self, changed_by: &str) -> Result<(), AtelierError> {",
