@@ -759,6 +759,7 @@
     "def-generic-pinned-method": {
       "surface": "definition",
       "lanes": [
+        "php",
         "rust",
         "typescript",
         "javascript",
