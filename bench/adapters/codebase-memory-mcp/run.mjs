@@ -20,7 +20,7 @@ import { spawnSync } from "node:child_process";
 import process from "node:process";
 
 import { questionOf } from "../lib/question.mjs";
-import { copyTarget, resolveTarget } from "../lib/target.mjs";
+import { copyTarget, resolveTarget, uncopiedWarning } from "../lib/target.mjs";
 import { askCbm, parseEnvelope } from "./ask.mjs";
 
 const USAGE = "usage: run.mjs (--lane <lane> | --root <dir>) --cbm <binary> --version <x.y.z> --out <file> [--keep-work <dir>]";
@@ -68,8 +68,15 @@ async function main(args) {
     const env = { ...process.env, HOME: home, XDG_CACHE_HOME: join(home, ".cache"), XDG_CONFIG_HOME: join(home, ".config"), NO_COLOR: "1" };
 
     try {
+        const { problem } = copyTarget(laneRoot, copy, [".codebase-memory"], [home]);
+        if (problem) {
+            return fail(problem);
+        }
+        const warning = uncopiedWarning(target, copy);
+        if (warning) {
+            process.stderr.write(`codebase-memory-mcp adapter: ${warning}\n`);
+        }
         mkdirSync(home, { recursive: true });
-        copyTarget(laneRoot, copy, [".codebase-memory"]);
 
         const started = Date.now();
         let indexed;

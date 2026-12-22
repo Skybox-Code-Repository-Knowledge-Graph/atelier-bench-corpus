@@ -4,8 +4,8 @@
 // that holds bench/tasks.json and the source its tasks are keyed against. Either way the tool never
 // sees the directory itself, only a copy of it in a temporary location.
 
-import { cpSync, readFileSync, realpathSync, rmSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { cpSync, existsSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { LANES } from "../../score/lib/plan.mjs";
@@ -26,6 +26,10 @@ const SKIP_IN_COPY = [".git", "node_modules", "target", "vendor", ".venv"];
  *   tasks     the tasks of bench/tasks.json
  */
 export function resolveTarget({ lane, root }) {
+    if (root === "") {
+        // An unset shell variable. resolve("") would be the current directory.
+        return { problem: "--root is empty" };
+    }
     if ((lane === undefined) === (root === undefined)) {
         return { problem: "exactly one of --lane and --root is required" };
     }
@@ -51,12 +55,58 @@ export function resolveTarget({ lane, root }) {
     return { laneRoot, lane: name, copyName: `lane-${slug}`, repoName: `atelier-${slug}`, tasks: manifest.tasks };
 }
 
-/** Replace `copy` with a copy of the target, without SKIP_IN_COPY and the tool's own `stateDirs`. */
-export function copyTarget(laneRoot, copy, stateDirs = []) {
+/**
+ * Replace `copy` with a copy of the target, without SKIP_IN_COPY and the tool's own `stateDirs`.
+ * `written` holds the other paths the adapter or its tool will write. Returns `{ problem }`, with
+ * nothing written or removed, when the target is, contains or lies inside the copy or one of them:
+ * replacing the copy would delete the target, and the tool would write into it.
+ */
+export function copyTarget(laneRoot, copy, stateDirs = [], written = []) {
     const skip = new Set([...SKIP_IN_COPY, ...stateDirs]);
     // The real path, because cpSync copies a linked directory as a link. The target itself is never
     // skipped, whatever it is called.
-    const source = realpathSync(laneRoot);
+    const source = realPath(laneRoot);
+    for (const path of [copy, ...written].map(realPath)) {
+        if (isWithin(source, path) || isWithin(path, source)) {
+            return { problem: `${path}, which this run writes, overlaps ${source}, the directory to copy; choose another --keep-work` };
+        }
+    }
     rmSync(copy, { recursive: true, force: true });
-    cpSync(source, copy, { recursive: true, filter: (path) => path === source || !skip.has(basename(path)) });
+    // Links are copied as written: resolved, a relative one would point back into the target.
+    cpSync(source, copy, { recursive: true, verbatimSymlinks: true, filter: (path) => path === source || !skip.has(basename(path)) });
+    return {};
+}
+
+/**
+ * The path with every link resolved, in the file system's own spelling (`native`: two spellings of
+ * one directory, where case does not count, must compare equal). What does not exist yet is taken
+ * as named, under the real path of its nearest existing parent.
+ */
+function realPath(path) {
+    const absolute = resolve(path);
+    try {
+        return realpathSync.native(absolute);
+    } catch (error) {
+        if (error.code !== "ENOENT") {
+            throw error;
+        }
+        return join(realPath(dirname(absolute)), basename(absolute));
+    }
+}
+
+/** Is `path` the directory `parent`, or inside it? Both are real paths. */
+function isWithin(path, parent) {
+    const rest = relative(parent, path);
+    return rest !== ".." && !rest.startsWith(`..${sep}`) && !isAbsolute(rest);
+}
+
+/**
+ * The files questions are asked from that the target has and its copy does not (SKIP_IN_COPY took
+ * them), as one line of warning; null when there are none. The questions are still asked, but the
+ * tool never saw the file, so a miss there is not the tool's.
+ */
+export function uncopiedWarning({ laneRoot, tasks }, copy) {
+    const files = new Set(tasks.map((task) => task?.from?.file).filter((file) => typeof file === "string"));
+    const missing = [...files].filter((file) => existsSync(join(laneRoot, file)) && !existsSync(join(copy, file))).sort();
+    return missing.length === 0 ? null : `warning: ${missing.length} file(s) that questions are asked from are not in the tool's copy: ${missing.join(", ")}`;
 }

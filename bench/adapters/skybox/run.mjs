@@ -19,7 +19,7 @@ import process from "node:process";
 
 import { McpStdioClient } from "../lib/mcp.mjs";
 import { questionOf } from "../lib/question.mjs";
-import { copyTarget, resolveTarget } from "../lib/target.mjs";
+import { copyTarget, resolveTarget, uncopiedWarning } from "../lib/target.mjs";
 import { askSkybox } from "./ask.mjs";
 
 const USAGE = "usage: run.mjs (--lane <lane> | --root <dir>) --skybox <binary> --version <x.y.z> --out <file> [--keep-work <dir>]";
@@ -58,7 +58,14 @@ async function main(args) {
     const env = { ...process.env, SKYBOX_HOME: home, NO_COLOR: "1" };
 
     try {
-        copyTarget(laneRoot, copy, [".skybox"]);
+        const { problem } = copyTarget(laneRoot, copy, [".skybox"], [home]);
+        if (problem) {
+            return fail(problem);
+        }
+        const warning = uncopiedWarning(target, copy);
+        if (warning) {
+            process.stderr.write(`skybox adapter: ${warning}\n`);
+        }
 
         const started = Date.now();
         const indexed = spawnSync(binary, ["index", copy, "--no-embed", "--name", repoName], { env, encoding: "utf8", maxBuffer: 1 << 26 });

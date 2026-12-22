@@ -71,7 +71,8 @@ an answer; the scorer never reads it. `text` holds only text the tool returned.
 before the tool sees it, without `.git`, `node_modules`, `target`, `vendor`, `.venv` and the tool's
 own state directory. The answer file's `lane` is the lane's name; for a root it is the `lane` its
 `tasks.json` states, or the directory's name when it states none, which is what
-`score.mjs --root` checks it against.
+`score.mjs --root` checks it against. A question asked from a file the copy leaves out is still
+asked, and the adapter names those files in one warning on stderr.
 
 ## Scope
 

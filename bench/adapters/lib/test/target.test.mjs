@@ -3,12 +3,12 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { copyTarget, resolveTarget } from "../target.mjs";
+import { copyTarget, resolveTarget, uncopiedWarning } from "../target.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 const FIXTURE = join(REPO_ROOT, "bench", "score", "test", "fixture", "lane");
@@ -73,6 +73,9 @@ test("exactly one of --lane and --root, and it must hold tasks", (t) => {
     assert.match(resolveTarget({}).problem, /exactly one of --lane and --root/);
     assert.match(resolveTarget({ lane: "go", root: FIXTURE }).problem, /exactly one of --lane and --root/);
     assert.match(resolveTarget({ lane: "cobol" }).problem, /unknown lane cobol/);
+    // An unset shell variable, which must not mean the current directory.
+    assert.match(resolveTarget({ root: "" }).problem, /--root is empty/);
+    assert.match(resolveTarget({ lane: "go", root: "" }).problem, /--root is empty/);
     assert.match(resolveTarget({ root: join(dir, "missing") }).problem, /cannot read .*tasks\.json/);
     assert.match(resolveTarget({ root: laneShaped(join(dir, "broken"), "{") }).problem, /cannot read .*tasks\.json/);
     assert.match(resolveTarget({ root: laneShaped(join(dir, "empty"), {}) }).problem, /has no tasks array/);
@@ -103,4 +106,76 @@ test("a root given as a link is copied, not linked", (t) => {
     copyTarget(join(dir, "link"), join(dir, "copy"));
     assert.equal(lstatSync(join(dir, "copy")).isSymbolicLink(), false);
     assert.deepEqual(readdirSync(join(dir, "copy")), ["bench"]);
+});
+
+test("a link inside the root is copied as it is written, not as a link into the original", (t) => {
+    const dir = temporary(t);
+    const root = laneShaped(join(dir, "root"), { tasks: [] });
+    writeFileSync(join(root, "app.txt"), "source");
+    symlinkSync("app.txt", join(root, "link.txt"));
+    copyTarget(root, join(dir, "copy"));
+    assert.equal(readlinkSync(join(dir, "copy", "link.txt")), "app.txt");
+});
+
+// The copy is replaced, so a copy on top of the root would delete the root.
+const OVERLAPS = {
+    "is the root": { root: "work/lane-x", copy: "work/lane-x" },
+    "contains the root": { root: "work/lane-x/deep/root", copy: "work/lane-x" },
+    "is inside the root": { root: "work", copy: "work/lane-x" },
+    "is inside the root, under directories that do not exist yet": { root: "work", copy: "work/a/b/lane-x" },
+    "is the root, which is given as a link": { root: "link", target: "work/lane-x", copy: "work/lane-x" },
+    "is the root, reached through a link": { root: "work/lane-x", target: "work", copy: "link/lane-x" },
+};
+for (const [name, { root, target, copy }] of Object.entries(OVERLAPS)) {
+    test(`a copy that ${name} is refused, and the root keeps its files`, (t) => {
+        const dir = temporary(t);
+        const real = laneShaped(join(dir, root === "link" ? target : root), { tasks: [] });
+        if (target !== undefined) {
+            symlinkSync(join(dir, target), join(dir, "link"));
+        }
+        const before = readdirSync(dir, { recursive: true }).sort();
+        let result;
+        try {
+            result = copyTarget(join(dir, root), join(dir, copy));
+        } catch (error) {
+            result = { problem: `threw ${error.code}` };
+        }
+        assert.ok(existsSync(join(real, "bench", "tasks.json")), "the root is still there");
+        assert.match(result?.problem ?? "copied", /overlaps/);
+        assert.deepEqual(readdirSync(dir, { recursive: true }).sort(), before, "nothing was written");
+    });
+}
+
+test("a copy whose name differs from the root's only in case is refused where that is one directory", (t) => {
+    const dir = temporary(t);
+    const root = laneShaped(join(dir, "Lane-X"), { tasks: [] });
+    if (!existsSync(join(dir, "lane-x"))) {
+        t.skip("this file system tells the two names apart");
+        return;
+    }
+    assert.match(copyTarget(root, join(dir, "lane-x"))?.problem ?? "copied", /overlaps/);
+    assert.ok(existsSync(join(root, "bench", "tasks.json")));
+});
+
+test("a sibling whose name starts like the root's is no overlap", (t) => {
+    const dir = temporary(t);
+    const root = laneShaped(join(dir, "lane-x"), { tasks: [] });
+    assert.equal(copyTarget(root, join(dir, "lane-x-2")).problem, undefined);
+    assert.deepEqual(readdirSync(join(dir, "lane-x-2")), ["bench"]);
+});
+
+test("the files questions are asked from that the copy lacks are named once, sorted", (t) => {
+    const dir = temporary(t);
+    const root = laneShaped(join(dir, "root"), { tasks: [] });
+    for (const path of ["src/a.txt", "vendor/z.txt", "src/target/b.txt"]) {
+        mkdirSync(dirname(join(root, path)), { recursive: true });
+        writeFileSync(join(root, path), path);
+    }
+    copyTarget(root, join(dir, "copy"));
+    const from = (file) => ({ from: { file } });
+    // vendor/absent.txt is not in the root either, so the copy step did not lose it.
+    const tasks = [from("vendor/z.txt"), from("src/a.txt"), from("src/target/b.txt"), from("vendor/z.txt"), from("vendor/absent.txt"), {}];
+    const warning = uncopiedWarning({ laneRoot: root, tasks }, join(dir, "copy"));
+    assert.match(warning, /2 file\(s\).*: src\/target\/b\.txt, vendor\/z\.txt$/);
+    assert.equal(uncopiedWarning({ laneRoot: root, tasks: [from("src/a.txt")] }, join(dir, "copy")), null);
 });

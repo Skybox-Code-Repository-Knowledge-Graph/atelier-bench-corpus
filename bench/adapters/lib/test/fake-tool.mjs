@@ -2,7 +2,8 @@
 // It answers the command lines the adapters use with fixed replies, in the formats recorded from
 // skybox 0.9.0 and codebase-memory-mcp 0.12.1 (see each adapter's ask.test.mjs), written for the
 // scorer fixture: `alpha` is declared on line 1 of src/app.txt. It refuses to index a directory that
-// is not the fixture's copy, and to answer for a name it did not index.
+// is not the fixture's copy or that holds an index of its own, and to answer for a name it did not
+// index.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -10,10 +11,15 @@ import { createInterface } from "node:readline";
 import process from "node:process";
 
 const [tool, ...args] = process.argv.slice(2);
+const OWN_STATE = { skybox: ".skybox", "codebase-memory-mcp": ".codebase-memory" }[tool];
 
 function index(state, directory, name) {
     if (basename(directory) !== "lane-fixture" || !existsSync(join(directory, "src", "app.txt"))) {
         process.stderr.write(`not the fixture's copy: ${basename(directory)}\n`);
+        process.exit(1);
+    }
+    if (existsSync(join(directory, OWN_STATE))) {
+        process.stderr.write(`the copy holds an earlier index: ${OWN_STATE}\n`);
         process.exit(1);
     }
     mkdirSync(state, { recursive: true });
