@@ -3615,7 +3615,7 @@
             }
         },
         {
-            "id": "refs-with-reference",
+            "id": "refs-trait-usage",
             "surface": "references",
             "note": "The mixin factory, applied once per model in the class's extends clause: each use is a call inside a heritage clause, and each model file imports the name for it.",
             "from": {
@@ -3853,6 +3853,54 @@
                 "kind": "operator_hook",
                 "file": "packages/app/src/views/h.ts",
                 "needle": "toString(): string {"
+            }
+        },
+        {
+            "id": "def-closure-field",
+            "surface": "definition",
+            "note": "Carried from the rust lane (issue #223). accepts is a class field of function type, not a method: this.accepts(slot) calls what the constructor stored, so the answer is the field's line.",
+            "from": {
+                "file": "packages/core/src/support/slotFilter.ts",
+                "needle": "if (this.accepts(slot)) {",
+                "symbol": "accepts"
+            },
+            "expect": {
+                "file": "packages/core/src/support/slotFilter.ts",
+                "needle": "readonly accepts: (slot: SlotIndex) => boolean;"
+            }
+        },
+        {
+            "id": "def-first-class-callable",
+            "surface": "definition",
+            "note": "Carried from the php lane (issue #223). The method is taken as a value, not called: `this.keep.bind(this)` hands out keep with its receiver fixed. The name resolves to the method declared in this class.",
+            "from": {
+                "file": "packages/core/src/support/slotFilter.ts",
+                "needle": "return this.keep.bind(this);",
+                "symbol": "keep"
+            },
+            "expect": {
+                "file": "packages/core/src/support/slotFilter.ts",
+                "needle": "keep(slots: readonly SlotIndex[]): SlotIndex[] {"
+            }
+        },
+        {
+            "id": "def-readonly-promoted",
+            "surface": "definition",
+            "note": "Carried from the php lane (issue #223), where `new self(...)` builds a readonly class. Here the constructor expression is `new this(row, seat)` in a static method of a class whose constructor parameters are readonly properties: this is the class the method was called on, so the answer is the class statement, and the static method, whose call binds this, is accepted beside it.",
+            "from": {
+                "file": "packages/core/src/support/benchSpot.ts",
+                "needle": "return new this(row, seat);",
+                "symbol": "this"
+            },
+            "expect": {
+                "file": "packages/core/src/support/benchSpot.ts",
+                "needle": "export class BenchSpot {",
+                "known_sites": [
+                    {
+                        "file": "packages/core/src/support/benchSpot.ts",
+                        "needle": "static at(row: number, seat: number): BenchSpot {"
+                    }
+                ]
             }
         }
     ]

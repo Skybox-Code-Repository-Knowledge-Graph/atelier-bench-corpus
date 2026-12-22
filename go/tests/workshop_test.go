@@ -103,6 +103,17 @@ func TestCausesWalksBothUnwrapShapes(t *testing.T) {
 	}
 }
 
+func TestCourierReachesPartyOnceThroughBothHalves(t *testing.T) {
+	var courier workshop.Courier = workshop.Runner{Name: "Sam"}
+	want := []string{"runner Sam takes laptop 7", "runner Sam gives laptop 7"}
+	if got := workshop.Carry(courier, "laptop 7"); !slices.Equal(got, want) {
+		t.Errorf("Carry = %q, want %q", got, want)
+	}
+	if got := workshop.Tag(courier); got != "[runner Sam]" {
+		t.Errorf("Tag = %q", got)
+	}
+}
+
 func TestTicketCardFlattensTheEmbeddedContact(t *testing.T) {
 	encoded, err := json.Marshal(workshop.Card(benchTicket(), "+32 470 00 00 09", workshop.OnBench{Technician: "Grace"}))
 	if err != nil {

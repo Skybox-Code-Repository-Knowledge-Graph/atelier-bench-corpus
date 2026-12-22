@@ -29,6 +29,7 @@ package tests
 //   - document_symbol (2 ids): the names the file declares under rule (10), held against the key's
 //     `symbols`, the N the note states and min_symbols = floor(0.75 N).
 //   - call_hierarchy: distinct FUNCTIONS whose body holds a call that resolves to the asked method.
+//   - resolution through the binding (1 id): the methods of the types the container is built with.
 //
 // FLOORS, by direction: the caller floor ("at least") goes red when a listed caller stops calling
 // or the tree falls below it, and stays green when a caller is added; the document-symbol lists
@@ -883,8 +884,137 @@ func TestDocumentSymbolsFollowTheDeclarations(t *testing.T) {
 	}
 }
 
+// TestBindingDispatchFollowsTheContainer recounts the declarations a call through the container can
+// reach (notes rule 12). The asked line calls a method on what an accessor returns; the accessor
+// returns a field; one function sets that field, from a parameter. The types passed for that
+// parameter are the bound ones, and each one's method of the asked name is a site. A field set
+// anywhere else, or by assignment, is outside this reading and fails the test.
+func TestBindingDispatchFollowsTheContainer(t *testing.T) {
+	task := recountManifestTask(t, "resolution-calculate-through-binding")
+	lane := recountLoaded(t)
+	asked := recountOneLine(t, task.From)
+
+	var accessor types.Object
+	lane.eachFunc(func(fn *ast.FuncDecl) {
+		ast.Inspect(fn.Body, func(node ast.Node) bool {
+			method, ok := node.(*ast.SelectorExpr)
+			if !ok || method.Sel.Name != task.From.Symbol || lane.at(method.Sel.Pos()) != asked {
+				return true
+			}
+			if receiver, ok := method.X.(*ast.CallExpr); ok {
+				if from, ok := receiver.Fun.(*ast.SelectorExpr); ok {
+					accessor = lane.info.Uses[from.Sel]
+				}
+			}
+			return true
+		})
+	})
+	if accessor == nil {
+		t.Fatalf("%s does not call %s on what an accessor returns", asked, task.From.Symbol)
+	}
+
+	var field types.Object
+	lane.eachFunc(func(fn *ast.FuncDecl) {
+		if lane.info.Defs[fn.Name] != accessor || len(fn.Body.List) != 1 {
+			return
+		}
+		if result, ok := fn.Body.List[0].(*ast.ReturnStmt); ok && len(result.Results) == 1 {
+			if read, ok := result.Results[0].(*ast.SelectorExpr); ok {
+				field = lane.info.Uses[read.Sel]
+			}
+		}
+	})
+	if field == nil {
+		t.Fatalf("%s does not return a field", accessor.Name())
+	}
+
+	// The function that sets the field, and which of its parameters it sets it from.
+	var setter types.Object
+	index := -1
+	lane.eachFunc(func(fn *ast.FuncDecl) {
+		ast.Inspect(fn.Body, func(node ast.Node) bool {
+			switch set := node.(type) {
+			case *ast.AssignStmt:
+				for _, left := range set.Lhs {
+					if target, ok := left.(*ast.SelectorExpr); ok && lane.info.Uses[target.Sel] == field {
+						t.Errorf("%s assigns the bound field", lane.at(set.Pos()))
+					}
+				}
+			case *ast.KeyValueExpr:
+				key, ok := set.Key.(*ast.Ident)
+				if !ok || lane.info.Uses[key] != field {
+					return true
+				}
+				if setter != nil {
+					t.Errorf("%s sets the bound field a second time", lane.at(set.Pos()))
+				}
+				setter = lane.info.Defs[fn.Name]
+				if value, ok := set.Value.(*ast.Ident); ok {
+					parameters := setter.Type().(*types.Signature).Params()
+					for i := 0; i < parameters.Len(); i++ {
+						if parameters.At(i) == lane.info.Uses[value] {
+							index = i
+						}
+					}
+				}
+			}
+			return true
+		})
+	})
+	if setter == nil || index < 0 {
+		t.Fatalf("no function sets %s from a parameter", field.Name())
+	}
+
+	reached := map[string]bool{}
+	lane.eachFunc(func(fn *ast.FuncDecl) {
+		ast.Inspect(fn.Body, func(node ast.Node) bool {
+			call, ok := node.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			if callee, ok := call.Fun.(*ast.Ident); !ok || lane.info.Uses[callee] != setter {
+				return true
+			}
+			bound := lane.info.TypeOf(call.Args[index])
+			method, _, _ := types.LookupFieldOrMethod(bound, true, setter.Pkg(), task.From.Symbol)
+			if method == nil || types.IsInterface(bound) {
+				t.Errorf("%s binds %s, which names no concrete type", lane.at(call.Pos()), bound)
+				return true
+			}
+			reached[lane.at(method.Pos())] = true
+			return true
+		})
+	})
+	var got []string
+	for line := range reached {
+		got = append(got, line)
+	}
+	recountSame(t, task.ID, got, recountLines(t, task.Expect.KnownSites))
+	recountCount(t, task.ID, len(got), task.Expect.ExactCount)
+}
+
+// eachFunc visits every function and method of the lane that has a body.
+func (l *recountLane) eachFunc(visit func(fn *ast.FuncDecl)) {
+	for _, p := range l.ordered {
+		for _, file := range p.files {
+			for _, decl := range file.Decls {
+				if fn, ok := decl.(*ast.FuncDecl); ok && fn.Body != nil {
+					visit(fn)
+				}
+			}
+		}
+	}
+}
+
 func TestIncomingCallersAreDistinctFunctions(t *testing.T) {
-	task := recountManifestTask(t, "hierarchy-incoming-transition")
+	for _, id := range []string{"hierarchy-incoming-transition", "card-complete-hub"} {
+		t.Run(id, func(t *testing.T) { recountIncomingCallers(t, id) })
+	}
+}
+
+func recountIncomingCallers(t *testing.T, id string) {
+	t.Helper()
+	task := recountManifestTask(t, id)
 	lane := recountLoaded(t)
 	asked := map[types.Object]bool{}
 	for _, obj := range lane.asked(t, task.From) {

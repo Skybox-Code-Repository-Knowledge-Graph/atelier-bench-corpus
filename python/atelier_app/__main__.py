@@ -8,7 +8,7 @@ from . import serve
 from .commands import parse_command, usage
 from .commands.export_report import export_report
 from .commands.recalculate_inventory import recalculate_inventory
-from .seed import metric_lines, rule_line, summarize
+from .seed import metric_lines, rule_line, summarize, workload_line
 from .state import seeded_state
 
 
@@ -22,6 +22,7 @@ def main(argv: list[str]) -> int:
             print(summarize(state))
             for line in metric_lines(state):
                 print(line)
+            print(workload_line(state))
             print(rule_line(state))
         case "report":
             print(export_report(state, command.slug))

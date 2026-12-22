@@ -18,6 +18,13 @@ class LifecycleTest(unittest.TestCase):
         with self.assertRaises(IllegalTransitionError):
             order.complete("test")
 
+    def test_a_repair_in_progress_can_be_completed(self) -> None:
+        order = RepairOrder.seed(10, 1, 1)
+        order.status = RepairStatus.REPAIRING
+        order.complete("bench")
+        self.assertIs(order.status, RepairStatus.COMPLETED)
+        self.assertEqual(order.log[-1].changed_by, "bench")
+
     def test_totals_through_both_bindings(self) -> None:
         data = Dataset.seeded()
         self.assertEqual(str(data.orders[0].total(Container.bind_default())), "349.00")

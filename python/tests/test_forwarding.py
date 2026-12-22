@@ -2,7 +2,7 @@ import unittest
 
 from atelier_core import Customer, RepairOrder, make_technician
 from atelier_core.concerns.has_reference import HasReference, reference_of
-from atelier_core.support.schedule import Schedule
+from atelier_core.support.schedule import CounterBoard, OpeningHours, Schedule, next_opening
 
 
 class ForwardingTest(unittest.TestCase):
@@ -22,6 +22,14 @@ class ForwardingTest(unittest.TestCase):
         self.assertTrue(technician.book_slot(1))
         self.assertEqual(technician.set_capacity(1), 2)
         self.assertEqual(technician.schedule.capacity, 2)
+
+    def test_the_counter_board_names_the_next_free_slot(self) -> None:
+        schedule = Schedule(2)
+        self.assertTrue(schedule.book_slot(0))
+        self.assertEqual(next_opening(schedule), "08:30")
+        self.assertTrue(schedule.book_slot(1))
+        self.assertIsNone(next_opening(schedule))
+        self.assertEqual(CounterBoard(OpeningHours(opens=540, slot_minutes=45)).time_of(2), "10:30")
 
     def test_reference_arrives_two_ways(self) -> None:
         customer = Customer.seed(7, "x", "x@y")

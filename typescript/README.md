@@ -25,8 +25,8 @@ on a bench machine if you need bit-stable ground truth.
 
 | Package | Role | .ts/.tsx files |
 | --- | --- | --- |
-| `packages/core` (`@atelier/core`) | Domain: models, enum/namespace merges, mixin + Proxy concerns, contracts, container binding, money, errors, events, policy, sibling pair, self-referential tree, type guard/assertion function, an import type | 33 src + 8 test |
-| `packages/bench` (`@atelier/bench`) | Breadth subsystem: 8 contracts, 8 concerns, 7 abstract bases, 76 implementors, 48 RuleContract implementors (cardinality), a three-parent contract, 30 language-breadth fixtures, module augmentation, frozen dataset | 181 src + 8 test |
+| `packages/core` (`@atelier/core`) | Domain: models, enum/namespace merges, mixin + Proxy concerns, contracts, container binding, money, errors, events, policy, sibling pair, self-referential tree, type guard/assertion function, an import type | 35 src + 10 test |
+| `packages/bench` (`@atelier/bench`) | Breadth subsystem: 8 contracts, 8 concerns, 7 abstract bases, 76 implementors, 48 RuleContract implementors (cardinality), a three-parent contract, 30 language-breadth fixtures, module augmentation, frozen dataset | 181 src + 11 test |
 | `packages/app` (`@atelier/app`) | Application surface: express router (plus a mounted order Router), console commands, jobs, shadow-pair aliases, TSX views, ambient declarations | 22 src + 8 test |
 | `packages/routes` (`@atelier/routes`) | Lane-only route fixtures: one route module per framework route parser (NestJS, Hono, Fastify, Remix, SvelteKit, Nuxt, Expo), each in its framework's own convention, and a client that addresses them by URL | 12 src + 2 test |
 | `bench/verify-tasks` | Ground-truth self-check; **zero third-party dependencies** (Node built-ins only) | 1 `.mjs` |
@@ -42,6 +42,7 @@ on a bench machine if you need bit-stable ground truth.
 | Mixin ("trait") method | `packages/core/src/concerns/hasReference.ts` — `withReference(Base)`; `Customer` and `RepairOrder` extend the returned class, so `reference()` has no declaration in either model file |
 | Proxy method forwarding | `packages/core/src/concerns/forwardsToSchedule.ts` — `technician.nextSlot()` has no declaration on `Technician`; it resolves into `support/schedule.ts` |
 | Type alias over an intersection | `packages/core/src/models/technician.ts` (`Technician = TechnicianBase & ScheduleForwarded`) |
+| Function-typed field called, method taken as a value, `new this(` | `packages/core/src/support/slotFilter.ts` (`accepts`, `keeper()`), `support/benchSpot.ts` (`BenchSpot.at`, readonly constructor parameters) |
 | Interface + 2 impls + container binding | `contracts/invoiceCalculator.ts`, `services/{standard,rush}InvoiceCalculator.ts`, `container.ts` |
 | Same-name shadow pair (aliases) | `billing/formatter.ts` vs `reporting/formatter.ts`, reached through the `@atelier/core/billing` and `@atelier/core/reporting` subpath exports, aliased in `packages/app/src/state.ts`, called in `http/report.ts` |
 | Barrel re-export | `packages/core/src/index.ts` declares nothing; a definition must land on the declaring module |
@@ -59,7 +60,7 @@ on a bench machine if you need bit-stable ground truth.
 | HTTP surface (express 5) | `packages/app/src/index.ts` router; handlers in `http/{report,api}.ts` |
 | Wide contract implementation | 24 reports, 16 metrics, 8 exporters, 8 notifiers, 8 repositories, 12 services |
 | Deterministic seed | `packages/bench/src/dataset.ts` `Dataset.seeded()` — revenue `58325`c, part cost `46300`c, gross profit `12025`c |
-| Tests (incl. request-level) | 133 vitest tests in 26 files: lifecycle, money, shadow pair, Proxy forwarding, breadth registry and every breadth component (exporters, notifiers, repositories, services, concerns), augmentation, express routes, every framework route fixture, console commands and the `main.ts` entrypoint, TSX views, async loaders, ambient declarations (type-checked), issue-#9 surfaces and a use of every lane-only fixture; plus the key and graph guards below |
+| Tests (incl. request-level) | 167 vitest tests in 31 files: lifecycle, money, shadow pair, Proxy forwarding, breadth registry and every breadth component (exporters, notifiers, repositories, services, concerns), augmentation, express routes, every framework route fixture, console commands and the `main.ts` entrypoint, TSX views, async loaders, ambient declarations (type-checked), issue-#9 surfaces and a use of every lane-only fixture; plus the key and graph guards below |
 | TSX + JSX factory | `packages/app/src/views/{h.ts,reportCard.tsx,reportPage.tsx}`: `jsxFactory: "h"` (no framework), component + intrinsic elements + fragment |
 | Ambient declarations | `packages/app/src/types/jsx.d.ts` (global `JSX` namespace), `packages/app/src/types/legacy-formatting.d.ts` (`declare module "atelier-legacy-formatting"`, type-only consumer in `http/legacy.ts`) |
 | `paths` alias | `tsconfig.base.json` maps `@app/*` → `packages/app/src/*`; type-only import in `http/reportLoader.ts` |
@@ -87,7 +88,7 @@ Local use:
 
 ```bash
 npm run typecheck               # tsc over tsconfig.json, then over packages/routes/src/nest/tsconfig.json (legacy decorators)
-npm test                        # 133 tests in 26 files
+npm test                        # 167 tests in 31 files
 node bench/lsp-check.mjs        # rewrites bench/lsp-check.md (language-server check, E.5)
 ```
 
@@ -109,7 +110,7 @@ express `:id` syntax, as the rust, javascript, python and go lanes do (php binds
 
 | Artifact | Role |
 | --- | --- |
-| `bench/tasks.json` | 144 needle-based accuracy tasks (`from` → `expect` file/needle pairs): 44 original + 34 failure-mode surfaces (issue #9) + 9 TSX/ambient/paths/async edges + 5 document-symbol/call-hierarchy surfaces + 7 shared-id parity and depth-floor tasks + 13 TypeScript-only one-lane tasks and 8 route tasks (issue #223, wave 3) + 8 TypeScript-only one-lane tasks (bounce 1, rulings R18 and R19) + 3 ids carried from the javascript lane's common candidates (issue #223: `resolution-calculate-through-binding`, `refs-format-reference`, `refs-with-reference`; shared ids, in no one-lane count) + 13 ids carried from the common candidates of the python, php, go and rust lanes (issue #223: `def-generic-pep695`, `def-property`, `def-typed-dict-key`, `imp-relative-import`, `resolution-diamond-mro`, `card-complete-hub`, `def-new-in-initializer`, `def-nullsafe-chain`, `def-generic-struct-method`, `def-anonymous-struct`, `def-cross-crate-trait`, `def-name-mangling`, `def-dunder-format`; shared ids, in no one-lane count) |
+| `bench/tasks.json` | 147 needle-based accuracy tasks (`from` → `expect` file/needle pairs): 44 original + 34 failure-mode surfaces (issue #9) + 9 TSX/ambient/paths/async edges + 5 document-symbol/call-hierarchy surfaces + 7 shared-id parity and depth-floor tasks + 13 TypeScript-only one-lane tasks and 8 route tasks (issue #223, wave 3) + 8 TypeScript-only one-lane tasks (bounce 1, rulings R18 and R19) + 3 ids carried from the javascript lane's common candidates (issue #223: `resolution-calculate-through-binding`, `refs-format-reference`, `refs-with-reference`, now `refs-trait-usage`; shared ids, in no one-lane count) + 13 ids carried from the common candidates of the python, php, go and rust lanes (issue #223: `def-generic-pep695`, `def-property`, `def-typed-dict-key`, `imp-relative-import`, `resolution-diamond-mro`, `card-complete-hub`, `def-new-in-initializer`, `def-nullsafe-chain`, `def-generic-struct-method`, `def-anonymous-struct`, `def-cross-crate-trait`, `def-name-mangling`, `def-dunder-format`; shared ids, in no one-lane count) + 3 shared ids carried when box B.1 was closed (`def-closure-field`, `def-first-class-callable`, `def-readonly-promoted`) |
 | `bench/verify-tasks/verify.mjs` | Self-check that every task needle still resolves to exactly one line |
 
 **One-lane ids (checklist D, ruling R20).** (a) 51 ids in `bench/tasks.json` (53 before `def-generic-pinned-method` and `impl-abstract-report` were carried into sibling lanes) are carried by this lane
@@ -145,7 +146,7 @@ javascript (the section "After the cross-lane pass" below gives the verdict for 
   `def-method-overload` and `refs-type-only-report-row` stay one-lane.
 
 Carried INTO this lane from javascript's common candidates:
-`resolution-calculate-through-binding`, `refs-format-reference`, `refs-with-reference`.
+`resolution-calculate-through-binding`, `refs-format-reference`, `refs-with-reference` (since renamed to `refs-trait-usage`).
 Carried INTO this lane from the other lanes' common candidates, each keyed from this tree: from python
 `def-generic-pep695` (a generic function; the id keeps python's name), `def-property` (a get accessor),
 `def-typed-dict-key` (an interface as a record type), `imp-relative-import`, `resolution-diamond-mro`
@@ -225,7 +226,7 @@ One rule for all six lanes (operator decision of 2026-11-30): a common candidate
 
 - **Column (a)**, one-lane ids in `bench/tasks.json`: **51** (53 before the pass). Columns (b) and (c) are unchanged: no id of theirs was touched.
 - **Carried out of this lane** (2, now shared ids, in no one-lane count): `def-generic-pinned-method` (rust, go), `impl-abstract-report` (php, javascript, python, go).
-- **Carried into this lane** (16, keyed from this tree): `card-complete-hub`, `def-anonymous-struct`, `def-cross-crate-trait`, `def-dunder-format`, `def-generic-pep695`, `def-generic-struct-method`, `def-name-mangling`, `def-new-in-initializer`, `def-nullsafe-chain`, `def-property`, `def-typed-dict-key`, `imp-relative-import`, `refs-format-reference`, `refs-with-reference`, `resolution-calculate-through-binding`, `resolution-diamond-mro`.
+- **Carried into this lane** (16, keyed from this tree): `card-complete-hub`, `def-anonymous-struct`, `def-cross-crate-trait`, `def-dunder-format`, `def-generic-pep695`, `def-generic-struct-method`, `def-name-mangling`, `def-new-in-initializer`, `def-nullsafe-chain`, `def-property`, `def-typed-dict-key`, `imp-relative-import`, `refs-format-reference`, `refs-with-reference` (since renamed to `refs-trait-usage`), `resolution-calculate-through-binding`, `resolution-diamond-mro`.
 - **One carried key is not scorable**: `resolution-calculate-through-binding` plans under no rule of `bench/score` (the scorer marks it unscorable, as it marks the javascript original it was carried from). Every other key carried into this lane plans under the rule of its source-lane original.
 
 **Common candidates that stay one-lane (9), each with the reason per sibling lane.** B2: the sibling's code lacks the construct though its language has it. B3: the sibling's language or framework lacks it. B4: the sibling asks it under a shared id. B5: the sibling asks the same question under its own one-lane id (no id is renamed in this pass). B6: a plain question (both the line asked from and the answer line are plain) that every sibling asks under shared ids. B2, B4, B5 and B6 keep box D.2 open; B3 does not. The class is the own-lines test ruled for this pass: a = the line asked from or the answer line is written in syntax or an API only this language or framework has, b = both lines are plain.
@@ -242,7 +243,7 @@ One rule for all six lanes (operator decision of 2026-11-30): a common candidate
 
 **Candidates that are carried, and why the remaining sibling lanes do not carry them (2).** The buckets are the ones above.
 
-- `def-generic-pinned-method` (carried by rust, go). In three or more lanes, so each lane without it (javascript, python, php) states its reason in the box B.1 list of its own README.
+- `def-generic-pinned-method` (carried by rust, go in the pass, and by python since box B.1 was closed). Each lane without it (php, javascript) states its reason in the box B.1 list of its own README.
 - `impl-abstract-report` (carried by php, javascript, python, go). In three or more lanes, so each lane without it (rust) states its reason in the box B.1 list of its own README.
 
 **Which sibling lanes were searched.** All 11 candidates this lane had at the wave-3 merge were judged for all five sibling lanes: javascript, python, php, go, rust. Each entry above names every sibling lane that does not carry the id, or says every sibling. Judged means: the lane was searched for the construct, or the verdict is a statement about its language, given with what the language uses instead.
@@ -251,13 +252,16 @@ One rule for all six lanes (operator decision of 2026-11-30): a common candidate
 
 **Ids that three or more lanes carry and this lane does not (box B.1; the list was empty before the cross-lane pass).** Each came into its third lane through the cross-lane pass or the sweep that followed it. A row that says the language lacks the construct is a statement about the language; the other rows say what this lane's code holds or lacks.
 
-- `refs-trait-usage`: NOT covered by the box's clause (the language has the construct, and this lane asks the question under another id; no id is renamed in this pass): asked under the carried id `refs-with-reference`: the references of this lane's mixin, the `withReference` factory.
-- `def-closure-field`: NOT covered by the box's clause (the language has the construct, this lane's code does not): TypeScript can type a field as a function, and no class of the lane calls a function-valued field.
-- `def-first-class-callable`: NOT covered by the box's clause (the language has the construct, this lane's code does not): a method can be taken as a value (`this.send.bind(this)`), and no line of the lane does it.
 - `def-match-class-pattern`: TypeScript lacks the construct: TypeScript has no pattern matching: a `switch` arm is an expression compared with `===`, and a type is tested by `instanceof` or a discriminant in a condition, which names no type in an arm.
-- `def-readonly-promoted`: NOT covered by the box's clause (the language has the construct, this lane's code does not): a static method can build its own class with `new this(...)` and a constructor can take `readonly` parameters, but the lane's static factories name their class (`new this(` and `this.constructor` = 0 lines); the construction of a class with `readonly` constructor parameters is asked under the shared `def-error-subclass`.
 
-Box B.1 for this lane: open on 4 ids (marked above); the other one is mapped.
+Box B.1 for this lane: closed. The one id above is mapped, and no other id that three or more lanes carry is missing here.
+
+**Closing box B.1** (issue #223, decision of 2026-12-02: for the open rows of this box a lane may write the construct with a real use and a test, take the shared id for its own id that asks the same question, or carry the id from another line). The four rows that were open here are closed:
+
+- `refs-trait-usage`: renamed from `refs-with-reference`, key unchanged: the references of this lane's mixin installer, the function `withReference`, as in javascript; php, rust, go and python count the references of the mixin type itself. javascript renamed its twin with it, so the old id is in no lane.
+- `def-closure-field`: written. `SlotFilter` in packages/core/src/support/slotFilter.ts holds its rule in a field of function type and calls it as `this.accepts(slot)`.
+- `def-first-class-callable`: written. `SlotFilter.keeper` hands out `this.keep.bind(this)`.
+- `def-readonly-promoted`: written. `BenchSpot.at` in packages/core/src/support/benchSpot.ts returns `new this(row, seat)`, and the constructor's parameters are `readonly`. All three are run by packages/core/tests/slotFilter.test.ts.
 
 **Box D.2 after the pass: OPEN.** 51 ids are one-lane; the box can be ticked as written only when none of them is a question a sibling lane could ask unchanged, and the candidates listed above under B2, B4, B5 or B6 are such questions. Every candidate of this lane was judged for all five sibling lanes, so the list of reasons is complete.
 

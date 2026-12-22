@@ -341,7 +341,7 @@ describe("keyed counts follow the tree (references)", () => {
         "refs-report-registry",
         "refs-string-event-name",
         "refs-format-reference",
-        "refs-with-reference",
+        "refs-trait-usage",
     ];
     for (const id of ids) {
         it(`${id}: every line that carries the symbol under the notes' references rule`, () => {
