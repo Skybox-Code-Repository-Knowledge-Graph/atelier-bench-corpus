@@ -297,7 +297,7 @@ cd go
 go run ./bench/lspcheck -gopls "$(go env GOPATH)/bin/gopls" -out bench/lsp-check.md
 ```
 
-Result: 22 tasks, 21 agree, 1 disagree, 0 no answer. The server is compared with each key and
+Result: 23 tasks, 22 agree, 1 disagree, 0 no answer. The server is compared with each key and
 never used to make one; how each difference reads against the tree:
 
 - `impl-abstract-report` disagrees: asked for the implementations of a struct, gopls returns one
