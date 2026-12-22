@@ -306,6 +306,7 @@
       "lanes": [
         "php",
         "rust",
+        "typescript",
         "javascript",
         "python",
         "go"
@@ -660,6 +661,7 @@
       "lanes": [
         "php",
         "rust",
+        "typescript",
         "javascript",
         "python",
         "go"
@@ -1258,6 +1260,7 @@
       "lanes": [
         "php",
         "rust",
+        "typescript",
         "javascript",
         "python"
       ]
@@ -2524,6 +2527,7 @@
       "lanes": [
         "php",
         "rust",
+        "typescript",
         "javascript",
         "python",
         "go"
@@ -2550,12 +2554,6 @@
       "surface": "references",
       "lanes": [
         "go"
-      ]
-    },
-    "refs-with-reference": {
-      "surface": "references",
-      "lanes": [
-        "typescript"
       ]
     },
     "rel-hasmanythrough": {

@@ -174,11 +174,11 @@ One rule for all six lanes (operator decision of 2026-11-30): a common candidate
 
 **Candidates that are carried, and why the remaining sibling lanes do not carry them (6).** The buckets are the ones above.
 
-- `refs-trait-usage` (carried by rust, python, go). In three or more lanes, so each lane without it (typescript, javascript) states its reason in the box B.1 list of its own README.
-- `card-complete-hub` (carried by rust, typescript, javascript). In three or more lanes, so each lane without it (python, go) states its reason in the box B.1 list of its own README.
-- `def-first-class-callable` (carried by javascript, python). In three or more lanes, so each lane without it (typescript, go, rust) states its reason in the box B.1 list of its own README.
-- `def-readonly-promoted` (carried by rust, python). In three or more lanes, so each lane without it (typescript, javascript, go) states its reason in the box B.1 list of its own README.
-- `def-new-in-initializer` (carried by typescript, javascript). In three or more lanes, so each lane without it (python, go, rust) states its reason in the box B.1 list of its own README.
+- `refs-trait-usage` (carried by rust, python, go in the pass, and by typescript and javascript since box B.1 was closed). All six lanes ask it.
+- `card-complete-hub` (carried by rust, typescript, javascript in the pass, and by python and go since box B.1 was closed). All six lanes ask it.
+- `def-first-class-callable` (carried by javascript, python in the pass, and by rust, typescript and go since box B.1 was closed). All six lanes ask it.
+- `def-readonly-promoted` (carried by rust, python in the pass, and by typescript and javascript since box B.1 was closed). The one lane without it (go) states its reason in the box B.1 list of its own README.
+- `def-new-in-initializer` (carried by typescript, javascript in the pass, and by python since box B.1 was closed). Each lane without it (rust, go) states its reason in the box B.1 list of its own README.
 - `def-nullsafe-chain` (carried by typescript, javascript). In three or more lanes, so each lane without it (python, go, rust) states its reason in the box B.1 list of its own README.
 
 **Which sibling lanes were searched.** All 25 candidates this lane had at the wave-3 merge were judged for all five sibling lanes: typescript, javascript, python, go, rust. Each entry above names every sibling lane that does not carry the id, or says every sibling. Judged means: the lane was searched for the construct, or the verdict is a statement about its language, given with what the language uses instead.
