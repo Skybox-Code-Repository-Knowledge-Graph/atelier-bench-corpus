@@ -139,10 +139,9 @@ javascript (the section "After the cross-lane pass" below gives the verdict for 
   same answer: its key for that id is the `@atelier/core/billing` import line): `def-subpath-export`.
   For D.2 this id counts with the ones a sibling can ask;
 - not carried because the LANGUAGE lacks the construct: `def-jsx-component`, `def-jsx-factory`,
-  `refs-jsx-component-usage` (no JSX in JavaScript as Node runs it) and, for javascript,
-  `def-generic-pinned-method` (no generic interface to pin);
+  `refs-jsx-component-usage` (no JSX in JavaScript as Node runs it);
 - the four that name lanes other than javascript, in the section "After the cross-lane pass" below:
-  `def-generic-pinned-method` and `impl-abstract-report` are carried (rust, go; javascript, php, python, go);
+  `def-generic-pinned-method` and `impl-abstract-report` are carried (rust, go, python, javascript; javascript, php, python, go);
   `def-method-overload` and `refs-type-only-report-row` stay one-lane.
 
 Carried INTO this lane from javascript's common candidates:
@@ -225,7 +224,7 @@ references; it does not fix implementation or incoming calls across packages (`i
 One rule for all six lanes (operator decision of 2026-11-30): a common candidate is carried into a sibling lane only where that lane's code already has the construct, under the same id, keyed from that lane's tree; no application code is written to create one. What follows is this lane's state after that pass.
 
 - **Column (a)**, one-lane ids in `bench/tasks.json`: **51** (53 before the pass). Columns (b) and (c) are unchanged: no id of theirs was touched.
-- **Carried out of this lane** (2, now shared ids, in no one-lane count): `def-generic-pinned-method` (rust, go), `impl-abstract-report` (php, javascript, python, go).
+- **Carried out of this lane** (2, now shared ids, in no one-lane count): `def-generic-pinned-method` (rust, go; since then python and javascript), `impl-abstract-report` (php, javascript, python, go).
 - **Carried into this lane** (16, keyed from this tree): `card-complete-hub`, `def-anonymous-struct`, `def-cross-crate-trait`, `def-dunder-format`, `def-generic-pep695`, `def-generic-struct-method`, `def-name-mangling`, `def-new-in-initializer`, `def-nullsafe-chain`, `def-property`, `def-typed-dict-key`, `imp-relative-import`, `refs-format-reference`, `refs-with-reference` (since renamed to `refs-trait-usage`), `resolution-calculate-through-binding`, `resolution-diamond-mro`.
 - **One carried key is not scorable**: `resolution-calculate-through-binding` plans under no rule of `bench/score` (the scorer marks it unscorable, as it marks the javascript original it was carried from). Every other key carried into this lane plans under the rule of its source-lane original.
 
@@ -243,7 +242,7 @@ One rule for all six lanes (operator decision of 2026-11-30): a common candidate
 
 **Candidates that are carried, and why the remaining sibling lanes do not carry them (2).** The buckets are the ones above.
 
-- `def-generic-pinned-method` (carried by rust, go in the pass, and by python since box B.1 was closed). Each lane without it (php, javascript) states its reason in the box B.1 list of its own README.
+- `def-generic-pinned-method` (carried by rust, go in the pass, and by python and javascript since). The one lane without it (php) states its reason in the box B.1 list of its own README.
 - `impl-abstract-report` (carried by php, javascript, python, go). In three or more lanes, so each lane without it (rust) states its reason in the box B.1 list of its own README.
 
 **Which sibling lanes were searched.** All 11 candidates this lane had at the wave-3 merge were judged for all five sibling lanes: javascript, python, php, go, rust. Each entry above names every sibling lane that does not carry the id, or says every sibling. Judged means: the lane was searched for the construct, or the verdict is a statement about its language, given with what the language uses instead.

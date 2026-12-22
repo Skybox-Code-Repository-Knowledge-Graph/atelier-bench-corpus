@@ -94,6 +94,7 @@ Not part of the shared set (`bench/S-PLUS-CHECKLIST.md` B.5), listed so a parity
 | Django routes `customers/<int:customer_id>/orders/` (`customer-orders`) and `parts/low-stock/` (`low-stock-parts`) | `atelier_frameworks/django_site/urls.py` (`tests/test_frameworks.py` drives them through Django's test `Client`) |
 | SQLAlchemy models `PartRow`, `StockMovementRow`; Pydantic models `PartOut`, `StockAdjustment` | `atelier_frameworks/orm.py`, `atelier_frameworks/schemas.py` |
 | Stock ledger (`Ledger`, `LedgerSession`, `Sku`, `StockLevel`, `MovementTotals`, `recount`, `recount_async`) | `atelier_core/support/stock_ledger.py` (`tests/test_python_hooks.py`) |
+| The `open-labor` line the `seed` command prints: labour minutes on orders still open | `atelier_app/seed.py`: `OpenLabor(MetricContract)` (`tests/test_console.py` asserts the line) |
 
 ## Ground truth
 
