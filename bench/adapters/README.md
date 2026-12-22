@@ -63,6 +63,16 @@ An answer file states its protocol per surface when it uses more than one
 (`"protocol": { "definition": "raw", "hover": "anchored", … }`). `note` is the adapter's remark on
 an answer; the scorer never reads it. `text` holds only text the tool returned.
 
+## What an adapter is pointed at
+
+`--lane <name>`, one of the six lanes, or `--root <dir>`, any lane-shaped directory: one that holds
+`bench/tasks.json` and the source its tasks are keyed against. Exactly one of the two, resolved by
+[`lib/target.mjs`](lib/target.mjs) for every adapter. Either is copied to a temporary location
+before the tool sees it, without `.git`, `node_modules`, `target`, `vendor`, `.venv` and the tool's
+own state directory. The answer file's `lane` is the lane's name; for a root it is the `lane` its
+`tasks.json` states, or the directory's name when it states none, which is what
+`score.mjs --root` checks it against.
+
 ## Scope
 
 `lane`: the tool indexes one lane directory, copied to a temporary location with its own state
@@ -92,4 +102,11 @@ node bench/score/score.mjs --lane go --answers go.skybox.json
 ```
 node bench/adapters/codebase-memory-mcp/run.mjs --lane go --cbm <path to codebase-memory-mcp> --version 0.12.1 --out go.cbm.json
 node bench/score/score.mjs --lane go --answers go.cbm.json
+```
+
+A directory outside the six lanes is asked and scored the same way:
+
+```
+node bench/adapters/skybox/run.mjs --root <dir> --skybox <path to skybox> --version 0.9.0 --out answers.json
+node bench/score/score.mjs --root <dir> --answers answers.json
 ```
