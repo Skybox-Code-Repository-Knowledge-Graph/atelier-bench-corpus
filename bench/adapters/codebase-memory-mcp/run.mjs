@@ -3,6 +3,7 @@
 // an answer file.
 //
 //   node bench/adapters/codebase-memory-mcp/run.mjs --lane go --cbm <path to binary> --version 0.12.1 --out go.cbm.json
+//   node bench/adapters/codebase-memory-mcp/run.mjs --root <lane-shaped dir> --cbm <path to binary> --version 0.12.1 --out answers.json
 //
 // The binary is passed explicitly and must report the pinned version. The lane is copied to a
 // temporary directory and indexed there with an isolated HOME, so neither the checkout nor the
@@ -12,20 +13,17 @@
 // Exit 0 when an answer file was written, whatever cbm answered. Exit 2 when it could not be: wrong
 // binary, or indexing failed.
 
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import process from "node:process";
 
 import { questionOf } from "../lib/question.mjs";
+import { copyTarget, resolveTarget, uncopiedWarning } from "../lib/target.mjs";
 import { askCbm, parseEnvelope } from "./ask.mjs";
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const LANES = ["php", "rust", "typescript", "javascript", "python", "go"];
-const SKIP_IN_COPY = new Set([".git", "node_modules", "target", "vendor", ".venv", ".codebase-memory"]);
-const USAGE = "usage: run.mjs --lane <lane> --cbm <binary> --version <x.y.z> --out <file> [--keep-work <dir>]";
+const USAGE = "usage: run.mjs (--lane <lane> | --root <dir>) --cbm <binary> --version <x.y.z> --out <file> [--keep-work <dir>]";
 
 process.exit(await main(process.argv.slice(2)));
 
@@ -42,14 +40,19 @@ async function main(args) {
     const options = {};
     for (let index = 0; index < args.length; index += 2) {
         const flag = args[index];
-        if (!["--lane", "--cbm", "--version", "--out", "--keep-work"].includes(flag) || args[index + 1] === undefined) {
+        if (!["--lane", "--root", "--cbm", "--version", "--out", "--keep-work"].includes(flag) || args[index + 1] === undefined) {
             return fail(USAGE);
         }
         options[flag.slice(2)] = args[index + 1];
     }
-    if (!LANES.includes(options.lane) || !options.cbm || !options.version || !options.out) {
+    if (!options.cbm || !options.version || !options.out) {
         return fail(USAGE);
     }
+    const target = resolveTarget(options);
+    if (target.problem) {
+        return fail(`${target.problem}\n${USAGE}`);
+    }
+    const { laneRoot, tasks } = target;
 
     const binary = resolve(options.cbm);
     const reported = spawnSync(binary, ["--version"], { encoding: "utf8" });
@@ -58,19 +61,22 @@ async function main(args) {
         return fail(`${binary} reports version ${version ?? "(none)"}, pinned ${options.version}`);
     }
 
-    const laneRoot = join(REPO_ROOT, options.lane);
-    const tasks = JSON.parse(readFileSync(join(laneRoot, "bench", "tasks.json"), "utf8")).tasks;
-
     const work = options["keep-work"] ? resolve(options["keep-work"]) : mkdtempSync(join(tmpdir(), "atelier-cbm-"));
-    const copy = join(work, `lane-${options.lane}`);
+    const copy = join(work, target.copyName);
     const home = join(work, "home");
-    const project = `atelier-${options.lane}`;
+    const project = target.repoName;
     const env = { ...process.env, HOME: home, XDG_CACHE_HOME: join(home, ".cache"), XDG_CONFIG_HOME: join(home, ".config"), NO_COLOR: "1" };
 
     try {
-        rmSync(copy, { recursive: true, force: true });
+        const { problem } = copyTarget(laneRoot, copy, [".codebase-memory"], [home]);
+        if (problem) {
+            return fail(problem);
+        }
+        const warning = uncopiedWarning(target, copy);
+        if (warning) {
+            process.stderr.write(`codebase-memory-mcp adapter: ${warning}\n`);
+        }
         mkdirSync(home, { recursive: true });
-        cpSync(laneRoot, copy, { recursive: true, filter: (source) => !SKIP_IN_COPY.has(source.split(/[\\/]/).pop()) });
 
         const started = Date.now();
         let indexed;
@@ -112,14 +118,14 @@ async function main(args) {
         const document = {
             version: 1,
             tool: { name: "codebase-memory-mcp", version },
-            lane: options.lane,
+            lane: target.lane,
             scope: "lane",
             protocol: { definition: "raw", resolution: "raw", "import-precision": "raw", document_symbol: "file", "parse-negative": "file", diagnostics: "file" },
             run: { tool_calls: calls },
             answers,
         };
         writeFileSync(resolve(options.out), `${JSON.stringify(document, null, 2)}\n`);
-        process.stderr.write(`codebase-memory-mcp ${version}, lane ${options.lane}: ${Object.keys(answers).length} answers, ${calls} tool calls, index ${indexSeconds}s\n`);
+        process.stderr.write(`codebase-memory-mcp ${version}, lane ${target.lane}: ${Object.keys(answers).length} answers, ${calls} tool calls, index ${indexSeconds}s\n`);
         return 0;
     } finally {
         if (!options["keep-work"]) {
