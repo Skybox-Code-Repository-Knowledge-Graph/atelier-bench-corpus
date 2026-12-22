@@ -659,6 +659,7 @@
       "surface": "definition",
       "lanes": [
         "php",
+        "rust",
         "javascript",
         "python",
         "go"
@@ -2010,6 +2011,7 @@
     "imp-relative-import": {
       "surface": "import-precision",
       "lanes": [
+        "rust",
         "typescript",
         "javascript",
         "python"
@@ -2649,6 +2651,7 @@
       "surface": "resolution",
       "lanes": [
         "php",
+        "rust",
         "typescript",
         "javascript",
         "python",
