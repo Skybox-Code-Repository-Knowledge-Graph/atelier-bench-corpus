@@ -304,6 +304,7 @@
       "surface": "definition",
       "lanes": [
         "rust",
+        "javascript",
         "python",
         "go"
       ]
@@ -379,6 +380,7 @@
       "lanes": [
         "rust",
         "typescript",
+        "javascript",
         "go"
       ]
     },
@@ -454,6 +456,7 @@
       "lanes": [
         "rust",
         "typescript",
+        "javascript",
         "python",
         "go"
       ]
@@ -909,12 +912,6 @@
         "javascript"
       ]
     },
-    "def-jsdoc-typedef": {
-      "surface": "definition",
-      "lanes": [
-        "javascript"
-      ]
-    },
     "def-jsx-component": {
       "surface": "definition",
       "lanes": [
@@ -1253,6 +1250,7 @@
       "lanes": [
         "php",
         "rust",
+        "javascript",
         "python"
       ]
     },
@@ -1563,12 +1561,6 @@
         "python"
       ]
     },
-    "def-symbol-keyed-method": {
-      "surface": "definition",
-      "lanes": [
-        "javascript"
-      ]
-    },
     "def-tagged-template": {
       "surface": "definition",
       "lanes": [
@@ -1670,6 +1662,7 @@
       "lanes": [
         "rust",
         "typescript",
+        "javascript",
         "python",
         "go"
       ]
@@ -2522,6 +2515,7 @@
       "lanes": [
         "php",
         "rust",
+        "javascript",
         "python",
         "go"
       ]
@@ -2552,8 +2546,7 @@
     "refs-with-reference": {
       "surface": "references",
       "lanes": [
-        "typescript",
-        "javascript"
+        "typescript"
       ]
     },
     "rel-hasmanythrough": {
@@ -2649,6 +2642,7 @@
       "lanes": [
         "php",
         "typescript",
+        "javascript",
         "python",
         "go"
       ]
