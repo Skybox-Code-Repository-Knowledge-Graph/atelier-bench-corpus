@@ -3777,6 +3777,71 @@
                     }
                 ]
             }
+        },
+        {
+            "id": "card-complete-hub",
+            "surface": "call_hierarchy",
+            "note": "Carried from the php lane (issue #223). Incoming edges on complete(): two callers, both test methods of the lifecycle suite, one on an order the method closes and one on an order it refuses. hierarchy-complete-chain starts on the same line and asks the outgoing edge.",
+            "from": {
+                "file": "atelier_core/models/repair_order.py",
+                "needle": "def complete(self, changed_by: str) -> None:",
+                "symbol": "complete"
+            },
+            "expect": {
+                "min_incoming": 2,
+                "incoming_includes": [
+                    {
+                        "file": "tests/test_lifecycle.py",
+                        "needle": "order.complete(\"test\")"
+                    },
+                    {
+                        "file": "tests/test_lifecycle.py",
+                        "needle": "order.complete(\"bench\")"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-cross-crate-trait",
+            "surface": "definition",
+            "note": "Carried from the rust lane (issue #223). The class statement names a contract another package declares: OpenLabor lives in atelier_app, the abstract base in atelier_bench, and the name arrives through an absolute import.",
+            "from": {
+                "file": "atelier_app/seed.py",
+                "needle": "class OpenLabor(MetricContract):",
+                "symbol": "MetricContract"
+            },
+            "expect": {
+                "file": "atelier_bench/contracts/metric_contract.py",
+                "needle": "class MetricContract(ABC):"
+            }
+        },
+        {
+            "id": "def-generic-pinned-method",
+            "surface": "definition",
+            "note": "Carried from the typescript lane (issue #223). orders is an OrderRepository, which satisfies the generic Protocol Repository[int, RepairOrder] by shape; the call resolves to this class's own find, not to the Protocol's stub.",
+            "from": {
+                "file": "tests/test_breadth.py",
+                "needle": "self.assertIs(orders.find(3), self.data.orders[2])",
+                "symbol": "find"
+            },
+            "expect": {
+                "file": "atelier_bench/repositories/order_repository.py",
+                "needle": "def find(self, key: int) -> RepairOrder | None:"
+            }
+        },
+        {
+            "id": "def-new-in-initializer",
+            "surface": "definition",
+            "note": "Carried from the php lane (issue #223). The construction passes no argument, so the parameter default applies, and that default is itself a construction. Python evaluates it once, when the def statement runs, so every board built this way shares one OpeningHours, which is frozen; php evaluates its default on each call.",
+            "from": {
+                "file": "atelier_core/support/schedule.py",
+                "needle": "return None if slot is None else CounterBoard().time_of(slot)",
+                "symbol": "CounterBoard"
+            },
+            "expect": {
+                "file": "atelier_core/support/schedule.py",
+                "needle": "def __init__(self, hours: OpeningHours = OpeningHours()) -> None:"
+            }
         }
     ]
 }

@@ -57,6 +57,7 @@
         "rust",
         "typescript",
         "javascript",
+        "python",
         "go"
       ]
     },
@@ -383,6 +384,7 @@
         "rust",
         "typescript",
         "javascript",
+        "python",
         "go"
       ]
     },
@@ -756,6 +758,7 @@
       "lanes": [
         "rust",
         "typescript",
+        "python",
         "go"
       ]
     },
@@ -1127,7 +1130,8 @@
       "lanes": [
         "php",
         "typescript",
-        "javascript"
+        "javascript",
+        "python"
       ]
     },
     "def-nullsafe-chain": {
