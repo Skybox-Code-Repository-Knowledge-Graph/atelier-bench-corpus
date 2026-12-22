@@ -16,7 +16,7 @@ import path disagrees with its declared name, and a package that shadows a stand
 | Go | `go 1.23.0` with `toolchain go1.23.4` in `go.mod` (CI pins the same; `iter.Seq` and method-prefixed `ServeMux` patterns are used) |
 | Layout | one module, `atelier.example/lane`, packages under `core/`, `atelier/`, `app/`, `cmd/`, `internal/`, `tools/`, and the lane-only route modules under `frameworks/`; run every command from the lane root (`go/`) |
 | Dependencies | the in-tree module `atelier.example/yamlish.v2`, resolved by a `replace` to `./third_party/yamlish.v2`, and the five router frameworks the lane-only route modules under `frameworks/` are written against, each pinned in `go.mod` and locked with its transitive modules in `go.sum`: `github.com/gorilla/mux v1.8.1`, `github.com/go-chi/chi/v5 v5.3.2`, `github.com/gin-gonic/gin v1.10.1`, `github.com/labstack/echo/v4 v4.13.4`, `github.com/gofiber/fiber/v2 v2.52.16` (each at a release whose module graph keeps `go 1.23.0` / `toolchain go1.23.4`: chi v5.4 and echo v4.14 already declare go 1.24). Install step: `go mod download` (fetches exactly the `go.sum` versions from the module proxy; `go build` does the same on first use) |
-| Test runner | `go test ./...` (stdlib `testing`): 101 tests, 67 in `tests/`, in-package tests for the `main` packages (`bench/verify` 11, `bench/lspcheck` 8, `cmd/atelier` 4, `tools/statusgen` 1) and 2 per route module under `frameworks/` (10) |
+| Test runner | `go test ./...` (stdlib `testing`): 105 tests, 70 in `tests/`, in-package tests for the `main` packages (`bench/verify` 11, `bench/lspcheck` 8, `cmd/atelier` 5, `tools/statusgen` 1) and 2 per route module under `frameworks/` (10) |
 | Dataset | `dataset.Seeded()` — fixed rows, **no randomness**; revenue `58325c`, part cost `46300c`, gross profit `12025c` |
 
 ## Packages
@@ -25,11 +25,11 @@ import path disagrees with its declared name, and a package that shadows a stand
 | --- | --- | --- |
 | `core/` | Domain: models, money, iota enums, interfaces, container, events, policy, failures, both `Formatter` halves; `workshop/` (a bench ticket: embedding depth, an interface embedded in a struct, a sealed interface, a GOOS file-name pair, error causes, the counter card, a diamond of interfaces) and `quoting/` (a second sealed interface spelled like the first) | 42 |
 | `atelier/` | Breadth subsystem: 13 contract interfaces, 8 concerns, 8 embeddable bases and the generic `Registry`, 24 reports, 16 metrics, 8 exporters, 8 notifiers, 8 repositories, 12 services, 48 rules, dataset, registries | 134 |
-| `app/` | Application surface: `net/http` routes, console commands, jobs (callback / channel / goroutine) | 9 |
+| `app/` | Application surface: `net/http` routes, console commands, jobs (callback / channel / goroutine) | 10 |
 | `cmd/atelier/` | Console entry point; blank-imports `internal/audit` for its `init()` | 2 |
 | `internal/` | Internal-only audit sink, `go:embed`ded banner, a build-tag pair | 3 |
 | `tools/statusgen/` | The `go:generate` generator behind `core/support/status_labels_gen.go`, and the test that regenerates it byte for byte | 2 |
-| `tests/` | 67 tests incl. request-level (`net/http/httptest`) and the recounts of the keyed counts | 16 |
+| `tests/` | 70 tests incl. request-level (`net/http/httptest`) and the recounts of the keyed counts | 17 |
 | `bench/` | `tasks.json`, `verify/` (stdlib only) and its test, `lspcheck/` (the language-server check) and its test, and `lsp-check.md`, that check's committed report | 8 |
 | `third_party/yamlish.v2/` | In-tree module whose import path last segment (`yamlish.v2`) differs from its package name (`yamlish`) | 1 |
 | `fixtures/broken-syntax/` | Intentionally invalid Go, **DO NOT FIX** (build-tag gated) | 3 |
@@ -70,6 +70,7 @@ import path disagrees with its declared name, and a package that shadows a stand
 | Type switch, anonymous struct | `core/support/pick.go`: `DescribeChoice` and `AnonymousSummary` |
 | String-keyed dispatch | `atelier/services/order_volume_service.go` `By(scope)`, `core/policy/policy.go` `Allows(ability)`, `core/container/container.go` `Make(key)`, `atelier/exporters` by extension |
 | Same name, command vs job | `app/commands.RecalculateInventory` (console line) vs `app.RecalculateInventory` (job) |
+| Call through the container binding | `app/commands/quote_repair.go`: `quote <hours> <sku> <priority>` prices a draft order that is never stored, through whichever calculator is bound (`resolution-calculate-through-binding`); `tests/quote_test.go` runs it under both bindings |
 | Package-boundary call edge | `app/commands/recalculate_inventory.go` subscribes `core/events.StockWatch` and dispatches one `stock.depleted` event per depleted part: the lane's one outgoing edge from `app/` into `core/events` |
 | HTTP routes | `app/http/router.go`: `GET /report/{reference}`, `GET /api/orders`, `POST /api/orders/{id}/notes`, `GET /api/reports/{slug}`, `GET /health`; `RegisterDefault` also registers `/health` on the default mux |
 | Parameter groups vs arity | `core/models/part.go` `NewPart` takes six parameters in four groups |
@@ -88,7 +89,7 @@ cd go
 go mod download                # the pinned framework modules of go.sum (go build fetches them too)
 go build ./...
 go test ./...
-go run ./bench/verify          # 137 tasks, exit 0
+go run ./bench/verify          # 138 tasks, exit 0
 go run ./bench/verify --lint   # build + broken-fixture guard (each file must fail to parse) + go vet + module specifiers + gofmt
 go run ./cmd/atelier seed      # seeded: 3 customer(s), 4 order(s), 4 part(s), revenue 58325c, then one line per metric, the rule tally and one line per service row
 go run ./cmd/atelier export-report cash-flow [json|csv|md|...]   # the shared command; json unless a format is named
@@ -111,7 +112,7 @@ the `go.sum` line that locks its version's `go.mod`), and the package path of ea
 
 ## Ground truth
 
-`bench/tasks.json` carries 137 needle-based tasks, eleven of them ids carried from the common candidates of the python, php, rust, typescript and javascript lanes (issue #223: `def-dunder-format`, `refs-trait-usage`, `def-cross-crate-trait`, `def-closure-field`, `def-generic-pinned-method`, `impl-abstract-report`, `def-typed-dict-key`, `def-match-class-pattern`, `refs-format-reference`, `resolution-diamond-mro`, `card-complete-hub`; shared ids, in no one-lane count). `bench/verify` resolves every `file` + `needle`
+`bench/tasks.json` carries 138 needle-based tasks, twelve of them ids carried from the common candidates of the python, php, rust, typescript and javascript lanes (issue #223: `def-dunder-format`, `refs-trait-usage`, `def-cross-crate-trait`, `def-closure-field`, `def-generic-pinned-method`, `impl-abstract-report`, `def-typed-dict-key`, `def-match-class-pattern`, `refs-format-reference`, `resolution-diamond-mro`, `card-complete-hub`, `resolution-calculate-through-binding`; shared ids, in no one-lane count). `bench/verify` resolves every `file` + `needle`
 pair to exactly one line, checks that each `repeated_sites` needle matches exactly its `lines`
 lines, and prints one `<id>: OK (from <file>:<line> -> <n> expect needles resolved)` line per task;
 its stdout contract is byte-identical to the other five lanes' verifiers, which
@@ -124,8 +125,9 @@ Lane-only extras:
   service, 12 services) after the rule tally; no other lane's seed command prints service rows.
 - Console verbs beside the shared `export-report` and `recalculate-inventory`: `report <slug>`
   (the same operation as `export-report`, always markdown), `recalculate` (the same operation as
-  `recalculate-inventory`; both verbs share one case clause in `cmd/atelier/main.go`) and `export`
-  (the run manifest through `atelier.example/yamlish.v2`).
+  `recalculate-inventory`; both verbs share one case clause in `cmd/atelier/main.go`), `export`
+  (the run manifest through `atelier.example/yamlish.v2`) and `quote <hours> <sku> <priority>`
+  (the price of a repair no order holds yet).
 - `go run ./cmd/atelier jobs`: the application caller of the callback, channel and goroutine job
   shapes in `app/jobs.go` (the last under `SafeRun`): `job callback: 4 handled`,
   `job channel: 1 handled`, `job goroutines x3: 12 handled`.
@@ -194,7 +196,6 @@ One rule for all six lanes (operator decision of 2026-11-30): a common candidate
 - **Column (a)**, one-lane ids in `bench/tasks.json`: **61** (64 before the pass, 62 after it; the rename of `def-method-value` took one more, see "Closing box B.1"). Columns (b) and (c) are unchanged: no id of theirs was touched.
 - **Carried out of this lane** (2, now shared ids, in no one-lane count): `def-anonymous-struct` (typescript), `def-generic-struct-method` (typescript).
 - **Carried into this lane** (9, keyed from this tree): `def-closure-field`, `def-cross-crate-trait`, `def-dunder-format`, `def-generic-pinned-method`, `def-match-class-pattern`, `def-typed-dict-key`, `impl-abstract-report`, `refs-format-reference`, `refs-trait-usage`.
-- **One id of a sibling lane is NOT carried into this lane although the lane has the construct** (`resolution-calculate-through-binding` of javascript): the lane already asks that question under the shared `def-trait-method-through-binding`, from the same line (core/models/repairorder.go `return calculator.Calculate(o)`) and with the same answer (the `Calculate` of the standard calculator, which the default binding reaches, with the rush calculator's as a known site). A carry would be a second task on that line with that answer, so the id is a box B.1 row below. Observation, not acted on: the named func type `CalculatorFunc` (core/contracts/invoicecalculator.go) also satisfies the interface the call is made on, so its `Calculate` is a third implementation; the key of `def-trait-method-through-binding` does not list it, and `impl-invoice-calculator` counts it. That key is closed and stays as it is.
 
 **Common candidates that stay one-lane (19), each with the reason per sibling lane.** B2: the sibling's code lacks the construct though its language has it. B3: the sibling's language or framework lacks it. B4: the sibling asks it under a shared id. B5: the sibling asks the same question under its own one-lane id (no id is renamed in this pass). B6: a plain question (both the line asked from and the answer line are plain) that every sibling asks under shared ids. B2, B4, B5 and B6 keep box D.2 open; B3 does not. The class is the own-lines test ruled for this pass: a = the line asked from or the answer line is written in syntax or an API only this language or framework has, b = both lines are plain.
 
@@ -234,15 +235,16 @@ One rule for all six lanes (operator decision of 2026-11-30): a common candidate
 - `imp-relative-import`: Go lacks the construct: an import path is the full module path; module mode rejects a relative one.
 - `def-name-mangling`: Go lacks the construct: Go has no class-private name: a field is hidden by the capitalisation of an ordinary name, and a lower-case field is visible to the whole package and not to one type alone.
 - `def-readonly-promoted`: Go lacks the construct: Go has no self-type keyword: a method builds a value of its own type by naming the type in a composite literal.
-- `resolution-calculate-through-binding`: **OPEN**, NOT covered by the box's clause (the language has the construct): core/models/repairorder.go `return calculator.Calculate(o)` is the only call through the binding, and the shared `def-trait-method-through-binding` asks it already, with the standard calculator's `Calculate` as answer and the rush calculator's as known site. A second call site would repeat a question the lane asks (ruling R13, outcome 3), so none is written. The one other call on the interface, `adapted.Calculate` in tests/interfaces_test.go, holds a `CalculatorFunc` built on the lines above it and goes through no binding.
 
-Box B.1 for this lane: open on 1 id, `resolution-calculate-through-binding`; the others are mapped. With that row open the lane is reported **A**.
+Box B.1 for this lane: closed. Every id above is mapped, and no other id that three or more lanes carry is missing here.
 
-**Closing box B.1** (issue #223, decision of 2026-12-02: for the open rows of this box a lane may write the construct with a real use and a test, take the shared id for its own id that asks the same question, or carry the id from another line). Three of the four rows that were open here are closed:
+**Closing box B.1** (issue #223, decision of 2026-12-02: for the open rows of this box a lane may write the construct with a real use and a test, take the shared id for its own id that asks the same question, or carry the id from another line). The four rows that were open here are closed:
 
 - `def-first-class-callable`: renamed from the lane's own `def-method-value`; the key is unchanged.
 - `resolution-diamond-mro`: written. `Courier` in core/workshop/handover.go embeds `Giver` and `Taker`, which both embed `Party`; tests/workshop_test.go carries a device through it. The diamond is one of interfaces: a method set is a union, so `Party` is one ancestor, while a struct that embeds a struct by two paths holds two copies.
 - `card-complete-hub`: written. tests/lifecycle_test.go calls `Complete` from two functions, on an order it closes and on one it refuses. Neither calls `TransitionTo`, whose callers and references other tasks count.
+- `resolution-calculate-through-binding`: written. `QuoteRepair` in app/commands/quote_repair.go calls `state.Container.InvoiceCalculator().Calculate(draft)`; the shared `def-trait-method-through-binding` keeps the other call, in core/models/repairorder.go. The count is 2, the two calculators a container is built with. `CalculatorFunc` (core/contracts/invoicecalculator.go) satisfies the interface as well, but nothing binds one, so it is counted under `impl-invoice-calculator` (3) and not here (notes rule 11).
+- **This key is not scorable today**: `bench/score` has no rule for a resolution key that states a candidate and a count without a kind, and it marks the keys of this id in the other five lanes the same way.
 
 **Box D.2 after the pass: OPEN.** 61 ids are one-lane; the box can be ticked as written only when none of them is a question a sibling lane could ask unchanged, and the candidates listed above under B2, B4, B5 or B6 are such questions. Every candidate of this lane was judged for all five sibling lanes, so the list of reasons is complete.
 
@@ -285,7 +287,7 @@ Each key comes from the tree and was not changed for, or because of, the tool (C
 ## Language server (E.5)
 
 The language server this lane's stack starts is **gopls v0.24.0**
-(the binary used was built by `go install golang.org/x/tools/gopls@v0.24.0` with go1.27.4,
+(the binary used was built by `go install golang.org/x/tools/gopls@v0.24.0` with go1.27.5,
 as `go version -m` on it reports). `bench/lspcheck` runs it over stdio, with
 `GOOS=linux` (the CI platform), on every `hover`, `document_symbol`, `call_hierarchy` and
 `implementation` task, and `bench/lsp-check.md` is its committed report:
