@@ -238,7 +238,7 @@ Each key comes from the tree and was not changed for, or because of, the tool (C
 | --- | --- | --- |
 | pyright 1.1.414 | `pyright==1.1.414` in `requirements-dev.txt`; the wheel bundles that pyright build and runs it on node | `python bench/lsp_check.py` (from `python/`, in the lane's venv) starts the venv's `pyright-langserver --stdio` over the `hover`, `document_symbol`, `call_hierarchy` and `implementation` keys and writes `bench/lsp-check.md` |
 
-Committed run (`bench/lsp-check.md`): 15 tasks, 7 agree (4 hover, 3 call_hierarchy), 2 disagree, 6 with no answer.
+Committed run (`bench/lsp-check.md`): 16 tasks, 8 agree (4 hover, 4 call_hierarchy), 2 disagree, 6 with no answer.
 
 - Both disagreements are `document_symbol`: the server also lists parameters, locals and attributes assigned through `self`, which the notes' document-symbol rule excludes. Every key name is in the server's list, so the keys are right by the tree and stay as they are.
 - The 6 with no answer are the `implementation` tasks: pyright answers `-32601 Unhandled method textDocument/implementation`. Those keys rest on the class statements read from the tree.
