@@ -56,7 +56,8 @@
         "php",
         "rust",
         "typescript",
-        "javascript"
+        "javascript",
+        "go"
       ]
     },
     "card-embedded-promotion": {
@@ -651,7 +652,8 @@
       "lanes": [
         "php",
         "javascript",
-        "python"
+        "python",
+        "go"
       ]
     },
     "def-free-function": {
@@ -1009,12 +1011,6 @@
       "surface": "definition",
       "lanes": [
         "typescript"
-      ]
-    },
-    "def-method-value": {
-      "surface": "definition",
-      "lanes": [
-        "go"
       ]
     },
     "def-middleware-alias": {
@@ -2653,7 +2649,8 @@
       "lanes": [
         "php",
         "typescript",
-        "python"
+        "python",
+        "go"
       ]
     },
     "resolution-discriminated-union": {

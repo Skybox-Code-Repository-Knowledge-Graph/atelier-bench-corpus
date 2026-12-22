@@ -884,7 +884,14 @@ func TestDocumentSymbolsFollowTheDeclarations(t *testing.T) {
 }
 
 func TestIncomingCallersAreDistinctFunctions(t *testing.T) {
-	task := recountManifestTask(t, "hierarchy-incoming-transition")
+	for _, id := range []string{"hierarchy-incoming-transition", "card-complete-hub"} {
+		t.Run(id, func(t *testing.T) { recountIncomingCallers(t, id) })
+	}
+}
+
+func recountIncomingCallers(t *testing.T, id string) {
+	t.Helper()
+	task := recountManifestTask(t, id)
 	lane := recountLoaded(t)
 	asked := map[types.Object]bool{}
 	for _, obj := range lane.asked(t, task.From) {

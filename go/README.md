@@ -16,20 +16,20 @@ import path disagrees with its declared name, and a package that shadows a stand
 | Go | `go 1.23.0` with `toolchain go1.23.4` in `go.mod` (CI pins the same; `iter.Seq` and method-prefixed `ServeMux` patterns are used) |
 | Layout | one module, `atelier.example/lane`, packages under `core/`, `atelier/`, `app/`, `cmd/`, `internal/`, `tools/`, and the lane-only route modules under `frameworks/`; run every command from the lane root (`go/`) |
 | Dependencies | the in-tree module `atelier.example/yamlish.v2`, resolved by a `replace` to `./third_party/yamlish.v2`, and the five router frameworks the lane-only route modules under `frameworks/` are written against, each pinned in `go.mod` and locked with its transitive modules in `go.sum`: `github.com/gorilla/mux v1.8.1`, `github.com/go-chi/chi/v5 v5.3.2`, `github.com/gin-gonic/gin v1.10.1`, `github.com/labstack/echo/v4 v4.13.4`, `github.com/gofiber/fiber/v2 v2.52.16` (each at a release whose module graph keeps `go 1.23.0` / `toolchain go1.23.4`: chi v5.4 and echo v4.14 already declare go 1.24). Install step: `go mod download` (fetches exactly the `go.sum` versions from the module proxy; `go build` does the same on first use) |
-| Test runner | `go test ./...` (stdlib `testing`): 90 tests, 56 in `tests/`, in-package tests for the `main` packages (`bench/verify` 11, `bench/lspcheck` 8, `cmd/atelier` 4, `tools/statusgen` 1) and 2 per route module under `frameworks/` (10) |
+| Test runner | `go test ./...` (stdlib `testing`): 101 tests, 67 in `tests/`, in-package tests for the `main` packages (`bench/verify` 11, `bench/lspcheck` 8, `cmd/atelier` 4, `tools/statusgen` 1) and 2 per route module under `frameworks/` (10) |
 | Dataset | `dataset.Seeded()` — fixed rows, **no randomness**; revenue `58325c`, part cost `46300c`, gross profit `12025c` |
 
 ## Packages
 
 | Package | Role | .go files |
 | --- | --- | --- |
-| `core/` | Domain: models, money, iota enums, interfaces, container, events, policy, failures, both `Formatter` halves; `workshop/` (a bench ticket: embedding depth, an interface embedded in a struct, a sealed interface, a GOOS file-name pair, error causes, the counter card) and `quoting/` (a second sealed interface spelled like the first) | 41 |
+| `core/` | Domain: models, money, iota enums, interfaces, container, events, policy, failures, both `Formatter` halves; `workshop/` (a bench ticket: embedding depth, an interface embedded in a struct, a sealed interface, a GOOS file-name pair, error causes, the counter card, a diamond of interfaces) and `quoting/` (a second sealed interface spelled like the first) | 42 |
 | `atelier/` | Breadth subsystem: 13 contract interfaces, 8 concerns, 8 embeddable bases and the generic `Registry`, 24 reports, 16 metrics, 8 exporters, 8 notifiers, 8 repositories, 12 services, 48 rules, dataset, registries | 134 |
 | `app/` | Application surface: `net/http` routes, console commands, jobs (callback / channel / goroutine) | 9 |
 | `cmd/atelier/` | Console entry point; blank-imports `internal/audit` for its `init()` | 2 |
 | `internal/` | Internal-only audit sink, `go:embed`ded banner, a build-tag pair | 3 |
 | `tools/statusgen/` | The `go:generate` generator behind `core/support/status_labels_gen.go`, and the test that regenerates it byte for byte | 2 |
-| `tests/` | 56 tests incl. request-level (`net/http/httptest`) and the recounts of two keyed counts | 14 |
+| `tests/` | 67 tests incl. request-level (`net/http/httptest`) and the recounts of the keyed counts | 16 |
 | `bench/` | `tasks.json`, `verify/` (stdlib only) and its test, `lspcheck/` (the language-server check) and its test, and `lsp-check.md`, that check's committed report | 8 |
 | `third_party/yamlish.v2/` | In-tree module whose import path last segment (`yamlish.v2`) differs from its package name (`yamlish`) | 1 |
 | `fixtures/broken-syntax/` | Intentionally invalid Go, **DO NOT FIX** (build-tag gated) | 3 |
@@ -76,6 +76,7 @@ import path disagrees with its declared name, and a package that shadows a stand
 | Parse negatives | `fixtures/broken-syntax/` — two invalid files behind the `brokenfixtures` build tag, **DO NOT FIX** |
 | Shared ids carried under the shared name | `parse-negative-unclosed-class` (Go has no classes; the task asks the same question, a type body left open, of `fixtures/broken-syntax/unclosed_struct.go`; it was the lane-local `parse-negative-unclosed-struct` until ruling R11 of issue #223) |
 | Shared-id mapping: `def-async-function` | Go has no async functions; the nearest question is lane-local `def-channel-job`, a function whose result arrives on the receive-only channel it returns, received with `<-app.RunWithChannel(data)` where the other lanes `await` |
+| Interface diamond | `core/workshop/handover.go`: `Courier` embeds `Giver` and `Taker`, and both embed `Party` (`resolution-diamond-mro`), driven by `tests/workshop_test.go` |
 | Bench-ticket mechanisms | `core/workshop/ticket.go`: `Ticket` embeds `Intake` (which embeds `Labels`) before `Diagnosis`, and `t.Summary()` is Diagnosis's, the shallower (`def-promotion-depth-over-order`, `refs-promotion-depth-loser`); `sender.go`: `AuditedSender` embeds the `Sender` interface (`def-embedded-interface-method`, `impl-through-embedded-interface`); `stage.go` and `core/quoting/quoting.go`: two sealed interfaces with the same spelling (`impl-sealed-unexported-method`); `spool_linux.go` / `spool_darwin.go` (`def-goos-file-suffix`); `causes.go` (`def-anonymous-interface-case`); `card.go` (`def-struct-tag-embedded-flatten`); all driven by `tests/workshop_test.go` |
 | Statement forms that declare | `app/jobs.go` `case result, open := <-results:` (`def-select-receive-ok`), `core/support/pick.go` `switch narrowed := choice.(type) {` (`def-type-switch-guard-binding`, `refs-type-switch-guard`), `core/money/money.go` `Parse`'s second `:=` redeclaring `err` (`def-short-var-redeclaration`, `refs-short-var-redeclaration`) |
 | Toolchain directives | `core/support/status.go` `//go:generate` (`def-generate-directive-package`), `internal/audit/audit.go` `//go:embed` (`def-embed-directive-file`) |
@@ -87,7 +88,7 @@ cd go
 go mod download                # the pinned framework modules of go.sum (go build fetches them too)
 go build ./...
 go test ./...
-go run ./bench/verify          # 135 tasks, exit 0
+go run ./bench/verify          # 137 tasks, exit 0
 go run ./bench/verify --lint   # build + broken-fixture guard (each file must fail to parse) + go vet + module specifiers + gofmt
 go run ./cmd/atelier seed      # seeded: 3 customer(s), 4 order(s), 4 part(s), revenue 58325c, then one line per metric, the rule tally and one line per service row
 go run ./cmd/atelier export-report cash-flow [json|csv|md|...]   # the shared command; json unless a format is named
@@ -110,7 +111,7 @@ the `go.sum` line that locks its version's `go.mod`), and the package path of ea
 
 ## Ground truth
 
-`bench/tasks.json` carries 135 needle-based tasks, nine of them ids carried from the common candidates of the python, php, rust, typescript and javascript lanes (issue #223: `def-dunder-format`, `refs-trait-usage`, `def-cross-crate-trait`, `def-closure-field`, `def-generic-pinned-method`, `impl-abstract-report`, `def-typed-dict-key`, `def-match-class-pattern`, `refs-format-reference`; shared ids, in no one-lane count). `bench/verify` resolves every `file` + `needle`
+`bench/tasks.json` carries 137 needle-based tasks, eleven of them ids carried from the common candidates of the python, php, rust, typescript and javascript lanes (issue #223: `def-dunder-format`, `refs-trait-usage`, `def-cross-crate-trait`, `def-closure-field`, `def-generic-pinned-method`, `impl-abstract-report`, `def-typed-dict-key`, `def-match-class-pattern`, `refs-format-reference`, `resolution-diamond-mro`, `card-complete-hub`; shared ids, in no one-lane count). `bench/verify` resolves every `file` + `needle`
 pair to exactly one line, checks that each `repeated_sites` needle matches exactly its `lines`
 lines, and prints one `<id>: OK (from <file>:<line> -> <n> expect needles resolved)` line per task;
 its stdout contract is byte-identical to the other five lanes' verifiers, which
@@ -133,7 +134,7 @@ Lane-only extras:
 
 Lane-only ids, three numbers (rulings R13, R14, R19 and R20 of issue #223):
 
-- (a) one-lane ids in `bench/tasks.json`: **62** (64 before two common candidates were carried into typescript, see "After the cross-lane pass" below).
+- (a) one-lane ids in `bench/tasks.json`: **61** (64 at the wave-3 merge; two common candidates were then carried into typescript, and `def-method-value` took the shared id `def-first-class-callable`, see "After the cross-lane pass" and "Closing box B.1" below).
 - (b) of those, on a construct only Go has (the from or the answer sits on it; not a duplicate,
   not a common candidate): **34**, listed below.
 - (c) of those, also passing the R19 trace (a mechanism-blind resolver, receiver type then member
@@ -149,11 +150,11 @@ Lane-only ids, three numbers (rulings R13, R14, R19 and R20 of issue #223):
 | (b), Go-only syntax in the expected string (R20, box D.2 on its own words) | `hover-receive-only-channel` (`<-chan`), `hover-struct-tag` (a struct tag) | 2 |
 | not (b): a construct a sibling shares | `impl-structural-no-assertion` (typescript structural interfaces), `refs-func-type-handler` (a function type) | 2 |
 | not (b): route variant (R14, definition row only) | `def-route-default-mux`, `def-route-gorilla-mux`, `def-route-chi`, `def-route-gin`, `def-route-echo`, `def-route-fiber` | 6 |
-| not (b): common candidate (a sibling lane could ask it unchanged; for the follow-up lane) | `def-error-sentinel`, `def-method-value`, `def-method-expression`, `def-generic-two-params`, `def-generic-struct-method`, `def-generic-free-function-extra-param`, `def-generic-registry-instantiation`, `def-type-switch`, `def-anonymous-struct`, `dir-interface-embeds-interface`, `def-shadowing-promoted-method`, `resolution-same-name-package-support`, `def-channel-job`, `def-goroutine-select`, `def-defer-recover`, `def-init-registration`, `def-generic-constraint-union`, `def-embedded-asset`, `resolution-receiver-pointer-vs-value`, `def-func-type-implements-interface`, `def-generated-file`, `hover-generated-marker` | 22 |
+| not (b): common candidate (a sibling lane could ask it unchanged; for the follow-up lane) | `def-error-sentinel`, `def-method-value` (now `def-first-class-callable`), `def-method-expression`, `def-generic-two-params`, `def-generic-struct-method`, `def-generic-free-function-extra-param`, `def-generic-registry-instantiation`, `def-type-switch`, `def-anonymous-struct`, `dir-interface-embeds-interface`, `def-shadowing-promoted-method`, `resolution-same-name-package-support`, `def-channel-job`, `def-goroutine-select`, `def-defer-recover`, `def-init-registration`, `def-generic-constraint-union`, `def-embedded-asset`, `resolution-receiver-pointer-vs-value`, `def-func-type-implements-interface`, `def-generated-file`, `hover-generated-marker` | 22 |
 
 (b) is 34, of which 3 are named in their notes as "in (b); a close call for (c)" (`def-package-var-block`,
 `imp-blank-import-side-effect`, `resolution-package-path-vs-name`): 31 without them, above the floor
-of 30, and 20 of the 22 common candidates stay one-lane after the cross-lane pass (below), so the section D lane-only row and
+of 30, and 19 of the 22 common candidates stay one-lane (below), so the section D lane-only row and
 box D.2 stay OPEN for this lane.
 
 R14 split of the 34 ids of (b) plus the route variants: language-specific unaided (the Go
@@ -174,7 +175,7 @@ by a note sentence 15: `def-embedded-promotion-four-levels`, `refs-promoted-meth
 Lane-specific `kind` strings used in `expect` blocks: `structural`, `shadow_alias`, `same_name`,
 `path_name_divergence`, `receiver`, `arity`, `init_order`, `embedded_field`, `lane_local`, `syntax_error`,
 `parent_of`, `child_of`, `uses_self`, `one_of_two`, `dot_import`, `side_effect_only`,
-`type_only`, `visibility_boundary`, `one_member`, `no_fanout`.
+`type_only`, `visibility_boundary`, `one_member`, `no_fanout`, `mro`.
 
 Counting rules: the `notes` of `bench/tasks.json` state one rule per count and count-bearing field.
 In short, `exact_count` on an implementation or cardinality list counts concrete, non-generic,
@@ -190,15 +191,14 @@ the same method set by type and counts 25. A references `exact_count` counts lin
 
 One rule for all six lanes (operator decision of 2026-11-30): a common candidate is carried into a sibling lane only where that lane's code already has the construct, under the same id, keyed from that lane's tree; no application code is written to create one. What follows is this lane's state after that pass.
 
-- **Column (a)**, one-lane ids in `bench/tasks.json`: **62** (64 before the pass). Columns (b) and (c) are unchanged: no id of theirs was touched.
+- **Column (a)**, one-lane ids in `bench/tasks.json`: **61** (64 before the pass, 62 after it; the rename of `def-method-value` took one more, see "Closing box B.1"). Columns (b) and (c) are unchanged: no id of theirs was touched.
 - **Carried out of this lane** (2, now shared ids, in no one-lane count): `def-anonymous-struct` (typescript), `def-generic-struct-method` (typescript).
 - **Carried into this lane** (9, keyed from this tree): `def-closure-field`, `def-cross-crate-trait`, `def-dunder-format`, `def-generic-pinned-method`, `def-match-class-pattern`, `def-typed-dict-key`, `impl-abstract-report`, `refs-format-reference`, `refs-trait-usage`.
 - **One id of a sibling lane is NOT carried into this lane although the lane has the construct** (`resolution-calculate-through-binding` of javascript): the lane already asks that question under the shared `def-trait-method-through-binding`, from the same line (core/models/repairorder.go `return calculator.Calculate(o)`) and with the same answer (the `Calculate` of the standard calculator, which the default binding reaches, with the rush calculator's as a known site). A carry would be a second task on that line with that answer, so the id is a box B.1 row below. Observation, not acted on: the named func type `CalculatorFunc` (core/contracts/invoicecalculator.go) also satisfies the interface the call is made on, so its `Calculate` is a third implementation; the key of `def-trait-method-through-binding` does not list it, and `impl-invoice-calculator` counts it. That key is closed and stays as it is.
 
-**Common candidates that stay one-lane (20), each with the reason per sibling lane.** B2: the sibling's code lacks the construct though its language has it. B3: the sibling's language or framework lacks it. B4: the sibling asks it under a shared id. B5: the sibling asks the same question under its own one-lane id (no id is renamed in this pass). B6: a plain question (both the line asked from and the answer line are plain) that every sibling asks under shared ids. B2, B4, B5 and B6 keep box D.2 open; B3 does not. The class is the own-lines test ruled for this pass: a = the line asked from or the answer line is written in syntax or an API only this language or framework has, b = both lines are plain.
+**Common candidates that stay one-lane (19), each with the reason per sibling lane.** B2: the sibling's code lacks the construct though its language has it. B3: the sibling's language or framework lacks it. B4: the sibling asks it under a shared id. B5: the sibling asks the same question under its own one-lane id (no id is renamed in this pass). B6: a plain question (both the line asked from and the answer line are plain) that every sibling asks under shared ids. B2, B4, B5 and B6 keep box D.2 open; B3 does not. The class is the own-lines test ruled for this pass: a = the line asked from or the answer line is written in syntax or an API only this language or framework has, b = both lines are plain.
 
 - `def-error-sentinel` (a). every sibling: B2. Each language can keep an error value in a module constant and compare by identity; none does (a module-level error instance or error constant = 0 lines in five lanes, controls matched). Their errors are classes or enum variants, asked under the shared `def-error-subclass`.
-- `def-method-value` (a). php: B4, asked under the shared id `def-first-class-callable` (app/Support/Edge/CallableStore.php:17 to :20); differs: php writes `(...)` after the method. javascript, python: B4 after this pass: the same question asked under the carried shared id `def-first-class-callable` (abstractNotifier.cjs:79, abstract_notifier.py:67). typescript, rust: B2. No lane method taken as a value.
 - `def-method-expression` (a). php: B5, same question under `def-callable-string` (a method named through its class with no receiver, `call_user_func('...BadgeCss::forPriority', ...)`); differs: the name is a string. python, javascript, typescript, rust: B2. A method reached through its type as a value (`Class.method`, `Class.prototype.method`, `Type::method`) assigned to a name = 0 lines each.
 - `def-generic-two-params` (a). typescript: B2. One function with two or more type parameters, `logged<This, Args, Return>` (packages/bench/src/support/logged.ts:3), applied as a decorator and asked under the shared `def-decorator`; none is called. python: B2. PEP 695 lists on one function (`first_where[T]`, one parameter) and one Protocol class. rust: B2. A free fn with two type parameters = 0 lines. php, javascript: B3. No type parameters in the language; `@template` docblocks are asked under `def-docblock-generic` and `def-jsdoc-template`.
 - `def-generic-free-function-extra-param` (a). typescript, python, rust: B2. No free function takes a generic value of the lane and adds a type parameter (`Pair`, `swap`, `mapRight` twins = 0 lines). php, javascript: B3, as `def-generic-two-params`.
@@ -225,23 +225,26 @@ One rule for all six lanes (operator decision of 2026-11-30): a common candidate
 
 **Which sibling lanes were searched.** All 22 candidates this lane had at the wave-3 merge were judged for all five sibling lanes: typescript, javascript, python, php, rust. Each entry above names every sibling lane that does not carry the id, or says every sibling. Judged means: the lane was searched for the construct, or the verdict is a statement about its language, given with what the language uses instead.
 
-**The same question under two ids** (same surface, the same kind of answer line; no id is renamed or re-keyed in this pass, and which name survives is left to a later ruling): `def-method-expression` here and `def-callable-string` in php; `def-generic-registry-instantiation` here and `def-route-axum-generic-handler` in rust; `def-channel-job` here and `def-future-style` in python (differs: the handle is a receive-only channel read with `<-`; in python it is a `Future`); `def-channel-job` here and `def-promise-style` in javascript (differs: the handle is a receive-only channel read with `<-`; in javascript it is a Promise that is awaited); `def-func-type-implements-interface` here and `def-callable-module-property` in javascript. Pairs this list named before are not in it, because one of the two ids is carried by two or more lanes, so the question is asked under a shared id: each B4 from the lane of the one-lane id, B5 from the lane of the shared id (the letters are read from the source lane, ruling 2174; no id is renamed): `def-generic-constraint-union` here is asked in python under the shared `def-generic-pep695`; `def-method-value` here is asked in php under the shared `def-first-class-callable`; rust's `def-generic-impl-two-params` is asked here under the shared `def-generic-struct-method`; `def-shadowing-promoted-method` here is asked in python under the shared `def-super-cooperative`.
+**The same question under two ids** (same surface, the same kind of answer line; no id is renamed or re-keyed in this pass, and which name survives is left to a later ruling): `def-method-expression` here and `def-callable-string` in php; `def-generic-registry-instantiation` here and `def-route-axum-generic-handler` in rust; `def-channel-job` here and `def-future-style` in python (differs: the handle is a receive-only channel read with `<-`; in python it is a `Future`); `def-channel-job` here and `def-promise-style` in javascript (differs: the handle is a receive-only channel read with `<-`; in javascript it is a Promise that is awaited); `def-func-type-implements-interface` here and `def-callable-module-property` in javascript. Pairs this list named before are not in it, because one of the two ids is carried by two or more lanes, so the question is asked under a shared id: each B4 from the lane of the one-lane id, B5 from the lane of the shared id (the letters are read from the source lane, ruling 2174; no id is renamed): `def-generic-constraint-union` here is asked in python under the shared `def-generic-pep695`; rust's `def-generic-impl-two-params` is asked here under the shared `def-generic-struct-method`; `def-shadowing-promoted-method` here is asked in python under the shared `def-super-cooperative`.
 
 **Ids that three or more lanes carry and this lane does not (box B.1; before the cross-lane pass one id was open and mapped by the README (`def-async-function`)).** Each came into its third lane through the cross-lane pass or the sweep that followed it. A row that says the language lacks the construct is a statement about the language; the other rows say what this lane's code holds or lacks.
 
 - `def-new-in-initializer`: Go lacks the construct: Go has no parameter defaults.
 - `def-nullsafe-chain`: Go lacks the construct: Go has no null-safe member operator.
 - `imp-relative-import`: Go lacks the construct: an import path is the full module path; module mode rejects a relative one.
-- `resolution-diamond-mro`: NOT covered by the box's clause (the language has the construct, this lane's code does not): Go lets a struct embed two types that share an embedded type, and no struct of the lane does (162 struct types read, 83 with embedded fields, none reaches an embedded type twice); a type's parents are asked under the shared `parents-class-one-plus-two`.
-- `def-first-class-callable`: NOT covered by the box's clause (the language has the construct, and this lane asks the question under another id; no id is renamed in this pass): asked under the lane's own `def-method-value`: `book := s.BookSlot`, a method taken as a value.
-- `card-complete-hub`: NOT covered by the box's clause (the language has the construct, this lane's code does not): `Complete` has no caller in this lane's tree; incoming callers are asked on `TransitionTo` under the shared `hierarchy-incoming-transition`.
 - `def-name-mangling`: Go lacks the construct: Go has no class-private name: a field is hidden by the capitalisation of an ordinary name, and a lower-case field is visible to the whole package and not to one type alone.
 - `def-readonly-promoted`: Go lacks the construct: Go has no self-type keyword: a method builds a value of its own type by naming the type in a composite literal.
-- `resolution-calculate-through-binding`: NOT covered by the box's clause (the language has the construct, and this lane asks the question under another id; no id is renamed in this pass): asked under the shared `def-trait-method-through-binding`: from the same line, core/models/repairorder.go `return calculator.Calculate(o)`, that key answers with the `Calculate` the default binding reaches and lists the rush calculator's as a known site, which are the two implementations this id asks for.
+- `resolution-calculate-through-binding`: **OPEN**, NOT covered by the box's clause (the language has the construct): core/models/repairorder.go `return calculator.Calculate(o)` is the only call through the binding, and the shared `def-trait-method-through-binding` asks it already, with the standard calculator's `Calculate` as answer and the rush calculator's as known site. A second call site would repeat a question the lane asks (ruling R13, outcome 3), so none is written. The one other call on the interface, `adapted.Calculate` in tests/interfaces_test.go, holds a `CalculatorFunc` built on the lines above it and goes through no binding.
 
-Box B.1 for this lane: open on 4 ids (marked above); the others are mapped.
+Box B.1 for this lane: open on 1 id, `resolution-calculate-through-binding`; the others are mapped. With that row open the lane is reported **A**.
 
-**Box D.2 after the pass: OPEN.** 62 ids are one-lane; the box can be ticked as written only when none of them is a question a sibling lane could ask unchanged, and the candidates listed above under B2, B4, B5 or B6 are such questions. Every candidate of this lane was judged for all five sibling lanes, so the list of reasons is complete.
+**Closing box B.1** (issue #223, decision of 2026-12-02: for the open rows of this box a lane may write the construct with a real use and a test, take the shared id for its own id that asks the same question, or carry the id from another line). Three of the four rows that were open here are closed:
+
+- `def-first-class-callable`: renamed from the lane's own `def-method-value`; the key is unchanged.
+- `resolution-diamond-mro`: written. `Courier` in core/workshop/handover.go embeds `Giver` and `Taker`, which both embed `Party`; tests/workshop_test.go carries a device through it. The diamond is one of interfaces: a method set is a union, so `Party` is one ancestor, while a struct that embeds a struct by two paths holds two copies.
+- `card-complete-hub`: written. tests/lifecycle_test.go calls `Complete` from two functions, on an order it closes and on one it refuses. Neither calls `TransitionTo`, whose callers and references other tasks count.
+
+**Box D.2 after the pass: OPEN.** 61 ids are one-lane; the box can be ticked as written only when none of them is a question a sibling lane could ask unchanged, and the candidates listed above under B2, B4, B5 or B6 are such questions. Every candidate of this lane was judged for all five sibling lanes, so the list of reasons is complete.
 
 ## Integrations (E.2)
 
