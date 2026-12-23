@@ -11,8 +11,9 @@ What scores a tool against the lanes, and the rule by which a defect in a tool b
 | `conformance/` | One small lane whose verifier report every lane's verifier must reproduce byte for byte |
 | [`adapters/`](adapters/README.md) | Ask one tool the corpus's questions and write down its replies |
 | [`score/`](score/README.md) | Compare the replies with the key, and compare two reports |
+| [`real/`](real/README.md) | Tasks keyed by hand on pinned open-source repositories, each scored in its own column |
 
-The answer keys themselves are in the lanes: `<lane>/bench/tasks.json`.
+The lanes' answer keys are in the lanes: `<lane>/bench/tasks.json`.
 
 ## Intake: from a defect to a task
 

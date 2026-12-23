@@ -1,0 +1,174 @@
+// fetch.mjs and check.mjs on a small git repository made here. No network.
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { checkRoot } from "../check.mjs";
+import { fetchRepository, readRepos, tasksPath } from "../fetch.mjs";
+
+const REAL = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+const SHOP = `export function total(items) {
+    return items.reduce(add, 0);
+}
+function add(sum, item) {
+    return sum + item.price;
+}
+export class Cart {}
+export class GiftCart extends Cart {}
+export const first = total([]);
+export const second = total([]);
+console.log(total([{ price: 1 }]));
+`;
+
+const at = (needle) => ({ file: "src/shop.js", needle });
+const from = (needle, symbol) => ({ ...at(needle), symbol });
+
+/** A sound task file for the repository below, one task per surface. */
+const manifest = () => ({
+    version: 1,
+    corpus: "atelier-bench-corpus",
+    lane: "shop",
+    notes: "A site is a line.",
+    tasks: [
+        { id: "def-add", surface: "definition", from: from("items.reduce(add", "add"), expect: { ...at("function add("), must_not_include: ["class GiftCart"] } },
+        {
+            id: "refs-total",
+            surface: "references",
+            from: from("export function total(", "total"),
+            expect: { exact_count: 3, known_sites: [at("console.log(total")], repeated_sites: [{ ...at("= total([]);"), lines: 2 }] },
+        },
+        { id: "impl-cart", surface: "implementation", from: from("class Cart {}", "Cart"), expect: { exact_count: 1, implementations: [at("class GiftCart extends")] } },
+        { id: "calls-total", surface: "call_hierarchy", from: from("export function total(", "total"), expect: { incoming_includes: [at("console.log(total")] } },
+        { id: "hover-add", surface: "hover", from: from("function add(", "add"), expect: { contains: "sum, item" } },
+    ],
+});
+
+/** A repository with two commits, the task file for it, and an empty place to fetch into. */
+function setUp(t, files = {}) {
+    const dir = mkdtempSync(join(tmpdir(), "atelier-real-test-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const origin = join(dir, "origin");
+    const write = (path, text) => {
+        mkdirSync(dirname(join(origin, path)), { recursive: true });
+        writeFileSync(join(origin, path), text);
+    };
+    const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: origin, encoding: "utf8" }).trim();
+
+    write("src/shop.js", SHOP);
+    Object.entries(files).forEach(([path, text]) => write(path, text));
+    git("init", "--quiet");
+    git("config", "uploadpack.allowAnySHA1InWant", "true");
+    git("add", ".");
+    git("commit", "--quiet", "-m", "one");
+    const commit = git("rev-parse", "HEAD");
+    write("src/shop.js", "// a later commit\n");
+    git("commit", "--quiet", "-a", "-m", "two");
+
+    const tasks = join(dir, "tasks.json");
+    writeFileSync(tasks, JSON.stringify(manifest()));
+    return { repo: { name: "shop", url: origin, commit }, tasks, out: join(dir, "out") };
+}
+
+test("fetch lays the task file over exactly the pinned commit, not the branch's latest", (t) => {
+    const target = setUp(t);
+    fetchRepository(target);
+    assert.equal(readFileSync(join(target.out, "src", "shop.js"), "utf8"), SHOP);
+    assert.deepEqual(JSON.parse(readFileSync(join(target.out, "bench", "tasks.json"), "utf8")), manifest());
+});
+
+test("fetch refuses an --out that is not empty and leaves it alone", (t) => {
+    const target = setUp(t);
+    mkdirSync(target.out);
+    writeFileSync(join(target.out, "mine.txt"), "mine");
+    assert.throws(() => fetchRepository(target), /is not empty/);
+    assert.deepEqual(readdirSync(target.out), ["mine.txt"]);
+});
+
+test("fetch refuses a repository with a bench/tasks.json of its own", (t) => {
+    const target = setUp(t, { "bench/tasks.json": "{}" });
+    assert.throws(() => fetchRepository(target), /already holds a bench\/tasks\.json/);
+    assert.deepEqual(readdirSync(target.out), [], "nothing is left behind");
+});
+
+test("a fetch that failed can be run again with the same --out", (t) => {
+    const target = setUp(t);
+    assert.throws(() => fetchRepository({ ...target, repo: { ...target.repo, commit: "0".repeat(40) } }), /git fetch failed/);
+    fetchRepository(target);
+    assert.ok(existsSync(join(target.out, "src", "shop.js")));
+});
+
+test("the command line refuses an unknown name and a missing --out", () => {
+    const run = (...args) => spawnSync(process.execPath, [join(REAL, "fetch.mjs"), ...args], { encoding: "utf8" });
+    const unknown = run("--name", "nothing", "--out", "/tmp/never-made");
+    assert.equal(unknown.status, 2);
+    assert.match(unknown.stderr, /unknown repository nothing/);
+    assert.equal(run("--name", "express").status, 2);
+});
+
+test("a sound task file has no problems", (t) => {
+    const target = setUp(t);
+    fetchRepository(target);
+    assert.deepEqual(checkRoot(target.out, "shop"), []);
+});
+
+/** One mistake per row: what is changed in the sound file, and the problem it must raise. */
+const MISTAKES = [
+    ["a needle on two lines", (m) => { m.tasks[0].expect.needle = "sum"; }, /^def-add: .*found 2 times/],
+    ["a needle on no line", (m) => { m.tasks[0].from.needle = "nowhere"; }, /^def-add: .*found 0 times/],
+    ["a repeated site with the wrong number of lines", (m) => { m.tasks[1].expect.repeated_sites[0].lines = 3; }, /^refs-total: .*is on 2 lines, the key says 3/],
+    ["a count that is not the list's", (m) => { m.tasks[1].expect.exact_count = 4; }, /^refs-total: the oracle is UNSCORABLE/],
+    ["a key no rule scores", (m) => { delete m.tasks[2].expect.exact_count; }, /^impl-cart: not scorable/],
+    ["an id used twice", (m) => { m.tasks[1].id = "def-add"; }, /^def-add: the id is used twice/],
+    ["an id that is not kebab-case", (m) => { m.tasks[0].id = "defAdd"; }, /^defAdd: the id is not/],
+    ["no from.symbol", (m) => { delete m.tasks[4].from.symbol; }, /^hover-add: from\.symbol is missing/],
+    ["a symbol that is not on the line", (m) => { m.tasks[4].from.symbol = "total"; }, /^hover-add: .*does not occur/],
+    ["an exclusion that is nothing in the tree", (m) => { m.tasks[0].expect.must_not_include = ["class Basket"]; }, /^def-add: .*is nothing in the tree/],
+    ["an exclusion that the answer itself hits", (m) => { m.tasks[0].expect.must_not_include = ["function add"]; }, /^def-add: the oracle is FAIL/],
+    ["an optional site that is also a site", (m) => { m.tasks[1].expect.optional_sites = [at("console.log(total")]; }, /^refs-total: .*both required and neutral/],
+    ["a surface nobody asks about", (m) => { m.tasks.pop(); }, /^no task asks about hover/],
+    ["a tool named in a note", (m) => { m.tasks[0].note = "gopls agrees"; }, /^the key names a tool: gopls/],
+    ["another repository's name", (m) => { m.lane = "store"; }, /^the header must state/],
+    ["no notes", (m) => { m.notes = ""; }, /^the notes/],
+];
+
+for (const [what, change, problem] of MISTAKES) {
+    test(`check reports ${what}, and nothing else`, (t) => {
+        const target = setUp(t);
+        const changed = manifest();
+        change(changed);
+        writeFileSync(target.tasks, JSON.stringify(changed));
+        fetchRepository(target);
+        const problems = checkRoot(target.out, "shop");
+        assert.equal(problems.length, 1, problems.join("\n"));
+        assert.match(problems[0], problem);
+    });
+}
+
+test("check reports a key under a directory that no tool is given", (t) => {
+    const target = setUp(t, { "vendor/lib.js": "export const lib = 1;\n" });
+    const changed = manifest();
+    changed.tasks[0].expect = { file: "vendor/lib.js", needle: "lib = 1" };
+    writeFileSync(target.tasks, JSON.stringify(changed));
+    fetchRepository(target);
+    assert.deepEqual(checkRoot(target.out, "shop"), ["def-add: vendor/lib.js is under a directory that no tool is given"]);
+});
+
+test("repos.json pins each repository to a full commit, once, and the README table says the same", () => {
+    const repos = readRepos();
+    const readme = readFileSync(join(REAL, "README.md"), "utf8");
+    assert.equal(new Set(repos.map(({ name }) => name)).size, repos.length);
+    for (const { name, url, commit, licence, licence_files: files } of repos) {
+        assert.match(commit, /^[0-9a-f]{40}$/, name);
+        const row = readme.split("\n").find((line) => line.startsWith(`| \`${name}\` |`)) ?? "";
+        for (const cell of [url.replace(/\.git$/, ""), commit, `| ${licence} |`, ...files]) {
+            assert.ok(row.includes(cell), `${name}: the README row lacks ${cell}`);
+        }
+        assert.equal(tasksPath(name), join(REAL, name, "bench", "tasks.json"));
+    }
+});

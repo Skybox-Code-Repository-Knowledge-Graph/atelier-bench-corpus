@@ -35,5 +35,5 @@ jobs:
       # No lane install and no tool install: the scorer reads source files and tasks.json only, and
       # the adapter tests replay recorded replies. The php lane's vendor/ needles are reported
       # UNRESOLVED here, which the tests expect.
-      - name: Scorer (resolver conformance, oracle and mutations over every lane, report format) and adapters (recorded replies)
-        run: node --test 'bench/score/test/*.test.mjs' 'bench/adapters/*/test/*.test.mjs'
+      - name: Scorer (resolver conformance, oracle and mutations over every lane, report format), adapters (recorded replies) and the real-repository scripts (a local git repository)
+        run: node --test 'bench/score/test/*.test.mjs' 'bench/adapters/*/test/*.test.mjs' 'bench/real/test/*.test.mjs'
