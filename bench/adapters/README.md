@@ -83,7 +83,7 @@ serves every server; nothing below is decided per server.
 | `multi-parent` | `textDocument/prepareTypeHierarchy`, then `typeHierarchy/supertypes` for every item | the line of each supertype's name |
 | `direction` kinds `parent_of`, `used_by` | `prepareTypeHierarchy`, then `typeHierarchy/subtypes` and `typeHierarchy/supertypes` | subtypes in `locations`, supertypes in `reverse_locations` |
 | `direction` kind `child_of` | the same | supertypes in `locations`, subtypes in `reverse_locations` |
-| `parse-negative`, `diagnostics` (protocol `file`) | none; the file is closed and opened again, and the adapter waits until the server is quiet (see Warm-up) | `parse_errors`: the last `textDocument/publishDiagnostics` for the file, entries of severity Error or of no stated severity |
+| `parse-negative`, `diagnostics` (protocol `file`) | none; the file is closed and opened again, and after each the adapter waits until the server is quiet (see Warm-up) | `parse_errors`: the last `textDocument/publishDiagnostics` for the file, entries of severity Error or of no stated severity |
 
 - **`includeDeclaration` is `false` for every server.** The question is where a symbol is used, and
   its declaration is not a use.
@@ -101,12 +101,20 @@ serves every server; nothing below is decided per server.
   counted in `unlocated`.
 - **Diagnostics are asked for one file at a time.** A server may check only the file opened last
   (phpactor does), so the warm-up, which opens every file at once, would leave the asked one unchecked.
-  Opening it again by itself is what an editor does when a person opens the file.
+  Opening it again by itself is what an editor does when a person opens the file. Diagnostics are
+  matched by the path the URI names, since servers differ in which characters they percent-encode.
+- **No diagnostics published for the file is an `error`**, not an empty list. An empty list says the
+  file is clean; silence says nothing, like a request that gets no reply. It is not left unanswered,
+  since that would say the adapter did not ask. What a server publishes when the file is closed does
+  not count.
 - **Diagnostics are not all parse errors.** LSP does not mark which are, so a type error in the asked
   file counts as well. The rule asks whether the server says the file is broken, no more than that.
 - **Timeouts.** A request has 120 seconds. One that runs out makes its question an `error`, and after
-  three in a row the server counts as hung and is stopped. If the server exits or is stopped, every
-  question it has not answered is an `error`. The run still writes its answer file and exits 0.
+  three in a row the server counts as hung and is stopped. The server has 40 minutes for the whole
+  run, warm-up and both passes included, and is stopped when they are over, so one that hangs now and
+  then still leaves an answer file inside the 60 minutes of the CI job. A message that cannot be read
+  stops it as well. If the server exits or is stopped, every question it has not answered is an
+  `error`. The run still writes its answer file and exits 0.
 
 ### Warm-up
 
@@ -120,7 +128,8 @@ The same steps for every server, so that none is asked while it is still loading
    `experimental/serverStatus`, if it sends any, says `quiescent`, and it has sent nothing for 10
    seconds.
 4. Ask every question once and discard the replies, then wait until it is quiet again.
-5. Ask every question again, one at a time, in the order of `tasks.json`. These are the answers.
+5. Ask every question again, one at a time, in the order of `tasks.json`. These are the answers. How
+   many of them differ from the first pass is one line on stderr.
 
 A server that is not quiet within 15 minutes is not ready, and every question is an `error` saying so.
 
@@ -141,6 +150,10 @@ calls, which a tool that indexes source alone does not. That is the difference b
 of tool and is not corrected for; it is a reason to read the columns side by side and never as one
 ranking.
 
+typescript-language-server has no compiler of its own: the TypeScript in the lane's `node_modules`
+gives the answers. That is 5.9.3 in the typescript lane and 5.7.3 in the javascript lane, and the
+answer file states it in `tool.components`.
+
 ### Server configuration
 
 The server is described by a JSON file passed at run time, so any server can be run without a change
@@ -153,6 +166,7 @@ here. `{root}` in a string stands for the lane's copy.
 | `command`, `args` | how to start it on stdio |
 | `languages` | extension (`.ts`) to LSP language id |
 | `dependencies` | directories the lane's install writes, copied with the lane. Optional |
+| `components` | name to a JSON file whose `version` is written to the answer file as `tool.components`: a part of the server that comes from the lane. A file that states none stops the run with exit 2. Optional |
 | `initialization_options` | sent in `initialize`. Optional |
 | `settings` | by section, the answers to `workspace/configuration`. Optional |
 
@@ -254,6 +268,10 @@ For a language server, install the lane first, with the server on `PATH`:
 node bench/adapters/lsp/run.mjs --lane go --server bench/adapters/lsp/servers/gopls.json --out go.gopls.json
 node bench/score/score.mjs --lane go --answers go.gopls.json
 ```
+
+`node bench/score/disagreements.mjs --lane go --answers go.gopls.json` prints every FAIL as a table:
+the key's places that were not returned and the returned places the key does not have, as the scorer
+resolves them.
 
 A directory outside the six lanes is asked and scored the same way:
 

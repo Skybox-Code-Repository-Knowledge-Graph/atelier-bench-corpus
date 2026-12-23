@@ -6,12 +6,14 @@ import { join } from "node:path";
 import process from "node:process";
 
 import { askLsp } from "./ask.mjs";
-import { CAPABILITIES, LspClient } from "./client.mjs";
+import { CAPABILITIES, LspClient, pathOf } from "./client.mjs";
 
 /**
  * Start the server on the lane's copy, warm it up, and ask every question. Returns `{ answers }` by
  * task id; a server that did not start, crashed or never got ready is an error on every question it
- * did not answer, and `problem` says what happened. `limits` are the client's, for tests.
+ * did not answer, and `problem` says what happened. `differing` counts the answers that are not
+ * what the first pass got: a warm-up that is long enough leaves few. `limits` are the client's, for
+ * tests.
  */
 export async function askAll(config, lane, questions, { env, limits = {} }) {
     const client = new LspClient(config.command, config.args, { cwd: lane.root, env, settings: config.settings, ...limits });
@@ -32,11 +34,17 @@ export async function askAll(config, lane, questions, { env, limits = {} }) {
                 if (textDocument === undefined) {
                     return null;
                 }
+                // A server may clear the list when the file is closed. That is not about the open file.
                 client.notify("textDocument/didClose", { textDocument: { uri } });
-                client.diagnostics.delete(uri);
+                await client.quiet();
+                client.diagnostics.delete(pathOf(uri));
                 client.notify("textDocument/didOpen", { textDocument });
                 await client.quiet();
-                return client.diagnostics.get(uri) ?? [];
+                const diagnostics = client.diagnostics.get(pathOf(uri));
+                if (diagnostics === undefined) {
+                    throw new Error("the server published no diagnostics for the file");
+                }
+                return diagnostics;
             },
         };
         client.notify("initialized", {});
@@ -48,8 +56,9 @@ export async function askAll(config, lane, questions, { env, limits = {} }) {
             client.notify("textDocument/didOpen", { textDocument });
         }
         await client.quiet();
+        const first = {};
         for (const question of questions) {
-            await askLsp(question, server, lane);
+            first[question.id] = JSON.stringify(await askLsp(question, server, lane));
         }
         await client.quiet();
 
@@ -60,7 +69,8 @@ export async function askAll(config, lane, questions, { env, limits = {} }) {
                 answers[question.id] = answer;
             }
         }
-        return { answers, problem: client.exited === null ? undefined : `${client.exited}\n${client.stderr.trim()}` };
+        const differing = Object.keys(answers).filter((id) => JSON.stringify(answers[id]) !== first[id]).length;
+        return { answers, differing, problem: client.exited === null ? undefined : `${client.exited}\n${client.stderr.trim()}` };
     } catch (error) {
         const detail = lane.scrub(error.message.split("\n")[0]).slice(0, 300);
         return {

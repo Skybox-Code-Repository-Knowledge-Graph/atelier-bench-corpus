@@ -9,7 +9,8 @@
 //
 // Exit 0 when an answer file was written, whatever the server did: a server that crashes, hangs or
 // never gets ready is recorded as an error per question. Exit 2 when the run could not be made: bad
-// arguments or configuration, or a server that is not the pinned version.
+// arguments or configuration, a server that is not the pinned version, or a component whose version
+// cannot be read.
 
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -20,7 +21,7 @@ import process from "node:process";
 import { questionOf } from "../lib/question.mjs";
 import { copyTarget, resolveTarget, uncopiedWarning } from "../lib/target.mjs";
 import { laneCopy, PROTOCOL } from "./ask.mjs";
-import { readConfig, statesVersion, withRoot } from "./config.mjs";
+import { componentVersions, readConfig, statesVersion, withRoot } from "./config.mjs";
 import { askAll } from "./session.mjs";
 
 const USAGE = "usage: run.mjs (--lane <lane> | --root <dir>) --server <config.json> --out <file> [--keep-work <dir>]";
@@ -75,16 +76,22 @@ async function main(args) {
             return fail(`${config.version_command.join(" ")} does not report ${config.version}: ${reported.error?.message ?? output.trim().slice(0, 300)}`);
         }
 
+        const { versions, problem: unknown } = componentVersions(config.components);
+        if (unknown) {
+            return fail(unknown);
+        }
+
         const questions = target.tasks.map((task) => questionOf(task, target.laneRoot)).filter((question) => question !== null);
         const started = Date.now();
-        const { answers, problem: failure } = await askAll(config, laneCopy(root), questions, { env });
+        const { answers, differing, problem: failure } = await askAll(config, laneCopy(root), questions, { env });
         warn(failure);
+        warn(differing === undefined ? null : `${differing} of ${Object.keys(answers).length} answers differ between the two passes; the second is recorded`);
 
         // Nothing time-dependent goes into the answer file: two runs over the same lane and the
         // same server must write the same bytes.
         const document = {
             version: 1,
-            tool: { name: config.name, version: config.version },
+            tool: { name: config.name, version: config.version, ...(config.components ? { components: versions } : {}) },
             lane: target.lane,
             scope: "lane",
             protocol: PROTOCOL,

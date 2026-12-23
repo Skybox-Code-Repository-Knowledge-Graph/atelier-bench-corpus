@@ -10,10 +10,14 @@ if (mode === "--version") {
     process.exit(0);
 }
 
+/** Framed bodies no client can use: one is not JSON, the other is JSON but no message. */
+const UNREADABLE = { "bad-json": "{not json", "null-message": "null" };
+
 const asked = new Map();
 let app = null;
 let latest = null;
 let configuration = null;
+let quiescent = true;
 let buffer = Buffer.alloc(0);
 
 function send(message, { split = false } = {}) {
@@ -28,6 +32,10 @@ function send(message, { split = false } = {}) {
         process.stdout.write(framed);
     }
 }
+
+/** `encoded`: the same file, spelled in another way a file URI allows. */
+const spelled = (uri) => (mode === "encoded" ? uri.replace("app.txt", "%61pp.txt") : uri);
+const publish = (uri, diagnostics) => send({ method: "textDocument/publishDiagnostics", params: { uri: spelled(uri), diagnostics } });
 
 const place = (line) => ({ uri: app, range: { start: { line: line - 1, character: 0 }, end: { line: line - 1, character: 5 } } });
 
@@ -45,15 +53,26 @@ function receive({ id, method, params, result }) {
         if (mode !== "never-ready") {
             setTimeout(() => send({ method: "$/progress", params: { token: 1, value: { kind: "end" } } }), 150);
         }
+        if (mode === "status") {
+            // Loads for a second and says so once, with no progress open and nothing else sent.
+            quiescent = false;
+            send({ method: "experimental/serverStatus", params: { health: "ok", quiescent } });
+            setTimeout(() => {
+                quiescent = true;
+                send({ method: "experimental/serverStatus", params: { health: "ok", quiescent } });
+            }, 1_000);
+        }
+    } else if (method === "textDocument/didClose") {
+        publish(params.textDocument.uri, []);
     } else if (method === "textDocument/didOpen") {
         // Checks the document opened last and no other, a little later, as phpactor does.
         latest = params.textDocument.uri;
         app = latest.endsWith("src/app.txt") ? latest : app;
         setTimeout((uri) => {
-            if (uri === latest) {
+            if (uri === latest && mode !== "silent") {
                 const range = place(4).range;
-                send({ method: "textDocument/publishDiagnostics", params: { uri, diagnostics: [{ range, severity: 1, message: "first version" }] } });
-                send({ method: "textDocument/publishDiagnostics", params: { uri, diagnostics: [{ range, severity: 1, message: "unclosed" }, { range, severity: 2, message: "unused" }] } });
+                publish(uri, [{ range, severity: 1, message: "first version" }]);
+                publish(uri, [{ range, severity: 1, message: "unclosed" }, { range, severity: 2, message: "unused" }]);
             }
         }, 30, latest);
     } else if (method === "textDocument/definition") {
@@ -61,13 +80,15 @@ function receive({ id, method, params, result }) {
         if (mode === "crash" && count === 25) {
             process.stderr.write("fatal: out of memory\n");
             process.exit(3);
-        } else if (mode === "hang") {
+        } else if (Object.hasOwn(UNREADABLE, mode) && count === 25) {
+            process.stdout.write(`Content-Length: ${UNREADABLE[mode].length}\r\n\r\n${UNREADABLE[mode]}`);
+        } else if (mode === "hang" || (mode === "flaky" && count % 2 === 1)) {
             return;
         } else if (mode === "busy" && count % 2 === 1) {
             send({ id, error: { code: -32801, message: "content modified" } });
         } else {
             // Nothing on the first request: a server still loading. Only the second pass may count.
-            send({ id, result: count === 1 ? null : place(1) });
+            send({ id, result: count === 1 || !quiescent ? null : place(1) });
         }
     } else if (method === "textDocument/hover") {
         send({ id, result: { contents: { kind: "markdown", value: `alpha declaration, é, ${JSON.stringify(configuration)}` } } }, { split: true });

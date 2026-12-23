@@ -29,7 +29,7 @@ function session(mode, questions, limits = {}) {
 }
 
 test("the second pass is recorded, the last diagnostics count, and error replies are told apart", async () => {
-    const { answers, problem } = await session("normal", [
+    const { answers, problem, differing } = await session("normal", [
         ...definitions(1),
         question("hover", "hover"),
         question("refs", "references"),
@@ -38,6 +38,7 @@ test("the second pass is recorded, the last diagnostics count, and error replies
         question("broken", "diagnostics"),
     ]);
     assert.equal(problem, undefined);
+    assert.equal(differing, 1, "def-1, which the first pass got no answer to");
     assert.deepEqual(answers, {
         "def-1": { locations: [{ file: "src/app.txt", line: 1 }] },
         hover: { text: 'alpha declaration, é, [{"nested":{"key":7}},7,null]' },
@@ -62,8 +63,40 @@ test("a server that crashes in the second pass keeps the answers it gave", async
     assert.match(problem, /server exited[^]*out of memory/);
 });
 
+test("a message that cannot be read ends the server, and the answers before it are kept", async () => {
+    for (const mode of ["bad-json", "null-message"]) {
+        const { answers, problem } = await session(mode, definitions(20));
+        assert.deepEqual(answers["def-4"], { locations: [{ file: "src/app.txt", line: 1 }] });
+        assert.deepEqual(answers["def-5"], { status: "error", detail: "server sent a message that cannot be read" });
+        assert.deepEqual(answers["def-20"], answers["def-5"]);
+        assert.match(problem, /cannot be read\n[^]*(JSON|null)/, "the reason is told");
+    }
+});
+
+test("a server that hangs now and then is stopped when the run is out of time", async () => {
+    // Never three in a row: every second request is answered. `initialize` has the same bound, so it
+    // must be long enough for a busy machine to start the process.
+    const { answers } = await session("flaky", definitions(40), { requestMs: 1_000, runMs: 3_000 });
+    assert.equal(Object.keys(answers).length, 40);
+    assert.deepEqual(answers["def-40"], { status: "error", detail: "out of time: the server had 3s for the whole run" });
+});
+
+test("a server that says it is still loading is not asked before it says it is done", async () => {
+    const { answers } = await session("status", definitions(2));
+    assert.deepEqual(answers["def-2"], { locations: [{ file: "src/app.txt", line: 1 }] });
+});
+
+test("diagnostics are found however the server spells the URI, and none published is no clean bill", async () => {
+    const broken = [question("broken", "diagnostics")];
+    const encoded = await session("encoded", broken);
+    assert.deepEqual(encoded.answers.broken, { parse_errors: [{ file: "src/app.txt", line: 4, message: "unclosed" }] });
+    // It clears the list when the file is closed, and says nothing when it is opened.
+    const silent = await session("silent", broken);
+    assert.deepEqual(silent.answers.broken, { status: "error", detail: "the server published no diagnostics for the file" });
+});
+
 test("a server that hangs is stopped after three timeouts, and one that never gets ready is not asked", async () => {
-    const hung = await session("hang", definitions(50), { requestMs: 100 });
+    const hung = await session("hang", definitions(50), { requestMs: 1_000 });
     assert.equal(Object.keys(hung.answers).length, 50);
     assert.match(hung.answers["def-50"].detail, /server hung: 3 requests in a row/);
     const busy = await session("never-ready", definitions(2), { quietMs: 600 });

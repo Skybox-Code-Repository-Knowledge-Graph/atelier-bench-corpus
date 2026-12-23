@@ -3,6 +3,7 @@
 
 import { spawn } from "node:child_process";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 
 /** What every server is told the client can do. One fixed set, so no server is asked differently. */
 export const CAPABILITIES = {
@@ -33,9 +34,10 @@ export class LspClient {
     /**
      * `settings` answers workspace/configuration by section. `requestMs` bounds one request,
      * `silenceMs` is how long a server says nothing before it counts as quiet, `quietMs` bounds the
-     * wait for that.
+     * wait for that. `runMs` bounds the server's whole life, so that one that hangs now and then still
+     * leaves an answer file.
      */
-    constructor(command, args, { cwd, env = process.env, settings = {}, requestMs = 120_000, silenceMs = 10_000, quietMs = 900_000, retryMs = 1_000 }) {
+    constructor(command, args, { cwd, env = process.env, settings = {}, requestMs = 120_000, silenceMs = 10_000, quietMs = 900_000, retryMs = 1_000, runMs = 2_400_000 }) {
         this.settings = settings;
         this.limits = { requestMs, silenceMs, quietMs, retryMs };
         this.pending = new Map();
@@ -47,7 +49,7 @@ export class LspClient {
         this.progress = new Set();
         this.quiescent = true;
         this.lastHeard = Date.now();
-        /** uri to the last diagnostics the server published for it */
+        /** path to the last diagnostics the server published for it (pathOf) */
         this.diagnostics = new Map();
 
         // Its own process group: some servers are launchers, and stopping only the launcher would
@@ -60,6 +62,7 @@ export class LspClient {
         this.child.stdout.on("data", (chunk) => this.#read(chunk));
         this.child.on("error", (error) => this.#ended(`server did not start: ${error.message}`));
         this.child.on("exit", (code, signal) => this.#ended(`server exited (code ${code}, signal ${signal})`));
+        this.outOfTime = setTimeout(() => this.#stop(`out of time: the server had ${runMs / 1000}s for the whole run`), runMs);
         this.killOnExit = () => this.#kill();
         process.on("exit", this.killOnExit);
     }
@@ -81,7 +84,15 @@ export class LspClient {
         }
     }
 
+    #stop(reason) {
+        this.#ended(reason);
+        this.#kill();
+    }
+
     #read(chunk) {
+        if (this.exited !== null) {
+            return;
+        }
         this.buffer = Buffer.concat([this.buffer, chunk]);
         for (;;) {
             const headerEnd = this.buffer.indexOf("\r\n\r\n");
@@ -100,7 +111,13 @@ export class LspClient {
             }
             const body = this.buffer.toString("utf8", bodyStart, bodyStart + length);
             this.buffer = this.buffer.subarray(bodyStart + length);
-            this.#receive(JSON.parse(body));
+            try {
+                this.#receive(JSON.parse(body));
+            } catch (error) {
+                this.stderr += `\n${error.message}`;
+                this.#stop("server sent a message that cannot be read");
+                return;
+            }
         }
     }
 
@@ -118,7 +135,7 @@ export class LspClient {
         } else if (message.method === "experimental/serverStatus") {
             this.quiescent = message.params?.quiescent !== false;
         } else if (message.method === "textDocument/publishDiagnostics") {
-            this.diagnostics.set(message.params.uri, message.params.diagnostics ?? []);
+            this.diagnostics.set(pathOf(message.params.uri), message.params.diagnostics ?? []);
         } else if (this.pending.has(message.id)) {
             const { resolve, reject, timer } = this.pending.get(message.id);
             clearTimeout(timer);
@@ -176,8 +193,7 @@ export class LspClient {
                 reject(new Error(`timed out after ${this.limits.requestMs / 1000}s: ${method}`));
                 this.timeouts += 1;
                 if (this.timeouts === MAX_TIMEOUTS) {
-                    this.#ended(`server hung: ${MAX_TIMEOUTS} requests in a row timed out`);
-                    this.#kill();
+                    this.#stop(`server hung: ${MAX_TIMEOUTS} requests in a row timed out`);
                 }
             }, this.limits.requestMs);
             this.pending.set(id, { resolve, reject, timer });
@@ -209,8 +225,18 @@ export class LspClient {
                 await sleep(50);
             }
         }
+        clearTimeout(this.outOfTime);
         this.#kill();
         process.removeListener("exit", this.killOnExit);
+    }
+}
+
+/** The path a file URI names: servers differ in which characters they percent-encode. */
+export function pathOf(uri) {
+    try {
+        return fileURLToPath(uri);
+    } catch {
+        return uri;
     }
 }
 

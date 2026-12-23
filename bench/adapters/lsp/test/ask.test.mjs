@@ -4,7 +4,12 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
 
 import { askLsp, laneCopy } from "../ask.mjs";
 
@@ -188,4 +193,23 @@ test("parse errors: severity Error or none, sorted; a file the server was not sh
     ]), { parse_errors: [{ file: "a.x", line: 3, message: "early" }, { file: "a.x", line: 9, message: "late in a.x" }] });
     assert.deepEqual(await parse([]), { parse_errors: [] });
     assert.equal((await parse(null)).status, "unsupported");
+});
+
+test("the reasons for unsupported are counted from the answers' own notes, over the tasks the scorer calls so", async (t) => {
+    const dir = mkdtempSync(join(tmpdir(), "atelier-lsp-unsupported-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const answers = {
+        unadvertised: (await ask({ surface: "references" }, {}, { capabilities: {} })).answer,
+        unknown: (await ask({}, { "textDocument/definition": Object.assign(new Error("no"), { code: -32601 }) })).answer,
+        nameless: (await ask({ from: { symbol: null } }, {})).answer,
+        impossible: (await ask({ surface: "direction", kind: "uses_self" }, {})).answer,
+        unscorable: (await ask({ from: { symbol: null } }, {})).answer,
+        unseen: (await ask({ surface: "diagnostics" }, {}, { diagnosticsFor: async () => null })).answer,
+    };
+    const results = Object.keys(answers).map((id) => ({ id, verdict: id === "unscorable" ? "UNSCORABLE" : "UNSUPPORTED" }));
+    writeFileSync(join(dir, "answers.json"), JSON.stringify({ answers }));
+    writeFileSync(join(dir, "report.json"), JSON.stringify({ results }));
+    const script = fileURLToPath(new URL("../unsupported.mjs", import.meta.url));
+    const { stdout, stderr } = spawnSync(process.execPath, [script, join(dir, "answers.json"), join(dir, "report.json")], { encoding: "utf8" });
+    assert.match(stdout, /^Unsupported: 5 tasks, 2 where the server does not advertise .*; 1 where the question names no symbol.*; 1 where LSP has no request.*; 1 for another reason \(the configuration gives/, stderr);
 });

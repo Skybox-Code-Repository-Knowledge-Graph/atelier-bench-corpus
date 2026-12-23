@@ -16,6 +16,7 @@ const FIELDS = {
     args: [true, isStrings, "a list of strings"],
     languages: [true, (value) => isObject(value) && Object.entries(value).every(([ext, id]) => ext.startsWith(".") && isString(id)), "an object from extension (\".ts\") to language id"],
     dependencies: [false, isStrings, "a list of strings"],
+    components: [false, (value) => isObject(value) && Object.values(value).every(isString), "an object from name to the path of a JSON file"],
     initialization_options: [false, isObject, "an object"],
     settings: [false, isObject, "an object"],
 };
@@ -52,6 +53,25 @@ export function withRoot(value, root) {
         return value.map((item) => withRoot(item, root));
     }
     return isObject(value) ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, withRoot(item, root)])) : value;
+}
+
+/**
+ * The versions of the parts a server takes from the lane, such as the compiler that gives the
+ * answers: each file's `version`. Returns `{ versions }` or `{ problem }`.
+ */
+export function componentVersions(components = {}) {
+    const versions = {};
+    for (const [name, path] of Object.entries(components)) {
+        try {
+            versions[name] = JSON.parse(readFileSync(path, "utf8")).version;
+        } catch (error) {
+            return { problem: `components.${name}: ${error.message}` };
+        }
+        if (!isString(versions[name])) {
+            return { problem: `components.${name}: ${path} states no version` };
+        }
+    }
+    return { versions };
 }
 
 /** Does `output` state exactly `version`? A leading `v` is allowed; 1.2.3 is not found in 1.2.30. */

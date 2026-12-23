@@ -46,6 +46,7 @@ test("a configuration that cannot be used is refused with the field named", (t) 
     assert.match(problemOf({ ...VALID, languages: { ts: "typescript" } }), /languages must be/);
     assert.match(problemOf({ ...VALID, version_command: [] }), /version_command must be/);
     assert.match(problemOf({ ...VALID, settings: [] }), /settings must be an object/);
+    assert.match(problemOf({ ...VALID, components: { typescript: 5 } }), /components must be an object from name to the path/);
 });
 
 test("{root} is replaced in every string, at any depth", () => {
