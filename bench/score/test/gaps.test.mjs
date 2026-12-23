@@ -26,7 +26,8 @@ const DECIDED = {
     "go:resolution-arity-parameter-groups": { reason: /^kind arity: exact_count is the signature's parameter count/ },
     "typescript:def-method-overload": { reason: /returns only the overload signature the call matches/ },
     "typescript:def-overload": { reason: /parameter line inside the implementation signature/ },
-    "javascript:resolution-calculate-through-binding": { reason: /default binding's implementation .* or both implementations/ },
+    // the shared id resolution-calculate-through-binding, one rule in every lane
+    ...Object.fromEntries(LANES.map((lane) => [`${lane}:resolution-calculate-through-binding`, { rule: "resolution/dispatch" }])),
     // contains on resolution, kind lane_local (go)
     ...Object.fromEntries(["calculate", "customer", "dataset", "formatter-billing", "money", "ref-prefix"]
         .map((name) => [`go:lane-local-${name}`, { reason: /^kind lane_local with only `contains`: .* names no declaration and excludes no sibling lane/ }])),
@@ -127,6 +128,84 @@ test("resolution/merged-member: the member's own declaration passes; a half of t
     assert.equal(verdictOf("typescript", task, []), "FAIL");
 });
 
+// The contract's own declaration of calculate, per lane: what the call names, and not what it runs.
+const CONTRACT_CALCULATE = {
+    php: { file: "app/Contracts/InvoiceCalculator.php", needle: "public function calculate(RepairOrder $order): int;" },
+    rust: { file: "crates/atelier-core/src/contracts/invoice_calculator.rs", needle: "fn calculate(&self, order: &RepairOrder) -> Money;" },
+    typescript: { file: "packages/core/src/contracts/invoiceCalculator.ts", needle: "calculate(order: RepairOrder): Money;" },
+    javascript: { file: "packages/core/src/contracts/invoiceCalculator.js", needle: "import(\"../money.js\").Money} calculate" },
+    python: { file: "atelier_core/contracts/invoice_calculator.py", needle: "def calculate(self, order: \"RepairOrder\") -> Money: ..." },
+    go: { file: "core/contracts/invoicecalculator.go", needle: "\tCalculate(order *models.RepairOrder) money.Money" },
+};
+
+for (const lane of LANES) {
+    test(`resolution/dispatch: both implementations pass; one, the candidate alone, or an extra fails: ${lane}`, () => {
+        const task = taskOf(lane, "resolution-calculate-through-binding");
+        const both = task.expect.known_sites.map((site) => at(lane, site));
+        const [standard, rush] = both;
+        const candidate = at(lane, task.expect.candidate);
+        const contract = at(lane, CONTRACT_CALCULATE[lane]);
+        const asked = at(lane, task.from);
+        assert.equal(both.length, 2);
+        assert.deepEqual(candidate, standard, "the candidate is the standard calculator's");
+        assert.equal(verdictOf(lane, task, both), "PASS");
+        assert.equal(verdictOf(lane, task, [rush, standard]), "PASS", "the order is not judged");
+        assert.equal(verdictOf(lane, task, [candidate]), "FAIL", "the default binding alone is incomplete");
+        assert.equal(verdictOf(lane, task, [rush]), "FAIL");
+        assert.equal(verdictOf(lane, task, [contract]), "FAIL", "the contract's own declaration");
+        assert.equal(verdictOf(lane, task, [...both, contract]), "FAIL", "the contract's own declaration beside both");
+        assert.equal(verdictOf(lane, task, [candidate, contract]), "FAIL");
+        assert.equal(verdictOf(lane, task, [...both, asked]), "FAIL", "the line asked from is not neutral");
+        assert.equal(verdictOf(lane, task, [...both, { file: rush.file, line: rush.line + 1 }]), "FAIL", "an extra location");
+        assert.equal(verdictOf(lane, task, []), "FAIL");
+    });
+}
+
+test("resolution/dispatch scores that one id and no other task of any lane", () => {
+    const scored = LANES.flatMap((lane) => JSON.parse(readFileSync(join(REPO_ROOT, lane, "bench", "tasks.json"), "utf8")).tasks
+        .filter((task) => planTask(task, lane).rule === "resolution/dispatch")
+        .map((task) => `${lane}:${task.id}`));
+    assert.deepEqual(scored.sort(), LANES.map((lane) => `${lane}:resolution-calculate-through-binding`).sort());
+});
+
+test("a key of nearly the dispatch shape is refused, not scored", () => {
+    const task = taskOf("go", "resolution-calculate-through-binding");
+    const refused = (edit, reason) => {
+        const near = structuredClone(task);
+        edit(near.expect, near);
+        const plan = planTask(near, "go");
+        assert.equal(plan.scorable, false, `scored by ${plan.rule}`);
+        assert.match(plan.reason, reason);
+    };
+    const generic = /^target plus exact_count: meaning depends on kind$/;
+    refused((expect) => { expect.exact_count = 3; }, generic);
+    refused((expect) => { expect.candidate = CONTRACT_CALCULATE.go; }, generic);
+    refused((expect) => { expect.candidate = { file: CONTRACT_CALCULATE.go.file, needle: expect.candidate.needle }; }, generic);
+    refused((expect) => { expect.candidate = { file: expect.candidate.file, needle: CONTRACT_CALCULATE.go.needle }; }, generic);
+    refused((expect) => { delete expect.candidate; }, /./);
+    refused((expect) => { delete expect.known_sites[1].needle; }, generic);
+    refused((expect) => { expect.kind = "same_name"; }, generic);
+    refused((expect) => { expect.optional_sites = [CONTRACT_CALCULATE.go]; }, generic);
+    refused((expect) => { expect.known_sites = [expect.candidate]; expect.exact_count = 1; }, generic);
+    refused((expect) => { delete expect.known_sites; }, generic);
+    refused((_, near) => { near.surface = "definition"; }, generic);
+});
+
+test("resolution/dispatch reads must_not_include: an excluded entry fails both implementations", () => {
+    // No real key of this shape carries must_not_include; a synthetic one adds an entry the answer's text can trip.
+    const task = structuredClone(taskOf("go", "resolution-calculate-through-binding"));
+    task.expect.must_not_include = ["zz excluded by the key"];
+    const plan = planTask(task, "go");
+    assert.equal(plan.rule, "resolution/dispatch");
+    assert.ok(!plan.notScored.includes("must_not_include"), "must_not_include is read, not reported as not scored");
+    const locations = task.expect.known_sites.map((site) => at("go", site));
+    const context = { root: ROOT_OF("go"), lane: "go", scope: "repo" };
+    assert.equal(scoreTask(task, { locations }, context).verdict, "PASS");
+    const tripped = scoreTask(task, { locations, text: "zz excluded by the key" }, context);
+    assert.equal(tripped.verdict, "FAIL");
+    assert.match(tripped.detail, /excluded "zz excluded by the key" returned/);
+});
+
 test("definition/string-key: both selected declarations pass; one, or with the asked line or another declaration, fails", () => {
     const task = taskOf("python", "def-string-key-dispatch");
     const [open, completed] = task.expect.known_sites.map((site) => at("python", site));
@@ -224,9 +303,9 @@ test("a listed task carrying one key more than its refused shape gets the generi
 });
 
 // README "Exact rules" and the plan.mjs header say what `exact_count` beside a target means today:
-// the declarations a list names (resolution/merged-name, with merged-member reading the member
+// the declarations a list names (resolution/merged-name and resolution/dispatch, with merged-member reading the member
 // instead), or a parameter count (kind arity, refused). No rule reads it as an overload count.
-test("exact_count beside a target is scored only by the declaration_merge rules, and never as an overload count", () => {
+test("exact_count beside a target is scored only by the declaration_merge and dispatch rules, and never as an overload count", () => {
     const scoredBy = new Set();
     for (const lane of LANES) {
         for (const task of JSON.parse(readFileSync(join(REPO_ROOT, lane, "bench", "tasks.json"), "utf8")).tasks) {
@@ -242,7 +321,7 @@ test("exact_count beside a target is scored only by the declaration_merge rules,
             }
         }
     }
-    assert.deepEqual([...scoredBy].sort(), ["resolution/merged-member", "resolution/merged-name"]);
+    assert.deepEqual([...scoredBy].sort(), ["resolution/dispatch", "resolution/merged-member", "resolution/merged-name"]);
     for (const file of ["README.md", "lib/plan.mjs"]) {
         const text = readFileSync(join(REPO_ROOT, "bench", "score", file), "utf8");
         assert.doesNotMatch(text, /overload count/, `${file} still gives exact_count an overload meaning`);
