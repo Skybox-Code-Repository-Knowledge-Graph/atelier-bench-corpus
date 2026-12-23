@@ -91,12 +91,14 @@ servers of `koel` and `mybatis` run in this job alone.
 | `actix-web` | rust-analyzer | `cargo fetch --locked` (`Cargo.lock`), Rust 1.96.0 | 2 min |
 | `laravel-rust-demo` | rust-analyzer | `cargo fetch --locked` (`Cargo.lock`), Rust 1.100.1, which its `rust-toolchain.toml` names. The server is still the 1.96.0 one | 2 min |
 | `koel` | vue-language-server, [with typescript-language-server](../adapters/README.md#two-servers-for-vue) | `pnpm install --frozen-lockfile --ignore-scripts` (`pnpm-lock.yaml`), with the pnpm its `package.json` names and its own TypeScript 5.8.3. The front end only: no Composer packages | 3 min |
-| `mybatis` | jdtls | Nothing by the job. The server imports `pom.xml` itself and downloads what that needs, on Java 25, which the server requires and the repository's own CI uses | 2 min |
+| `mybatis` | jdtls | Nothing by the job. The server imports `pom.xml` itself and downloads what that needs, on Java 25, which the server requires and the repository's own CI uses. It works on the adapter's copy, so the check for changed files above says nothing about it | 2 min |
 
 - **What jdtls downloads.** 191 jars in December 2026, all from Maven Central: the dependencies of
   `pom.xml`, and the build plugins the import resolves with theirs. The server is asked once it has sent
-  `ServiceReady`, which it does when the import has ended; an import that fails makes every question an
-  `error`.
+  `ServiceReady`, which it does when the import has ended, well or not. Two failures make every question an
+  `error`: the server says `Error` (its start failed), or `ProjectStatus` `WARNING` (a project or its build
+  file has an error marker when the import ends). An import that fails without such a marker is only in the
+  server's own log and would not be seen here: the questions would be asked without the project.
 - **The missing dependencies change no verdict.** express, django and laravel were also asked with their
   dependencies installed, at the versions of that day (December 2026). Every answer was the same but
   one: a django callee list gained a line inside `asgiref`, and still passed.

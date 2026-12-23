@@ -50,9 +50,11 @@ test("a configuration that cannot be used is refused with the field named", (t) 
     assert.match(problemOf({ ...VALID, settings: [] }), /settings must be an object/);
     assert.match(problemOf({ ...VALID, components: { typescript: 5 } }), /components must be an object from name to the path/);
     assert.match(problemOf({ ...VALID, ready: { method: "x/status" } }), /ready must be an object with a method, its params/);
-    const beside = { command: "y", args: [], languages: { ".x": "x" } };
+    assert.match(problemOf({ ...VALID, ready: { method: "x/status", params: {}, failed: {} } }), /ready must be .* a list of the params of a failure/);
+    const beside = { version: "1", version_command: ["y", "--version"], command: "y", args: [], languages: { ".x": "x" } };
     assert.equal(problemOf({ ...VALID, beside }), undefined);
-    assert.match(problemOf({ ...VALID, beside: { ...beside, version: "1" } }), /unknown field beside\.version/);
+    assert.match(problemOf({ ...VALID, beside: { ...beside, name: "y" } }), /unknown field beside\.name/);
+    assert.match(problemOf({ ...VALID, beside: { ...beside, version: undefined } }), /beside\.version must be a non-empty string/);
     assert.match(problemOf({ ...VALID, beside: { ...beside, command: undefined } }), /beside\.command must be a non-empty string/);
     assert.match(problemOf({ ...VALID, beside: { ...beside, forward: { notification: "x/ask" } } }), /beside\.forward must be an object with a notification/);
 });

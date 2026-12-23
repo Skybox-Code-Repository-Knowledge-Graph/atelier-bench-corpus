@@ -142,13 +142,18 @@ test("a warning is told once per message and does not stop the run", async (t) =
 });
 
 test("a server with a ready signal is not asked before it, and not at all when it says it failed", async () => {
-    const ready = { method: "fake/status", params: { type: "Ready" }, failed: { type: "Error" } };
+    const ready = { method: "fake/status", params: { type: "Ready" }, failed: [{ type: "Cancelled" }, { type: "Error" }] };
     const { answers } = await session("signal", definitions(2), {}, { ready });
     assert.deepEqual(answers["def-2"], { locations: [{ file: "src/app.txt", line: 1 }] });
     const failed = await session("signal-failed", definitions(1), {}, { ready });
     assert.deepEqual(failed.answers["def-1"], { status: "error", detail: 'the server sent fake/status {"type":"Error","message":"import failed"}' });
     const never = await session("signal-never", definitions(1), { quietMs: 1_500 }, { ready });
     assert.deepEqual(never.answers["def-1"], { status: "error", detail: "not ready: still busy after 1.5s" });
+    // Said when it had been ready for a while: no question from there on is a miss.
+    const later = await session("signal-later", definitions(20), {}, { ready });
+    assert.deepEqual(later.answers["def-4"], { locations: [{ file: "src/app.txt", line: 1 }] });
+    assert.deepEqual(later.answers["def-5"], { status: "error", detail: 'the server sent fake/status {"type":"Error","message":"project lost"}' });
+    assert.deepEqual(later.answers["def-20"], later.answers["def-5"]);
 });
 
 test("two servers beside each other are both asked, and the requests of the first reach the second", async () => {
@@ -158,7 +163,7 @@ test("two servers beside each other are both asked, and the requests of the firs
         languages: { ".txt": "plaintext" },
         forward: { notification: "fake/ask", command: "fake.run", reply: "fake/told" },
     };
-    const questions = [...definitions(2), question("hover", "hover"), question("callers", "call_hierarchy", { direction: "callers" }), question("impl", "implementation"), question("broken", "diagnostics")];
+    const questions = [...definitions(2), question("hover", "hover"), question("refs", "references"), question("callers", "call_hierarchy", { direction: "callers" }), question("impl", "implementation"), question("broken", "diagnostics")];
     const { answers, problem } = await session("asker", questions, {}, { beside });
     assert.equal(problem, undefined);
     const alpha = { file: "src/app.txt", line: 1 };
@@ -167,7 +172,9 @@ test("two servers beside each other are both asked, and the requests of the firs
         "def-1": { locations: [alpha, alpha] },
         "def-2": { locations: [alpha, alpha] },
         // The one beside comes first; the other was told what the command answered.
-        hover: { text: 'helper\nasker\n[[7,"fake.run kind-of"]]' },
+        hover: { text: 'helper\nasker\n[[7,"fake.run kind-of"],[8,null]]' },
+        // The one beside answered, the other has no such method.
+        refs: { status: "error", detail: "-32601: Unhandled method" },
         // Only the one beside has a call hierarchy.
         callers: { locations: [{ file: "src/app.txt", line: 3 }] },
         impl: { status: "unsupported", note: "implementationProvider is not advertised" },
@@ -176,6 +183,25 @@ test("two servers beside each other are both asked, and the requests of the firs
     // A file only one of them is shown is asked of that one alone.
     const apart = await session("asker", definitions(2), {}, { beside: { ...beside, languages: { ".none": "none" } } });
     assert.deepEqual(apart.answers["def-2"], { locations: [alpha] });
+});
+
+const besideIn = (mode) => ({ command: process.execPath, args: [join(HERE, "fake-server.mjs"), mode], languages: { ".txt": "plaintext" } });
+
+test("a hierarchy item goes back to the server that gave it, and a ready signal is waited for from its own server", async () => {
+    const alpha = { file: "src/app.txt", line: 1 };
+    const callers = await session("helper", [question("callers", "call_hierarchy", { direction: "callers" })], {}, { beside: besideIn("normal") });
+    assert.deepEqual(callers.answers.callers, { locations: [{ file: "src/app.txt", line: 3 }] });
+    const ready = { method: "fake/status", params: { type: "Ready" } };
+    const signal = await session("signal", definitions(2), {}, { ready, beside: besideIn("normal") });
+    assert.deepEqual(signal.answers["def-2"], { locations: [alpha, alpha] });
+});
+
+test("a pair is asked when both are quiet at once, within the time one server has", async () => {
+    // Quiet long before the other, and loading again when that one is done.
+    const woken = await session("status", definitions(2), { quietMs: 8_000 }, { beside: besideIn("wakes") });
+    assert.equal(woken.problem, undefined);
+    const turns = await session("turns-1", definitions(1), { silenceMs: 400, quietMs: 4_000, runMs: 12_000 }, { beside: besideIn("turns-2") });
+    assert.deepEqual(turns.answers["def-1"], { status: "error", detail: "not ready: still busy after 4s" });
 });
 
 test("a pair whose second server ends has no answers from then on", async () => {

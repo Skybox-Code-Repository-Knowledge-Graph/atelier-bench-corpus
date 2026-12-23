@@ -34,7 +34,10 @@ export async function askAll(config, lane, questions, { env, limits = {} }) {
         if (method !== beside.forward.notification) {
             return;
         }
-        const [[id, command, argument]] = params;
+        const [id, command, argument] = Array.isArray(params?.[0]) ? params[0] : [];
+        if (typeof command !== "string") {
+            return;
+        }
         const reply = await clients[0].request("workspace/executeCommand", { command: beside.forward.command, arguments: [command, argument] }).catch(() => null);
         clients[1].notify(beside.forward.reply, [[id, reply?.body ?? null]]);
     }
@@ -113,30 +116,35 @@ export async function askAll(config, lane, questions, { env, limits = {} }) {
 
 /** Wait until every server is quiet at the same time: one of a pair can wake the other. */
 async function quiet(clients) {
+    const from = Date.now();
     do {
-        await Promise.all(clients.map((client) => client.quiet()));
+        await Promise.all(clients.map((client) => client.quiet(from)));
     } while (clients.length > 1 && !clients.every((client) => client.isQuiet()));
 }
 
 /**
  * Two servers asked as one, the way an editor with both attached to a file does: every server that has
  * the file and advertises the request is asked, and their replies are put together, none chosen or
- * dropped. A hierarchy item goes back to the server it came from.
+ * dropped. A hierarchy item goes back to the server it came from. An error reply of one is an error, "method
+ * not found" included: it says nothing of the other.
  */
 function pair(servers) {
     const owners = new WeakMap();
+    const ask = (client, method, params) => client.request(method, params).catch((error) => {
+        throw error.code === METHOD_NOT_FOUND ? new Error(`${error.code}: ${error.message}`) : error;
+    });
     return {
         capabilities: Object.assign({}, ...servers.map(({ capabilities }) => Object.fromEntries(Object.entries(capabilities).filter(([, value]) => value)))),
         async request(method, params) {
             if (params.item !== undefined) {
-                return owners.get(params.item).request(method, params);
+                return ask(owners.get(params.item), method, params);
             }
             const asked = servers.filter(({ capabilities, documents }) => capabilities[PROVIDERS[method]] && documents.has(params.textDocument.uri));
             if (asked.length === 0) {
                 throw Object.assign(new Error("no server for this file has the request"), { code: METHOD_NOT_FOUND });
             }
             const replies = await Promise.all(asked.map(async ({ client }) => {
-                const reply = await client.request(method, params);
+                const reply = await ask(client, method, params);
                 if (method.startsWith("textDocument/prepare")) {
                     (reply ?? []).forEach((item) => owners.set(item, client));
                 }

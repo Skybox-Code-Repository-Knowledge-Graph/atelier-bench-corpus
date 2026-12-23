@@ -2,7 +2,8 @@
 // It speaks LSP over stdio and answers for the scorer fixture (bench/score/test/fixture/lane), where
 // `alpha` is declared on line 1 of src/app.txt. Each mode but "normal" misbehaves in one way. The
 // "health-" modes send what rust-analyzer says of itself in `experimental/serverStatus`, the "signal" modes
-// a notification of their own when they are ready. "asker" and "helper" are the two servers of a pair.
+// a notification of their own when they are ready. "asker" and "helper" are the two servers of a pair,
+// "wakes" loads a second time and dies when it is asked meanwhile, "turns-1" and "turns-2" load in turn.
 
 import process from "node:process";
 
@@ -20,7 +21,7 @@ let app = null;
 let latest = null;
 let configuration = null;
 let quiescent = true;
-let told = null;
+const told = new Map();
 let buffer = Buffer.alloc(0);
 
 function send(message, { split = false } = {}) {
@@ -33,6 +34,14 @@ function send(message, { split = false } = {}) {
         setTimeout(() => process.stdout.write(framed.subarray(cut)), 20);
     } else {
         process.stdout.write(framed);
+    }
+}
+let loading = false;
+/** Work-done progress that is open while the server loads. Says nothing when nothing changes. */
+function load(on) {
+    if (on !== loading) {
+        loading = on;
+        send({ method: "$/progress", params: { token: 2, value: { kind: on ? "begin" : "end" } } });
     }
 }
 const status = (health, message) => send({ method: "experimental/serverStatus", params: { health, quiescent, message } });
@@ -59,17 +68,27 @@ function receive({ id, method, params, result }) {
             setTimeout(() => send({ method: "$/progress", params: { token: 1, value: { kind: "end" } } }), 150);
         }
         if (mode.startsWith("signal")) {
-            // Silent for longer than a quiet server is, then ready. "signal-failed" says before it that it failed.
+            // Silent for longer than a quiet server is, then ready. "signal-failed" says that it failed and no
+            // more; "signal-later" says it when it has been ready for a while.
             quiescent = false;
             setTimeout(() => {
                 quiescent = true;
                 if (mode === "signal-failed") {
                     send({ method: "fake/status", params: { type: "Error", message: "import failed" } });
                 }
-                if (mode !== "signal-never") {
+                if (mode === "signal" || mode === "signal-later") {
                     send({ method: "fake/status", params: { type: "Ready", message: "x" } });
                 }
             }, 1_000);
+        }
+        if (mode === "wakes") {
+            setTimeout(() => load(true), 700);
+            setTimeout(() => load(false), 2_500);
+        }
+        if (mode.startsWith("turns-")) {
+            // By the clock both have: 1.4 of every 2.4 seconds each, so one of the two is always loading.
+            const shift = mode === "turns-1" ? 0 : 1_200;
+            setInterval(() => load((Date.now() + shift) % 2_400 < 1_400), 20);
         }
         if (mode === "status") {
             // Loads for a second and says so once, with no progress open and nothing else sent.
@@ -104,7 +123,10 @@ function receive({ id, method, params, result }) {
         latest = params.textDocument.uri;
         app = latest.endsWith("src/app.txt") ? latest : app;
         if (mode === "asker") {
-            send({ method: "fake/ask", params: [[7, "kind-of", { uri: latest }]] });
+            // Three shapes that are no request, one that is answered, and one the command refuses.
+            for (const params of [undefined, {}, [[6]], [[7, "kind-of", { uri: latest }]], [[8, "refuse"]]]) {
+                send({ method: "fake/ask", params });
+            }
         }
         setTimeout((uri) => {
             if (uri === latest && mode !== "silent") {
@@ -117,6 +139,12 @@ function receive({ id, method, params, result }) {
         const count = asked.get(method);
         if (mode === "health-later" && count === 25) {
             status("error", "lost the workspace");
+        }
+        if (mode === "signal-later" && count === 25) {
+            send({ method: "fake/status", params: { type: "Error", message: "project lost" } });
+        }
+        if (mode === "wakes" && loading) {
+            process.exit(3);
         }
         if (mode === "crash" && count === 25) {
             process.stderr.write("fatal: out of memory\n");
@@ -132,20 +160,24 @@ function receive({ id, method, params, result }) {
             send({ id, result: count === 1 || !quiescent ? null : place(1) });
         }
     } else if (method === "fake/told") {
-        told = params;
+        params.forEach(([key, body]) => told.set(key, body));
+    } else if (method === "workspace/executeCommand" && params.arguments[0] === "refuse") {
+        send({ id, error: { code: -32603, message: "refused" } });
     } else if (method === "workspace/executeCommand") {
         send({ id, result: { body: `${params.command} ${params.arguments[0]}` } });
     } else if (method === "textDocument/prepareCallHierarchy") {
         send({ id, result: [{ name: "alpha", uri: app, range: place(1).range, selectionRange: place(1).range }] });
-    } else if (method === "callHierarchy/incomingCalls") {
+    } else if (mode === "helper" && method === "callHierarchy/incomingCalls") {
         send({ id, result: [{ from: params.item, fromRanges: [place(3).range] }] });
     } else if (mode === "asker" && method === "textDocument/hover") {
-        send({ id, result: { contents: ["asker", JSON.stringify(told)] } });
+        send({ id, result: { contents: ["asker", JSON.stringify([...told])] } });
     } else if (mode === "helper" && method === "textDocument/hover") {
         send({ id, result: { contents: "helper" } });
     } else if (method === "textDocument/hover") {
         send({ id, result: { contents: { kind: "markdown", value: `alpha declaration, é, ${JSON.stringify(configuration)}` } } }, { split: true });
-    } else if (method === "textDocument/references") {
+    } else if (mode === "helper" && method === "textDocument/references") {
+        send({ id, result: [place(3)] });
+    } else if (method === "textDocument/references" || method === "callHierarchy/incomingCalls") {
         send({ id, error: { code: -32601, message: "Unhandled method" } });
     } else if (method === "textDocument/documentSymbol") {
         send({ id, error: { code: -32603, message: `cannot list ${app}\nat somewhere` } });

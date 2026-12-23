@@ -86,6 +86,7 @@ test("a run that cannot be made exits 2 with a message, and writes nothing", (t)
     };
     const same = (args) => args;
     refused({ version: "1.2.4" }, same, /does not report 1\.2\.4: fake-server v1\.2\.3/);
+    refused({ beside: { version: "1.2.4", version_command: [process.execPath, FAKE, "--version"], command: process.execPath, args: [FAKE, "helper"], languages: {} } }, same, /does not report 1\.2\.4: fake-server v1\.2\.3/);
     refused({ version_command: ["/absent/server"] }, same, /does not report 1\.2\.3: .*ENOENT/);
     refused({ components: { engine: "{root}/absent.json" } }, same, /components\.engine: .*ENOENT/);
     refused({ components: { engine: "{root}/bench/tasks.json" } }, same, /components\.engine: .*states no version/);

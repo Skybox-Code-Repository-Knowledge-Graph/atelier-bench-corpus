@@ -21,8 +21,14 @@
     "params": {
       "type": "ServiceReady"
     },
-    "failed": {
-      "type": "Error"
-    }
+    "failed": [
+      {
+        "type": "Error"
+      },
+      {
+        "type": "ProjectStatus",
+        "message": "WARNING"
+      }
+    ]
   }
 }

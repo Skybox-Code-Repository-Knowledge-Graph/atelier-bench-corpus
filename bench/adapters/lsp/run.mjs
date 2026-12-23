@@ -75,11 +75,12 @@ async function main(args) {
         mkdirSync(state, { recursive: true });
         const env = { ...process.env, NO_COLOR: "1", ...Object.fromEntries(["CACHE", "CONFIG", "DATA", "STATE"].map((kind) => [`XDG_${kind}_HOME`, join(state, kind.toLowerCase())])) };
 
-        const [command, ...versionArgs] = config.version_command;
-        const reported = spawnSync(command, versionArgs, { cwd: root, env, encoding: "utf8", timeout: VERSION_MS, killSignal: "SIGKILL" });
-        const output = `${reported.stdout ?? ""}${reported.stderr ?? ""}`;
-        if (reported.error || !statesVersion(output, config.version)) {
-            return fail(`${config.version_command.join(" ")} does not report ${config.version}: ${reported.error?.message ?? output.trim().slice(0, 300)}`);
+        for (const { version, version_command: [command, ...versionArgs] } of [config, ...(config.beside ? [config.beside] : [])]) {
+            const reported = spawnSync(command, versionArgs, { cwd: root, env, encoding: "utf8", timeout: VERSION_MS, killSignal: "SIGKILL" });
+            const output = `${reported.stdout ?? ""}${reported.stderr ?? ""}`;
+            if (reported.error || !statesVersion(output, version)) {
+                return fail(`${[command, ...versionArgs].join(" ")} does not report ${version}: ${reported.error?.message ?? output.trim().slice(0, 300)}`);
+            }
         }
 
         const { versions, problem: unknown } = componentVersions(config.components);

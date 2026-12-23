@@ -49,8 +49,9 @@ export class LspClient {
         this.timeouts = 0;
         this.progress = new Set();
         this.quiescent = true;
-        /** The `ready` notification while it has not come; null when it has, or none is configured. */
-        this.awaited = ready;
+        this.signal = ready;
+        /** Is the `ready` notification still to come? */
+        this.awaited = ready !== null;
         this.onNotification = onNotification;
         /** Why the server cannot answer, by its own `health`; null when it does not say "error". */
         this.unhealthy = null;
@@ -162,16 +163,16 @@ export class LspClient {
         }
     }
 
-    /** Is this the notification that says the server is ready, or the one that says it never will be? */
+    /** Is this the notification that says the server is ready, or one that says it failed, then or later? */
     #signal({ method, params }) {
-        const says = (expected) => expected !== undefined && Object.entries(expected).every(([key, value]) => params?.[key] === value);
-        if (method !== this.awaited?.method) {
+        const says = (expected) => Object.entries(expected).every(([key, value]) => params?.[key] === value);
+        if (method !== this.signal?.method) {
             return;
         }
-        if (says(this.awaited.failed)) {
-            this.unhealthy = `the server sent ${method} ${JSON.stringify(params)}`;
-        } else if (says(this.awaited.params)) {
-            this.awaited = null;
+        if (this.signal.failed?.some(says)) {
+            this.#stop(`the server sent ${method} ${JSON.stringify(params)}`);
+        } else if (says(this.signal.params)) {
+            this.awaited = false;
         }
     }
 
@@ -242,13 +243,15 @@ export class LspClient {
 
     /** Has the server been quiet for long enough, counted from `from` at the earliest? */
     isQuiet(from = 0) {
-        return this.progress.size === 0 && this.quiescent && this.awaited === null && Date.now() - Math.max(from, this.lastHeard) >= this.limits.silenceMs;
+        return this.progress.size === 0 && this.quiescent && !this.awaited && Date.now() - Math.max(from, this.lastHeard) >= this.limits.silenceMs;
     }
 
-    /** Wait until the server is quiet (bench/adapters/README.md, Warm-up). Throws when it never is, or says it is broken. */
-    async quiet() {
+    /**
+     * Wait until the server is quiet (bench/adapters/README.md, Warm-up). Throws when it never is, or says
+     * it is broken. The time it has for that runs from `from`.
+     */
+    async quiet(from = Date.now()) {
         const { silenceMs, quietMs } = this.limits;
-        const from = Date.now();
         while (!this.isQuiet(from)) {
             if (this.exited !== null) {
                 throw new Error(this.exited);

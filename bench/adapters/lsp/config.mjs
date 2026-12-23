@@ -9,18 +9,18 @@ const isObject = (value) => typeof value === "object" && value !== null && !Arra
 
 /** How a server is started and spoken to. Field to [required, check, what it must be]. */
 const SERVER_FIELDS = {
+    version: [true, isString, "a non-empty string"],
+    version_command: [true, (value) => isStrings(value) && value.length > 0, "a non-empty list of strings"],
     command: [true, isString, "a non-empty string"],
     args: [true, isStrings, "a list of strings"],
     languages: [true, (value) => isObject(value) && Object.entries(value).every(([ext, id]) => ext.startsWith(".") && isString(id)), "an object from extension (\".ts\") to language id"],
     initialization_options: [false, isObject, "an object"],
     settings: [false, isObject, "an object"],
-    ready: [false, (value) => isObject(value) && isString(value.method) && isObject(value.params) && (value.failed === undefined || isObject(value.failed)), "an object with a method, its params and, if there is one, the params of a failure"],
+    ready: [false, (value) => isObject(value) && isString(value.method) && isObject(value.params) && (value.failed === undefined || (Array.isArray(value.failed) && value.failed.every(isObject))), "an object with a method, its params and, if there are any, a list of the params of a failure"],
 };
 
 const FIELDS = {
     name: [true, isString, "a non-empty string"],
-    version: [true, isString, "a non-empty string"],
-    version_command: [true, (value) => isStrings(value) && value.length > 0, "a non-empty list of strings"],
     ...SERVER_FIELDS,
     dependencies: [false, isStrings, "a list of strings"],
     components: [false, (value) => isObject(value) && Object.values(value).every(isString), "an object from name to the path of a JSON file"],
