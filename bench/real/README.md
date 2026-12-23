@@ -91,13 +91,14 @@ the next. The job stops when an install has changed a tracked file.
 - **typescript-language-server fetches type packages by itself** (`@types/node` for express), from the
   npm registry and at no version stated here. `def-view-resolve-variable` fails for the place in
   `@types/node` that the server returns beside the right one, so its verdict hangs on that download.
-- **A place in a dependency counts against an exact answer**, as in the lanes. `impl-render` in gin fails
-  for one type in `gin-contrib/sse` that does implement the interface; `impl-http-middleware` in
-  laravel-rust-demo gets 23 places from the framework's crates. A tool that is given the repository alone
-  never sees those.
-- **Ready means ready.** The warm-up waits for 10 seconds of silence. With 90 seconds the answers were
-  byte-identical on the six repositories other than nest, where the server still ran out of memory at the
-  time.
+- **Known limit: a place in a dependency counts against an exact answer**, as in the lanes. With the
+  dependencies installed a server may return true implementations from them. `impl-render` in gin fails
+  for one type in `gin-contrib/sse`, `impl-http-middleware` in laravel-rust-demo for 23 places in the
+  framework's crates. A tool that is given the repository alone never sees those.
+- **typescript-language-server may use 12 GB of memory.** Its own default runs out on nest once all 1,904
+  files are open, and without the setting all 39 answers are `error`.
+- **The servers were ready when asked.** The warm-up waits for 10 seconds of silence. With 90 seconds the
+  answers of all seven were byte-identical.
 
 ## The keys
 
