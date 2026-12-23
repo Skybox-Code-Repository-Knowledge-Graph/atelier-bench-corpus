@@ -74,6 +74,23 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/skybox" --no-save --no-audit --no-fund "@skylence-ai/skybox@${SKYBOX_VERSION}"
           "$RUNNER_TEMP/skybox/node_modules/.bin/skybox" --version
 
+      # The php keys under vendor/ resolve only in a checkout that has the packages. The scorer reads
+      # them there; the tool still gets a copy without vendor/, so nothing it sees changes.
+      # --no-scripts: the lane's scripts write generated files outside vendor/, which would be copied.
+      - name: Set up PHP 8.4 (php lane, for the vendor/ keys)
+        if: matrix.lane == 'php'
+        uses: shivammathur/setup-php@2.37.2
+        with:
+          php-version: "8.4"
+          extensions: sqlite3, pdo_sqlite, mbstring, intl
+          coverage: none
+          tools: composer:v2
+
+      - name: composer install (php lane, for the vendor/ keys)
+        if: matrix.lane == 'php'
+        working-directory: php
+        run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+
       - name: Ask (lane scope; raw protocol, anchored for the other surfaces)
         run: >
           node bench/adapters/skybox/run.mjs
@@ -171,6 +188,23 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/cbm" --no-save --no-audit --no-fund "codebase-memory-mcp@${CBM_VERSION}"
           "$RUNNER_TEMP/cbm/node_modules/.bin/codebase-memory-mcp" --version
+
+      # The php keys under vendor/ resolve only in a checkout that has the packages. The scorer reads
+      # them there; the tool still gets a copy without vendor/, so nothing it sees changes.
+      # --no-scripts: the lane's scripts write generated files outside vendor/, which would be copied.
+      - name: Set up PHP 8.4 (php lane, for the vendor/ keys)
+        if: matrix.lane == 'php'
+        uses: shivammathur/setup-php@2.37.2
+        with:
+          php-version: "8.4"
+          extensions: sqlite3, pdo_sqlite, mbstring, intl
+          coverage: none
+          tools: composer:v2
+
+      - name: composer install (php lane, for the vendor/ keys)
+        if: matrix.lane == 'php'
+        working-directory: php
+        run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
 
       - name: Ask (lane scope; raw protocol, file protocol for document_symbol and the parse behaviour)
         run: >
