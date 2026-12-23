@@ -14,6 +14,7 @@ const SERVER_FIELDS = {
     languages: [true, (value) => isObject(value) && Object.entries(value).every(([ext, id]) => ext.startsWith(".") && isString(id)), "an object from extension (\".ts\") to language id"],
     initialization_options: [false, isObject, "an object"],
     settings: [false, isObject, "an object"],
+    definition_links: [false, (value) => typeof value === "boolean", "true or false"],
     ready: [false, (value) => isObject(value) && isString(value.method) && isObject(value.params) && (value.failed === undefined || isObject(value.failed)), "an object with a method, its params and, if there is one, the params of a failure"],
 };
 

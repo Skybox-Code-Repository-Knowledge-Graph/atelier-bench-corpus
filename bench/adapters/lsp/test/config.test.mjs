@@ -50,6 +50,7 @@ test("a configuration that cannot be used is refused with the field named", (t) 
     assert.match(problemOf({ ...VALID, settings: [] }), /settings must be an object/);
     assert.match(problemOf({ ...VALID, components: { typescript: 5 } }), /components must be an object from name to the path/);
     assert.match(problemOf({ ...VALID, ready: { method: "x/status" } }), /ready must be an object with a method, its params/);
+    assert.match(problemOf({ ...VALID, definition_links: "yes" }), /definition_links must be true or false/);
     const beside = { command: "y", args: [], languages: { ".x": "x" } };
     assert.equal(problemOf({ ...VALID, beside }), undefined);
     assert.match(problemOf({ ...VALID, beside: { ...beside, version: "1" } }), /unknown field beside\.version/);

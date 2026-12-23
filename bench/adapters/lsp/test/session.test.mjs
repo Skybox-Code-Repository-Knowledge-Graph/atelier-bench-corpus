@@ -151,6 +151,13 @@ test("a server with a ready signal is not asked before it, and not at all when i
     assert.deepEqual(never.answers["def-1"], { status: "error", detail: "not ready: still busy after 1.5s" });
 });
 
+test("a server is told that the client takes definition links only when its configuration says so", async () => {
+    const plain = await session("links", definitions(1));
+    assert.deepEqual(plain.answers["def-1"], { locations: [{ file: "src/app.txt", line: 3 }] });
+    const linked = await session("links", definitions(1), {}, { definition_links: true });
+    assert.deepEqual(linked.answers["def-1"], { locations: [{ file: "src/app.txt", line: 1 }] });
+});
+
 test("two servers beside each other are both asked, and the requests of the first reach the second", async () => {
     const beside = {
         command: process.execPath,

@@ -40,7 +40,8 @@
     "initialization_options": {
       "maxTsServerMemory": 12288,
       "tsserver": {
-        "path": "{root}/node_modules/typescript/lib/tsserver.js"
+        "path": "{root}/node_modules/typescript/lib/tsserver.js",
+        "useSyntaxServer": "never"
       },
       "plugins": [
         {
@@ -52,6 +53,7 @@
         }
       ]
     },
+    "definition_links": true,
     "forward": {
       "notification": "tsserver/request",
       "command": "typescript.tsserverRequest",
