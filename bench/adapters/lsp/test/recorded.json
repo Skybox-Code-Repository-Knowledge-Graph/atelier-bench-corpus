@@ -1,0 +1,2923 @@
+[
+ {
+  "server": "gopls",
+  "version": "0.24.0",
+  "lane": "go",
+  "capabilities": {
+   "definitionProvider": true,
+   "referencesProvider": true,
+   "implementationProvider": true,
+   "hoverProvider": true,
+   "documentSymbolProvider": true,
+   "callHierarchyProvider": true,
+   "typeHierarchyProvider": true
+  },
+  "questions": [
+   {
+    "question": {
+     "id": "def-struct-tag",
+     "surface": "definition",
+     "kind": null,
+     "direction": null,
+     "from": {
+      "file": "tests/http_test.go",
+      "needle": "\tif body[\"reference\"] != \"AT-2026-000001\" {",
+      "symbol": "reference",
+      "line": 31,
+      "text": "\tif body[\"reference\"] != \"AT-2026-000001\" {"
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/definition",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/tests/http_test.go"
+       },
+       "position": {
+        "line": 30,
+        "character": 10
+       }
+      },
+      "result": null
+     }
+    ]
+   },
+   {
+    "question": {
+     "id": "refs-promotion-depth-loser",
+     "surface": "references",
+     "kind": null,
+     "direction": null,
+     "from": {
+      "file": "core/workshop/ticket.go",
+      "needle": "func (l Labels) Summary() string {",
+      "symbol": "Summary",
+      "line": 15,
+      "text": "func (l Labels) Summary() string {"
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/references",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/core/workshop/ticket.go"
+       },
+       "position": {
+        "line": 14,
+        "character": 16
+       },
+       "context": {
+        "includeDeclaration": false
+       }
+      },
+      "result": [
+       {
+        "uri": "file:///lane/core/workshop/ticket.go",
+        "range": {
+         "start": {
+          "line": 60,
+          "character": 56
+         },
+         "end": {
+          "line": 60,
+          "character": 63
+         }
+        }
+       },
+       {
+        "uri": "file:///lane/tests/workshop_test.go",
+        "range": {
+         "start": {
+          "line": 30,
+          "character": 25
+         },
+         "end": {
+          "line": 30,
+          "character": 32
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "question": {
+     "id": "docsym-report-registry",
+     "surface": "document_symbol",
+     "kind": null,
+     "direction": null,
+     "from": {
+      "file": "atelier/reports/registry.go",
+      "needle": "var registry = support.NewRegistry[contracts.ReportContract]()",
+      "line": 11,
+      "text": "var registry = support.NewRegistry[contracts.ReportContract]()"
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/documentSymbol",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/atelier/reports/registry.go"
+       }
+      },
+      "result": [
+       {
+        "name": "registry",
+        "kind": 13,
+        "range": {
+         "start": {
+          "line": 10,
+          "character": 4
+         },
+         "end": {
+          "line": 10,
+          "character": 62
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 10,
+          "character": 4
+         },
+         "end": {
+          "line": 10,
+          "character": 12
+         }
+        }
+       },
+       {
+        "name": "Register",
+        "detail": "func(report contracts.ReportContract)",
+        "kind": 12,
+        "range": {
+         "start": {
+          "line": 13,
+          "character": 0
+         },
+         "end": {
+          "line": 15,
+          "character": 1
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 13,
+          "character": 5
+         },
+         "end": {
+          "line": 13,
+          "character": 13
+         }
+        }
+       },
+       {
+        "name": "All",
+        "detail": "func() []contracts.ReportContract",
+        "kind": 12,
+        "range": {
+         "start": {
+          "line": 18,
+          "character": 0
+         },
+         "end": {
+          "line": 20,
+          "character": 1
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 18,
+          "character": 5
+         },
+         "end": {
+          "line": 18,
+          "character": 8
+         }
+        }
+       },
+       {
+        "name": "BySlug",
+        "detail": "func(slug string) (contracts.ReportContract, bool)",
+        "kind": 12,
+        "range": {
+         "start": {
+          "line": 23,
+          "character": 0
+         },
+         "end": {
+          "line": 25,
+          "character": 1
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 23,
+          "character": 5
+         },
+         "end": {
+          "line": 23,
+          "character": 11
+         }
+        }
+       },
+       {
+        "name": "Slugs",
+        "detail": "func() []string",
+        "kind": 12,
+        "range": {
+         "start": {
+          "line": 28,
+          "character": 0
+         },
+         "end": {
+          "line": 30,
+          "character": 1
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 28,
+          "character": 5
+         },
+         "end": {
+          "line": 28,
+          "character": 10
+         }
+        }
+       },
+       {
+        "name": "Count",
+        "detail": "func() int",
+        "kind": 12,
+        "range": {
+         "start": {
+          "line": 33,
+          "character": 0
+         },
+         "end": {
+          "line": 35,
+          "character": 1
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 33,
+          "character": 5
+         },
+         "end": {
+          "line": 33,
+          "character": 10
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "question": {
+     "id": "card-complete-hub",
+     "surface": "call_hierarchy",
+     "kind": null,
+     "direction": "callers",
+     "from": {
+      "file": "core/models/repairorder.go",
+      "needle": "func (o *RepairOrder) Complete(changedBy string) error {",
+      "symbol": "Complete",
+      "line": 67,
+      "text": "func (o *RepairOrder) Complete(changedBy string) error {"
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/prepareCallHierarchy",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/core/models/repairorder.go"
+       },
+       "position": {
+        "line": 66,
+        "character": 22
+       }
+      },
+      "result": [
+       {
+        "name": "Complete",
+        "kind": 12,
+        "detail": "atelier.example/lane/core/models • repairorder.go",
+        "uri": "file:///lane/core/models/repairorder.go",
+        "range": {
+         "start": {
+          "line": 66,
+          "character": 22
+         },
+         "end": {
+          "line": 66,
+          "character": 30
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 66,
+          "character": 22
+         },
+         "end": {
+          "line": 66,
+          "character": 30
+         }
+        }
+       }
+      ]
+     },
+     {
+      "method": "callHierarchy/incomingCalls",
+      "params": {
+       "item": {
+        "name": "Complete",
+        "kind": 12,
+        "detail": "atelier.example/lane/core/models • repairorder.go",
+        "uri": "file:///lane/core/models/repairorder.go",
+        "range": {
+         "start": {
+          "line": 66,
+          "character": 22
+         },
+         "end": {
+          "line": 66,
+          "character": 30
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 66,
+          "character": 22
+         },
+         "end": {
+          "line": 66,
+          "character": 30
+         }
+        }
+       }
+      },
+      "result": [
+       {
+        "from": {
+         "name": "TestCompleteClosesAnOrderUnderRepair",
+         "kind": 12,
+         "detail": "atelier.example/lane/core/models • lifecycle_test.go",
+         "uri": "file:///lane/tests/lifecycle_test.go",
+         "range": {
+          "start": {
+           "line": 12,
+           "character": 5
+          },
+          "end": {
+           "line": 12,
+           "character": 41
+          }
+         },
+         "selectionRange": {
+          "start": {
+           "line": 12,
+           "character": 5
+          },
+          "end": {
+           "line": 12,
+           "character": 41
+          }
+         }
+        },
+        "fromRanges": [
+         {
+          "start": {
+           "line": 15,
+           "character": 21
+          },
+          "end": {
+           "line": 15,
+           "character": 29
+          }
+         }
+        ]
+       },
+       {
+        "from": {
+         "name": "TestCompleteRefusesAnOrderAtTheCounter",
+         "kind": 12,
+         "detail": "atelier.example/lane/core/models • lifecycle_test.go",
+         "uri": "file:///lane/tests/lifecycle_test.go",
+         "range": {
+          "start": {
+           "line": 23,
+           "character": 5
+          },
+          "end": {
+           "line": 23,
+           "character": 43
+          }
+         },
+         "selectionRange": {
+          "start": {
+           "line": 23,
+           "character": 5
+          },
+          "end": {
+           "line": 23,
+           "character": 43
+          }
+         }
+        },
+        "fromRanges": [
+         {
+          "start": {
+           "line": 25,
+           "character": 24
+          },
+          "end": {
+           "line": 25,
+           "character": 32
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "question": {
+     "id": "hierarchy-cross-package",
+     "surface": "call_hierarchy",
+     "kind": null,
+     "direction": "callees",
+     "from": {
+      "file": "app/commands/recalculate_inventory.go",
+      "needle": "func RecalculateInventory(state *app.State) string {",
+      "symbol": "RecalculateInventory",
+      "line": 17,
+      "text": "func RecalculateInventory(state *app.State) string {"
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/prepareCallHierarchy",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/app/commands/recalculate_inventory.go"
+       },
+       "position": {
+        "line": 16,
+        "character": 5
+       }
+      },
+      "result": [
+       {
+        "name": "RecalculateInventory",
+        "kind": 12,
+        "detail": "atelier.example/lane/app/commands • recalculate_inventory.go",
+        "uri": "file:///lane/app/commands/recalculate_inventory.go",
+        "range": {
+         "start": {
+          "line": 16,
+          "character": 5
+         },
+         "end": {
+          "line": 16,
+          "character": 25
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 16,
+          "character": 5
+         },
+         "end": {
+          "line": 16,
+          "character": 25
+         }
+        }
+       }
+      ]
+     },
+     {
+      "method": "callHierarchy/outgoingCalls",
+      "params": {
+       "item": {
+        "name": "RecalculateInventory",
+        "kind": 12,
+        "detail": "atelier.example/lane/app/commands • recalculate_inventory.go",
+        "uri": "file:///lane/app/commands/recalculate_inventory.go",
+        "range": {
+         "start": {
+          "line": 16,
+          "character": 5
+         },
+         "end": {
+          "line": 16,
+          "character": 25
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 16,
+          "character": 5
+         },
+         "end": {
+          "line": 16,
+          "character": 25
+         }
+        }
+       }
+      },
+      "result": [
+       {
+        "to": {
+         "name": "RecalculateInventory",
+         "kind": 12,
+         "detail": "atelier.example/lane/app • jobs.go",
+         "uri": "file:///lane/app/jobs.go",
+         "range": {
+          "start": {
+           "line": 66,
+           "character": 5
+          },
+          "end": {
+           "line": 66,
+           "character": 25
+          }
+         },
+         "selectionRange": {
+          "start": {
+           "line": 66,
+           "character": 5
+          },
+          "end": {
+           "line": 66,
+           "character": 25
+          }
+         }
+        },
+        "fromRanges": [
+         {
+          "start": {
+           "line": 17,
+           "character": 15
+          },
+          "end": {
+           "line": 17,
+           "character": 35
+          }
+         }
+        ]
+       },
+       {
+        "to": {
+         "name": "LowStockParts",
+         "kind": 12,
+         "detail": "atelier.example/lane/atelier/dataset • dataset.go",
+         "uri": "file:///lane/atelier/dataset/dataset.go",
+         "range": {
+          "start": {
+           "line": 159,
+           "character": 18
+          },
+          "end": {
+           "line": 159,
+           "character": 31
+          }
+         },
+         "selectionRange": {
+          "start": {
+           "line": 159,
+           "character": 18
+          },
+          "end": {
+           "line": 159,
+           "character": 31
+          }
+         }
+        },
+        "fromRanges": [
+         {
+          "start": {
+           "line": 20,
+           "character": 33
+          },
+          "end": {
+           "line": 20,
+           "character": 46
+          }
+         }
+        ]
+       },
+       {
+        "to": {
+         "name": "NewDispatcher",
+         "kind": 12,
+         "detail": "atelier.example/lane/core/events • events.go",
+         "uri": "file:///lane/core/events/events.go",
+         "range": {
+          "start": {
+           "line": 37,
+           "character": 5
+          },
+          "end": {
+           "line": 37,
+           "character": 18
+          }
+         },
+         "selectionRange": {
+          "start": {
+           "line": 37,
+           "character": 5
+          },
+          "end": {
+           "line": 37,
+           "character": 18
+          }
+         }
+        },
+        "fromRanges": [
+         {
+          "start": {
+           "line": 18,
+           "character": 22
+          },
+          "end": {
+           "line": 18,
+           "character": 35
+          }
+         }
+        ]
+       },
+       {
+        "to": {
+         "name": "Dispatch",
+         "kind": 12,
+         "detail": "atelier.example/lane/core/events • events.go",
+         "uri": "file:///lane/core/events/events.go",
+         "range": {
+          "start": {
+           "line": 47,
+           "character": 21
+          },
+          "end": {
+           "line": 47,
+           "character": 29
+          }
+         },
+         "selectionRange": {
+          "start": {
+           "line": 47,
+           "character": 21
+          },
+          "end": {
+           "line": 47,
+           "character": 29
+          }
+         }
+        },
+        "fromRanges": [
+         {
+          "start": {
+           "line": 21,
+           "character": 13
+          },
+          "end": {
+           "line": 21,
+           "character": 21
+          }
+         }
+        ]
+       },
+       {
+        "to": {
+         "name": "Subscribe",
+         "kind": 12,
+         "detail": "atelier.example/lane/core/events • stockwatch.go",
+         "uri": "file:///lane/core/events/stockwatch.go",
+         "range": {
+          "start": {
+           "line": 20,
+           "character": 21
+          },
+          "end": {
+           "line": 20,
+           "character": 30
+          }
+         },
+         "selectionRange": {
+          "start": {
+           "line": 20,
+           "character": 21
+          },
+          "end": {
+           "line": 20,
+           "character": 30
+          }
+         }
+        },
+        "fromRanges": [
+         {
+          "start": {
+           "line": 19,
+           "character": 33
+          },
+          "end": {
+           "line": 19,
+           "character": 42
+          }
+         }
+        ]
+       },
+       {
+        "to": {
+         "name": "Summary",
+         "kind": 12,
+         "detail": "atelier.example/lane/core/events • stockwatch.go",
+         "uri": "file:///lane/core/events/stockwatch.go",
+         "range": {
+          "start": {
+           "line": 26,
+           "character": 21
+          },
+          "end": {
+           "line": 26,
+           "character": 28
+          }
+         },
+         "selectionRange": {
+          "start": {
+           "line": 26,
+           "character": 21
+          },
+          "end": {
+           "line": 26,
+           "character": 28
+          }
+         }
+        },
+        "fromRanges": [
+         {
+          "start": {
+           "line": 23,
+           "character": 97
+          },
+          "end": {
+           "line": 23,
+           "character": 104
+          }
+         }
+        ]
+       },
+       {
+        "to": {
+         "name": "Sprintf",
+         "kind": 12,
+         "detail": "fmt • print.go",
+         "uri": "file:///outside/fmt/print.go",
+         "range": {
+          "start": {
+           "line": 228,
+           "character": 5
+          },
+          "end": {
+           "line": 228,
+           "character": 12
+          }
+         },
+         "selectionRange": {
+          "start": {
+           "line": 228,
+           "character": 5
+          },
+          "end": {
+           "line": 228,
+           "character": 12
+          }
+         }
+        },
+        "fromRanges": [
+         {
+          "start": {
+           "line": 23,
+           "character": 12
+          },
+          "end": {
+           "line": 23,
+           "character": 19
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "question": {
+     "id": "parents-class-one-plus-two",
+     "surface": "multi-parent",
+     "kind": null,
+     "direction": null,
+     "from": {
+      "file": "atelier/support/composite.go",
+      "needle": "type CompositeReport struct {",
+      "symbol": "CompositeReport",
+      "line": 12,
+      "text": "type CompositeReport struct {"
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/prepareTypeHierarchy",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/atelier/support/composite.go"
+       },
+       "position": {
+        "line": 11,
+        "character": 5
+       }
+      },
+      "result": [
+       {
+        "name": "CompositeReport",
+        "kind": 5,
+        "detail": "atelier.example/lane/atelier/support",
+        "uri": "file:///lane/atelier/support/composite.go",
+        "range": {
+         "start": {
+          "line": 11,
+          "character": 5
+         },
+         "end": {
+          "line": 11,
+          "character": 20
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 11,
+          "character": 5
+         },
+         "end": {
+          "line": 11,
+          "character": 20
+         }
+        }
+       }
+      ]
+     },
+     {
+      "method": "typeHierarchy/supertypes",
+      "params": {
+       "item": {
+        "name": "CompositeReport",
+        "kind": 5,
+        "detail": "atelier.example/lane/atelier/support",
+        "uri": "file:///lane/atelier/support/composite.go",
+        "range": {
+         "start": {
+          "line": 11,
+          "character": 5
+         },
+         "end": {
+          "line": 11,
+          "character": 20
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 11,
+          "character": 5
+         },
+         "end": {
+          "line": 11,
+          "character": 20
+         }
+        }
+       }
+      },
+      "result": [
+       {
+        "name": "AuditableContract",
+        "kind": 11,
+        "detail": "atelier.example/lane/atelier/contracts",
+        "uri": "file:///lane/atelier/contracts/composite.go",
+        "range": {
+         "start": {
+          "line": 11,
+          "character": 5
+         },
+         "end": {
+          "line": 11,
+          "character": 22
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 11,
+          "character": 5
+         },
+         "end": {
+          "line": 11,
+          "character": 22
+         }
+        }
+       },
+       {
+        "name": "CacheableContract",
+        "kind": 11,
+        "detail": "atelier.example/lane/atelier/contracts",
+        "uri": "file:///lane/atelier/contracts/cacheable.go",
+        "range": {
+         "start": {
+          "line": 3,
+          "character": 5
+         },
+         "end": {
+          "line": 3,
+          "character": 22
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 3,
+          "character": 5
+         },
+         "end": {
+          "line": 3,
+          "character": 22
+         }
+        }
+       },
+       {
+        "name": "ScheduleContract",
+        "kind": 11,
+        "detail": "atelier.example/lane/atelier/contracts",
+        "uri": "file:///lane/atelier/contracts/schedule.go",
+        "range": {
+         "start": {
+          "line": 26,
+          "character": 5
+         },
+         "end": {
+          "line": 26,
+          "character": 21
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 26,
+          "character": 5
+         },
+         "end": {
+          "line": 26,
+          "character": 21
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "question": {
+     "id": "dir-interface-embeds-interface",
+     "surface": "direction",
+     "kind": "parent_of",
+     "direction": null,
+     "from": {
+      "file": "atelier/contracts/composite.go",
+      "needle": "type CompositeContract interface {",
+      "symbol": "CompositeContract",
+      "line": 5,
+      "text": "type CompositeContract interface {"
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/prepareTypeHierarchy",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/atelier/contracts/composite.go"
+       },
+       "position": {
+        "line": 4,
+        "character": 5
+       }
+      },
+      "result": [
+       {
+        "name": "CompositeContract",
+        "kind": 11,
+        "detail": "atelier.example/lane/atelier/contracts",
+        "uri": "file:///lane/atelier/contracts/composite.go",
+        "range": {
+         "start": {
+          "line": 4,
+          "character": 5
+         },
+         "end": {
+          "line": 4,
+          "character": 22
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 4,
+          "character": 5
+         },
+         "end": {
+          "line": 4,
+          "character": 22
+         }
+        }
+       }
+      ]
+     },
+     {
+      "method": "typeHierarchy/subtypes",
+      "params": {
+       "item": {
+        "name": "CompositeContract",
+        "kind": 11,
+        "detail": "atelier.example/lane/atelier/contracts",
+        "uri": "file:///lane/atelier/contracts/composite.go",
+        "range": {
+         "start": {
+          "line": 4,
+          "character": 5
+         },
+         "end": {
+          "line": 4,
+          "character": 22
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 4,
+          "character": 5
+         },
+         "end": {
+          "line": 4,
+          "character": 22
+         }
+        }
+       }
+      },
+      "result": [
+       {
+        "name": "CashFlowReport",
+        "kind": 5,
+        "detail": "atelier.example/lane/atelier/reports",
+        "uri": "file:///lane/atelier/reports/cash_flow.go",
+        "range": {
+         "start": {
+          "line": 18,
+          "character": 5
+         },
+         "end": {
+          "line": 18,
+          "character": 19
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 18,
+          "character": 5
+         },
+         "end": {
+          "line": 18,
+          "character": 19
+         }
+        }
+       },
+       {
+        "name": "DailyRevenueReport",
+        "kind": 5,
+        "detail": "atelier.example/lane/atelier/reports",
+        "uri": "file:///lane/atelier/reports/daily_revenue.go",
+        "range": {
+         "start": {
+          "line": 18,
+          "character": 5
+         },
+         "end": {
+          "line": 18,
+          "character": 23
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 18,
+          "character": 5
+         },
+         "end": {
+          "line": 18,
+          "character": 23
+         }
+        }
+       },
+       {
+        "name": "MonthlyRevenueReport",
+        "kind": 5,
+        "detail": "atelier.example/lane/atelier/reports",
+        "uri": "file:///lane/atelier/reports/monthly_revenue.go",
+        "range": {
+         "start": {
+          "line": 17,
+          "character": 5
+         },
+         "end": {
+          "line": 17,
+          "character": 25
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 17,
+          "character": 5
+         },
+         "end": {
+          "line": 17,
+          "character": 25
+         }
+        }
+       },
+       {
+        "name": "WeeklyRevenueReport",
+        "kind": 5,
+        "detail": "atelier.example/lane/atelier/reports",
+        "uri": "file:///lane/atelier/reports/weekly_revenue.go",
+        "range": {
+         "start": {
+          "line": 16,
+          "character": 5
+         },
+         "end": {
+          "line": 16,
+          "character": 24
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 16,
+          "character": 5
+         },
+         "end": {
+          "line": 16,
+          "character": 24
+         }
+        }
+       }
+      ]
+     },
+     {
+      "method": "typeHierarchy/supertypes",
+      "params": {
+       "item": {
+        "name": "CompositeContract",
+        "kind": 11,
+        "detail": "atelier.example/lane/atelier/contracts",
+        "uri": "file:///lane/atelier/contracts/composite.go",
+        "range": {
+         "start": {
+          "line": 4,
+          "character": 5
+         },
+         "end": {
+          "line": 4,
+          "character": 22
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 4,
+          "character": 5
+         },
+         "end": {
+          "line": 4,
+          "character": 22
+         }
+        }
+       }
+      },
+      "result": [
+       {
+        "name": "CacheableContract",
+        "kind": 11,
+        "detail": "atelier.example/lane/atelier/contracts",
+        "uri": "file:///lane/atelier/contracts/cacheable.go",
+        "range": {
+         "start": {
+          "line": 3,
+          "character": 5
+         },
+         "end": {
+          "line": 3,
+          "character": 22
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 3,
+          "character": 5
+         },
+         "end": {
+          "line": 3,
+          "character": 22
+         }
+        }
+       },
+       {
+        "name": "ReportContract",
+        "kind": 11,
+        "detail": "atelier.example/lane/atelier/contracts",
+        "uri": "file:///lane/atelier/contracts/report.go",
+        "range": {
+         "start": {
+          "line": 36,
+          "character": 5
+         },
+         "end": {
+          "line": 36,
+          "character": 19
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 36,
+          "character": 5
+         },
+         "end": {
+          "line": 36,
+          "character": 19
+         }
+        }
+       },
+       {
+        "name": "ScheduleContract",
+        "kind": 11,
+        "detail": "atelier.example/lane/atelier/contracts",
+        "uri": "file:///lane/atelier/contracts/schedule.go",
+        "range": {
+         "start": {
+          "line": 26,
+          "character": 5
+         },
+         "end": {
+          "line": 26,
+          "character": 21
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 26,
+          "character": 5
+         },
+         "end": {
+          "line": 26,
+          "character": 21
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "server": "typescript-language-server",
+  "version": "6.1.0",
+  "lane": "typescript",
+  "capabilities": {
+   "definitionProvider": true,
+   "referencesProvider": true,
+   "implementationProvider": true,
+   "hoverProvider": true,
+   "documentSymbolProvider": true,
+   "callHierarchyProvider": true
+  },
+  "questions": [
+   {
+    "question": {
+     "id": "def-error-subclass",
+     "surface": "definition",
+     "kind": null,
+     "direction": null,
+     "from": {
+      "file": "packages/app/src/http/report.ts",
+      "needle": "throw new NotFoundError(\"repair order\", reference);",
+      "symbol": "NotFoundError",
+      "line": 30,
+      "text": "            throw new NotFoundError(\"repair order\", reference);"
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/definition",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/packages/app/src/http/report.ts"
+       },
+       "position": {
+        "line": 29,
+        "character": 22
+       }
+      },
+      "result": [
+       {
+        "uri": "file:///lane/packages/core/src/errors.ts",
+        "range": {
+         "start": {
+          "line": 15,
+          "character": 13
+         },
+         "end": {
+          "line": 15,
+          "character": 26
+         }
+        }
+       },
+       {
+        "uri": "file:///lane/packages/core/src/errors.ts",
+        "range": {
+         "start": {
+          "line": 18,
+          "character": 4
+         },
+         "end": {
+          "line": 24,
+          "character": 5
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "question": {
+     "id": "docsym-report-registry",
+     "surface": "document_symbol",
+     "kind": null,
+     "direction": null,
+     "from": {
+      "file": "packages/bench/src/index.ts",
+      "needle": "export const REPORTS: readonly ReportContract[] = [",
+      "line": 69,
+      "text": "export const REPORTS: readonly ReportContract[] = ["
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/documentSymbol",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/packages/bench/src/index.ts"
+       }
+      },
+      "result": [
+       {
+        "name": "metric",
+        "detail": "",
+        "kind": 12,
+        "range": {
+         "start": {
+          "line": 121,
+          "character": 0
+         },
+         "end": {
+          "line": 123,
+          "character": 1
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 121,
+          "character": 16
+         },
+         "end": {
+          "line": 121,
+          "character": 22
+         }
+        },
+        "children": [
+         {
+          "name": "METRICS.find() callback",
+          "detail": "",
+          "kind": 12,
+          "range": {
+           "start": {
+            "line": 122,
+            "character": 24
+           },
+           "end": {
+            "line": 122,
+            "character": 60
+           }
+          },
+          "selectionRange": {
+           "start": {
+            "line": 122,
+            "character": 24
+           },
+           "end": {
+            "line": 122,
+            "character": 60
+           }
+          },
+          "children": []
+         }
+        ]
+       },
+       {
+        "name": "METRICS",
+        "detail": "",
+        "kind": 14,
+        "range": {
+         "start": {
+          "line": 96,
+          "character": 13
+         },
+         "end": {
+          "line": 113,
+          "character": 1
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 96,
+          "character": 13
+         },
+         "end": {
+          "line": 96,
+          "character": 20
+         }
+        },
+        "children": []
+       },
+       {
+        "name": "report",
+        "detail": "",
+        "kind": 12,
+        "range": {
+         "start": {
+          "line": 116,
+          "character": 0
+         },
+         "end": {
+          "line": 118,
+          "character": 1
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 116,
+          "character": 16
+         },
+         "end": {
+          "line": 116,
+          "character": 22
+         }
+        },
+        "children": [
+         {
+          "name": "REPORTS.find() callback",
+          "detail": "",
+          "kind": 12,
+          "range": {
+           "start": {
+            "line": 117,
+            "character": 24
+           },
+           "end": {
+            "line": 117,
+            "character": 62
+           }
+          },
+          "selectionRange": {
+           "start": {
+            "line": 117,
+            "character": 24
+           },
+           "end": {
+            "line": 117,
+            "character": 62
+           }
+          },
+          "children": []
+         }
+        ]
+       },
+       {
+        "name": "REPORTS",
+        "detail": "",
+        "kind": 14,
+        "range": {
+         "start": {
+          "line": 68,
+          "character": 13
+         },
+         "end": {
+          "line": 93,
+          "character": 1
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 68,
+          "character": 13
+         },
+         "end": {
+          "line": 68,
+          "character": 20
+         }
+        },
+        "children": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "question": {
+     "id": "hierarchy-complete-chain",
+     "surface": "call_hierarchy",
+     "kind": null,
+     "direction": "callees",
+     "from": {
+      "file": "packages/core/src/models/repairOrder.ts",
+      "needle": "complete(changedBy: string): void {",
+      "symbol": "complete",
+      "line": 55,
+      "text": "    complete(changedBy: string): void {"
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/prepareCallHierarchy",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/packages/core/src/models/repairOrder.ts"
+       },
+       "position": {
+        "line": 54,
+        "character": 4
+       }
+      },
+      "result": [
+       {
+        "kind": 6,
+        "name": "complete",
+        "detail": "RepairOrder",
+        "uri": "file:///lane/packages/core/src/models/repairOrder.ts",
+        "range": {
+         "start": {
+          "line": 53,
+          "character": 4
+         },
+         "end": {
+          "line": 58,
+          "character": 5
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 54,
+          "character": 4
+         },
+         "end": {
+          "line": 54,
+          "character": 12
+         }
+        }
+       }
+      ]
+     },
+     {
+      "method": "callHierarchy/outgoingCalls",
+      "params": {
+       "item": {
+        "kind": 6,
+        "name": "complete",
+        "detail": "RepairOrder",
+        "uri": "file:///lane/packages/core/src/models/repairOrder.ts",
+        "range": {
+         "start": {
+          "line": 53,
+          "character": 4
+         },
+         "end": {
+          "line": 58,
+          "character": 5
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 54,
+          "character": 4
+         },
+         "end": {
+          "line": 54,
+          "character": 12
+         }
+        }
+       }
+      },
+      "result": [
+       {
+        "to": {
+         "kind": 6,
+         "name": "transitionTo",
+         "detail": "RepairOrder",
+         "uri": "file:///lane/packages/core/src/models/repairOrder.ts",
+         "range": {
+          "start": {
+           "line": 41,
+           "character": 4
+          },
+          "end": {
+           "line": 51,
+           "character": 5
+          }
+         },
+         "selectionRange": {
+          "start": {
+           "line": 42,
+           "character": 4
+          },
+          "end": {
+           "line": 42,
+           "character": 16
+          }
+         }
+        },
+        "fromRanges": [
+         {
+          "start": {
+           "line": 55,
+           "character": 13
+          },
+          "end": {
+           "line": 55,
+           "character": 30
+          }
+         },
+         {
+          "start": {
+           "line": 55,
+           "character": 13
+          },
+          "end": {
+           "line": 55,
+           "character": 30
+          }
+         }
+        ]
+       },
+       {
+        "to": {
+         "kind": 5,
+         "name": "IllegalTransitionError",
+         "detail": "",
+         "uri": "file:///lane/packages/core/src/errors.ts",
+         "range": {
+          "start": {
+           "line": 27,
+           "character": 0
+          },
+          "end": {
+           "line": 38,
+           "character": 1
+          }
+         },
+         "selectionRange": {
+          "start": {
+           "line": 28,
+           "character": 13
+          },
+          "end": {
+           "line": 28,
+           "character": 35
+          }
+         }
+        },
+        "fromRanges": [
+         {
+          "start": {
+           "line": 56,
+           "character": 22
+          },
+          "end": {
+           "line": 56,
+           "character": 44
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "question": {
+     "id": "parents-contract-three",
+     "surface": "multi-parent",
+     "kind": null,
+     "direction": null,
+     "from": {
+      "file": "packages/bench/src/contracts/compositeContract.ts",
+      "needle": "export interface CompositeContract extends ReportContract, CacheableContract, ScheduleContract {}",
+      "symbol": "CompositeContract",
+      "line": 7,
+      "text": "export interface CompositeContract extends ReportContract, CacheableContract, ScheduleContract {}"
+     }
+    },
+    "exchanges": []
+   }
+  ]
+ },
+ {
+  "server": "pyright",
+  "version": "1.1.414",
+  "lane": "python",
+  "capabilities": {
+   "definitionProvider": true,
+   "referencesProvider": true,
+   "hoverProvider": true,
+   "documentSymbolProvider": true,
+   "callHierarchyProvider": true
+  },
+  "questions": [
+   {
+    "question": {
+     "id": "refs-decorator-usage",
+     "surface": "references",
+     "kind": null,
+     "direction": null,
+     "from": {
+      "file": "atelier_core/concerns/has_reference.py",
+      "needle": "def with_reference(prefix: str = DEFAULT_REFERENCE_PREFIX) -> Callable[[C], C]:",
+      "symbol": "with_reference",
+      "line": 35,
+      "text": "def with_reference(prefix: str = DEFAULT_REFERENCE_PREFIX) -> Callable[[C], C]:"
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/references",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/atelier_core/concerns/has_reference.py"
+       },
+       "position": {
+        "line": 34,
+        "character": 4
+       },
+       "context": {
+        "includeDeclaration": false
+       }
+      },
+      "result": [
+       {
+        "uri": "file:///lane/atelier_core/models/repair_order.py",
+        "range": {
+         "start": {
+          "line": 11,
+          "character": 37
+         },
+         "end": {
+          "line": 11,
+          "character": 51
+         }
+        }
+       },
+       {
+        "uri": "file:///lane/atelier_core/models/repair_order.py",
+        "range": {
+         "start": {
+          "line": 37,
+          "character": 1
+         },
+         "end": {
+          "line": 37,
+          "character": 15
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "question": {
+     "id": "hover-frozen-seed",
+     "surface": "hover",
+     "kind": null,
+     "direction": null,
+     "from": {
+      "file": "atelier_bench/dataset.py",
+      "needle": "def seeded(cls) -> \"Dataset\":",
+      "symbol": "seeded",
+      "line": 46,
+      "text": "    def seeded(cls) -> \"Dataset\":"
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/hover",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/atelier_bench/dataset.py"
+       },
+       "position": {
+        "line": 45,
+        "character": 8
+       }
+      },
+      "result": {
+       "contents": {
+        "kind": "markdown",
+        "value": "```python\n(method) def seeded(cls: type[Self@Dataset]) -> Dataset\n```\n---\nFrozen seed. Changing these rows changes bench ground truth."
+       },
+       "range": {
+        "start": {
+         "line": 45,
+         "character": 8
+        },
+        "end": {
+         "line": 45,
+         "character": 14
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "question": {
+     "id": "impl-invoice-calculator",
+     "surface": "implementation",
+     "kind": "structural",
+     "direction": null,
+     "from": {
+      "file": "atelier_core/contracts/invoice_calculator.py",
+      "needle": "class InvoiceCalculator(Protocol):",
+      "symbol": "InvoiceCalculator",
+      "line": 18,
+      "text": "class InvoiceCalculator(Protocol):"
+     }
+    },
+    "exchanges": []
+   },
+   {
+    "question": {
+     "id": "hierarchy-complete-chain",
+     "surface": "call_hierarchy",
+     "kind": null,
+     "direction": "callees",
+     "from": {
+      "file": "atelier_core/models/repair_order.py",
+      "needle": "def complete(self, changed_by: str) -> None:",
+      "symbol": "complete",
+      "line": 57,
+      "text": "    def complete(self, changed_by: str) -> None:"
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/prepareCallHierarchy",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/atelier_core/models/repair_order.py"
+       },
+       "position": {
+        "line": 56,
+        "character": 8
+       }
+      },
+      "result": [
+       {
+        "name": "complete",
+        "kind": 6,
+        "detail": "class RepairOrder (repair_order.py)",
+        "uri": "file:///lane/atelier_core/models/repair_order.py",
+        "range": {
+         "start": {
+          "line": 56,
+          "character": 8
+         },
+         "end": {
+          "line": 56,
+          "character": 16
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 56,
+          "character": 8
+         },
+         "end": {
+          "line": 56,
+          "character": 16
+         }
+        }
+       }
+      ]
+     },
+     {
+      "method": "callHierarchy/outgoingCalls",
+      "params": {
+       "item": {
+        "name": "complete",
+        "kind": 6,
+        "detail": "class RepairOrder (repair_order.py)",
+        "uri": "file:///lane/atelier_core/models/repair_order.py",
+        "range": {
+         "start": {
+          "line": 56,
+          "character": 8
+         },
+         "end": {
+          "line": 56,
+          "character": 16
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 56,
+          "character": 8
+         },
+         "end": {
+          "line": 56,
+          "character": 16
+         }
+        }
+       }
+      },
+      "result": [
+       {
+        "to": {
+         "name": "transition_to",
+         "kind": 6,
+         "detail": "class RepairOrder (repair_order.py) · Workspace",
+         "uri": "file:///lane/atelier_core/models/repair_order.py",
+         "range": {
+          "start": {
+           "line": 49,
+           "character": 8
+          },
+          "end": {
+           "line": 49,
+           "character": 21
+          }
+         },
+         "selectionRange": {
+          "start": {
+           "line": 49,
+           "character": 8
+          },
+          "end": {
+           "line": 49,
+           "character": 21
+          }
+         }
+        },
+        "fromRanges": [
+         {
+          "start": {
+           "line": 57,
+           "character": 20
+          },
+          "end": {
+           "line": 57,
+           "character": 33
+          }
+         }
+        ]
+       },
+       {
+        "to": {
+         "name": "IllegalTransitionError",
+         "kind": 5,
+         "detail": "(errors.py) · Workspace",
+         "uri": "file:///lane/atelier_core/errors.py",
+         "range": {
+          "start": {
+           "line": 22,
+           "character": 6
+          },
+          "end": {
+           "line": 22,
+           "character": 28
+          }
+         },
+         "selectionRange": {
+          "start": {
+           "line": 22,
+           "character": 6
+          },
+          "end": {
+           "line": 22,
+           "character": 28
+          }
+         }
+        },
+        "fromRanges": [
+         {
+          "start": {
+           "line": 58,
+           "character": 18
+          },
+          "end": {
+           "line": 58,
+           "character": 40
+          }
+         }
+        ]
+       },
+       {
+        "to": {
+         "name": "value",
+         "kind": 7,
+         "detail": "class Enum (enum.pyi) · Standard library",
+         "uri": "file:///outside/stdlib/enum.pyi",
+         "range": {
+          "start": {
+           "line": 196,
+           "character": 8
+          },
+          "end": {
+           "line": 196,
+           "character": 13
+          }
+         },
+         "selectionRange": {
+          "start": {
+           "line": 196,
+           "character": 8
+          },
+          "end": {
+           "line": 196,
+           "character": 13
+          }
+         }
+        },
+        "fromRanges": [
+         {
+          "start": {
+           "line": 58,
+           "character": 53
+          },
+          "end": {
+           "line": 58,
+           "character": 58
+          }
+         },
+         {
+          "start": {
+           "line": 58,
+           "character": 83
+          },
+          "end": {
+           "line": 58,
+           "character": 88
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "server": "phpactor",
+  "version": "2026.11.22.0",
+  "lane": "php",
+  "capabilities": {
+   "definitionProvider": true,
+   "referencesProvider": true,
+   "implementationProvider": true,
+   "hoverProvider": true,
+   "documentSymbolProvider": true
+  },
+  "questions": [
+   {
+    "question": {
+     "id": "def-cross-crate-trait",
+     "surface": "definition",
+     "kind": null,
+     "direction": null,
+     "from": {
+      "file": "app/Events/RepairCompleted.php",
+      "needle": "class RepairCompleted implements ShouldBroadcast",
+      "symbol": "ShouldBroadcast",
+      "line": 16,
+      "text": "class RepairCompleted implements ShouldBroadcast"
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/definition",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/app/Events/RepairCompleted.php"
+       },
+       "position": {
+        "line": 15,
+        "character": 33
+       }
+      },
+      "result": {
+       "uri": "file:///lane/vendor/laravel/framework/src/Illuminate/Contracts/Broadcasting/ShouldBroadcast.php",
+       "range": {
+        "start": {
+         "line": 4,
+         "character": 0
+        },
+        "end": {
+         "line": 12,
+         "character": 1
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "question": {
+     "id": "rel-ofmany-builder",
+     "surface": "hover",
+     "kind": null,
+     "direction": null,
+     "from": {
+      "file": "app/Models/Customer.php",
+      "needle": "return $this->hasMany(RepairOrder::class)->one()->latestOfMany('opened_at');",
+      "symbol": "one",
+      "line": 53,
+      "text": "        return $this->hasMany(RepairOrder::class)->one()->latestOfMany('opened_at');"
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/hover",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/app/Models/Customer.php"
+       },
+       "position": {
+        "line": 52,
+        "character": 51
+       }
+      },
+      "result": {
+       "contents": {
+        "kind": "markdown",
+        "value": "method one: `Ⓒ HasOne<RepairOrder,Customer>`\n"
+       },
+       "range": {
+        "start": {
+         "line": 52,
+         "character": 15
+        },
+        "end": {
+         "line": 52,
+         "character": 54
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "question": {
+     "id": "impl-invoice-calculator",
+     "surface": "implementation",
+     "kind": null,
+     "direction": null,
+     "from": {
+      "file": "app/Contracts/InvoiceCalculator.php",
+      "needle": "interface InvoiceCalculator",
+      "symbol": "InvoiceCalculator",
+      "line": 14,
+      "text": "interface InvoiceCalculator"
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/implementation",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/app/Contracts/InvoiceCalculator.php"
+       },
+       "position": {
+        "line": 13,
+        "character": 10
+       }
+      },
+      "result": [
+       {
+        "uri": "file:///lane/app/Services/RushInvoiceCalculator.php",
+        "range": {
+         "start": {
+          "line": 15,
+          "character": 6
+         },
+         "end": {
+          "line": 15,
+          "character": 27
+         }
+        }
+       },
+       {
+        "uri": "file:///lane/app/Services/StandardInvoiceCalculator.php",
+        "range": {
+         "start": {
+          "line": 10,
+          "character": 6
+         },
+         "end": {
+          "line": 10,
+          "character": 31
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "question": {
+     "id": "hierarchy-cross-package",
+     "surface": "call_hierarchy",
+     "kind": null,
+     "direction": "callees",
+     "from": {
+      "file": "app/Http/Controllers/ReportController.php",
+      "needle": "public function show(RepairOrder $repairOrder): View",
+      "symbol": "show",
+      "line": 27,
+      "text": "    public function show(RepairOrder $repairOrder): View"
+     }
+    },
+    "exchanges": []
+   }
+  ]
+ },
+ {
+  "server": "rust-analyzer",
+  "version": "1.96.0",
+  "lane": "rust",
+  "capabilities": {
+   "definitionProvider": true,
+   "referencesProvider": true,
+   "implementationProvider": true,
+   "hoverProvider": true,
+   "documentSymbolProvider": true,
+   "callHierarchyProvider": true
+  },
+  "questions": [
+   {
+    "question": {
+     "id": "def-async-function",
+     "surface": "definition",
+     "kind": null,
+     "direction": null,
+     "from": {
+      "file": "crates/atelier-app/src/main.rs",
+      "needle": "atelier_app::serve(state, port).await",
+      "symbol": "serve",
+      "line": 21,
+      "text": "        Command::Serve { port } => atelier_app::serve(state, port).await,"
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/definition",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/crates/atelier-app/src/main.rs"
+       },
+       "position": {
+        "line": 20,
+        "character": 48
+       }
+      },
+      "result": [
+       {
+        "uri": "file:///lane/crates/atelier-app/src/lib.rs",
+        "range": {
+         "start": {
+          "line": 34,
+          "character": 13
+         },
+         "end": {
+          "line": 34,
+          "character": 18
+         }
+        }
+       },
+       {
+        "uri": "file:///outside/runtime/builder.rs",
+        "range": {
+         "start": {
+          "line": 375,
+          "character": 11
+         },
+         "end": {
+          "line": 375,
+          "character": 21
+         }
+        }
+       },
+       {
+        "uri": "file:///outside/src/result.rs",
+        "range": {
+         "start": {
+          "line": 1178,
+          "character": 11
+         },
+         "end": {
+          "line": 1178,
+          "character": 17
+         }
+        }
+       },
+       {
+        "uri": "file:///outside/runtime/runtime.rs",
+        "range": {
+         "start": {
+          "line": 337,
+          "character": 11
+         },
+         "end": {
+          "line": 337,
+          "character": 19
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "question": {
+     "id": "impl-invoice-calculator",
+     "surface": "implementation",
+     "kind": null,
+     "direction": null,
+     "from": {
+      "file": "crates/atelier-core/src/contracts/invoice_calculator.rs",
+      "needle": "pub trait InvoiceCalculator: Send + Sync {",
+      "symbol": "InvoiceCalculator",
+      "line": 8,
+      "text": "pub trait InvoiceCalculator: Send + Sync {"
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/implementation",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/crates/atelier-core/src/contracts/invoice_calculator.rs"
+       },
+       "position": {
+        "line": 7,
+        "character": 10
+       }
+      },
+      "result": [
+       {
+        "uri": "file:///lane/crates/atelier-core/src/services/rush_invoice_calculator.rs",
+        "range": {
+         "start": {
+          "line": 26,
+          "character": 27
+         },
+         "end": {
+          "line": 26,
+          "character": 48
+         }
+        }
+       },
+       {
+        "uri": "file:///lane/crates/atelier-core/src/services/standard_invoice_calculator.rs",
+        "range": {
+         "start": {
+          "line": 32,
+          "character": 27
+         },
+         "end": {
+          "line": 32,
+          "character": 52
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "question": {
+     "id": "hover-free-function",
+     "surface": "hover",
+     "kind": null,
+     "direction": null,
+     "from": {
+      "file": "crates/atelier-core/src/concerns/has_reference.rs",
+      "needle": "atelier_format_reference(Self::PREFIX",
+      "symbol": "atelier_format_reference",
+      "line": 22,
+      "text": "        atelier_format_reference(Self::PREFIX, self.reference_number())"
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/hover",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/crates/atelier-core/src/concerns/has_reference.rs"
+       },
+       "position": {
+        "line": 21,
+        "character": 8
+       }
+      },
+      "result": {
+       "contents": {
+        "kind": "markdown",
+        "value": "\n```rust\natelier_core::support::helpers\n```\n\n```rust\npub fn atelier_format_reference(prefix: &str, number: u32) -> String\n```\n\n---\n\nBuild a human-facing reference such as `AT-2026-000123`.\n\nThe numeric segment is zero-padded width [`ATELIER_REF_WIDTH`](https://docs.rs/atelier_core/0.1.0/atelier_core/support/helpers/constant.ATELIER_REF_WIDTH.html); the\nseparator comes from the associated const [`Reference::PREFIX_SEPARATOR`](https://docs.rs/atelier_core/0.1.0/atelier_core/support/reference/struct.Reference.html#associatedconstant.PREFIX_SEPARATOR)."
+       },
+       "range": {
+        "start": {
+         "line": 21,
+         "character": 8
+        },
+        "end": {
+         "line": 21,
+         "character": 32
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "question": {
+     "id": "docsym-report-registry",
+     "surface": "document_symbol",
+     "kind": null,
+     "direction": null,
+     "from": {
+      "file": "crates/atelier-bench/src/lib.rs",
+      "needle": "pub static REPORTS: Lazy<Vec<Box<dyn ReportContract>>> = Lazy::new(|| {",
+      "line": 31,
+      "text": "pub static REPORTS: Lazy<Vec<Box<dyn ReportContract>>> = Lazy::new(|| {"
+     }
+    },
+    "exchanges": [
+     {
+      "method": "textDocument/documentSymbol",
+      "params": {
+       "textDocument": {
+        "uri": "file:///lane/crates/atelier-bench/src/lib.rs"
+       }
+      },
+      "result": [
+       {
+        "name": "concerns",
+        "kind": 2,
+        "tags": [],
+        "deprecated": false,
+        "range": {
+         "start": {
+          "line": 7,
+          "character": 0
+         },
+         "end": {
+          "line": 7,
+          "character": 17
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 7,
+          "character": 8
+         },
+         "end": {
+          "line": 7,
+          "character": 16
+         }
+        }
+       },
+       {
+        "name": "contracts",
+        "kind": 2,
+        "tags": [],
+        "deprecated": false,
+        "range": {
+         "start": {
+          "line": 8,
+          "character": 0
+         },
+         "end": {
+          "line": 8,
+          "character": 18
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 8,
+          "character": 8
+         },
+         "end": {
+          "line": 8,
+          "character": 17
+         }
+        }
+       },
+       {
+        "name": "dataset",
+        "kind": 2,
+        "tags": [],
+        "deprecated": false,
+        "range": {
+         "start": {
+          "line": 9,
+          "character": 0
+         },
+         "end": {
+          "line": 9,
+          "character": 16
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 9,
+          "character": 8
+         },
+         "end": {
+          "line": 9,
+          "character": 15
+         }
+        }
+       },
+       {
+        "name": "exporters",
+        "kind": 2,
+        "tags": [],
+        "deprecated": false,
+        "range": {
+         "start": {
+          "line": 10,
+          "character": 0
+         },
+         "end": {
+          "line": 10,
+          "character": 18
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 10,
+          "character": 8
+         },
+         "end": {
+          "line": 10,
+          "character": 17
+         }
+        }
+       },
+       {
+        "name": "metrics",
+        "kind": 2,
+        "tags": [],
+        "deprecated": false,
+        "range": {
+         "start": {
+          "line": 11,
+          "character": 0
+         },
+         "end": {
+          "line": 11,
+          "character": 16
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 11,
+          "character": 8
+         },
+         "end": {
+          "line": 11,
+          "character": 15
+         }
+        }
+       },
+       {
+        "name": "notifiers",
+        "kind": 2,
+        "tags": [],
+        "deprecated": false,
+        "range": {
+         "start": {
+          "line": 12,
+          "character": 0
+         },
+         "end": {
+          "line": 12,
+          "character": 18
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 12,
+          "character": 8
+         },
+         "end": {
+          "line": 12,
+          "character": 17
+         }
+        }
+       },
+       {
+        "name": "prelude",
+        "kind": 2,
+        "tags": [],
+        "deprecated": false,
+        "range": {
+         "start": {
+          "line": 13,
+          "character": 0
+         },
+         "end": {
+          "line": 13,
+          "character": 16
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 13,
+          "character": 8
+         },
+         "end": {
+          "line": 13,
+          "character": 15
+         }
+        }
+       },
+       {
+        "name": "reports",
+        "kind": 2,
+        "tags": [],
+        "deprecated": false,
+        "range": {
+         "start": {
+          "line": 14,
+          "character": 0
+         },
+         "end": {
+          "line": 14,
+          "character": 16
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 14,
+          "character": 8
+         },
+         "end": {
+          "line": 14,
+          "character": 15
+         }
+        }
+       },
+       {
+        "name": "repositories",
+        "kind": 2,
+        "tags": [],
+        "deprecated": false,
+        "range": {
+         "start": {
+          "line": 15,
+          "character": 0
+         },
+         "end": {
+          "line": 15,
+          "character": 21
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 15,
+          "character": 8
+         },
+         "end": {
+          "line": 15,
+          "character": 20
+         }
+        }
+       },
+       {
+        "name": "rules",
+        "kind": 2,
+        "tags": [],
+        "deprecated": false,
+        "range": {
+         "start": {
+          "line": 16,
+          "character": 0
+         },
+         "end": {
+          "line": 16,
+          "character": 14
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 16,
+          "character": 8
+         },
+         "end": {
+          "line": 16,
+          "character": 13
+         }
+        }
+       },
+       {
+        "name": "services",
+        "kind": 2,
+        "tags": [],
+        "deprecated": false,
+        "range": {
+         "start": {
+          "line": 17,
+          "character": 0
+         },
+         "end": {
+          "line": 17,
+          "character": 17
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 17,
+          "character": 8
+         },
+         "end": {
+          "line": 17,
+          "character": 16
+         }
+        }
+       },
+       {
+        "name": "support",
+        "kind": 2,
+        "tags": [],
+        "deprecated": false,
+        "range": {
+         "start": {
+          "line": 18,
+          "character": 0
+         },
+         "end": {
+          "line": 18,
+          "character": 16
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 18,
+          "character": 8
+         },
+         "end": {
+          "line": 18,
+          "character": 15
+         }
+        }
+       },
+       {
+        "name": "REPORTS",
+        "detail": "Lazy<Vec<Box<dyn ReportContract>>>",
+        "kind": 14,
+        "tags": [],
+        "deprecated": false,
+        "range": {
+         "start": {
+          "line": 26,
+          "character": 0
+         },
+         "end": {
+          "line": 57,
+          "character": 3
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 30,
+          "character": 11
+         },
+         "end": {
+          "line": 30,
+          "character": 18
+         }
+        }
+       },
+       {
+        "name": "METRICS",
+        "detail": "Lazy<Vec<Box<dyn MetricContract>>>",
+        "kind": 14,
+        "tags": [],
+        "deprecated": false,
+        "range": {
+         "start": {
+          "line": 59,
+          "character": 0
+         },
+         "end": {
+          "line": 79,
+          "character": 3
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 60,
+          "character": 11
+         },
+         "end": {
+          "line": 60,
+          "character": 18
+         }
+        }
+       },
+       {
+        "name": "report",
+        "detail": "fn(slug: &str) -> Option<&'static dyn ReportContract>",
+        "kind": 12,
+        "tags": [],
+        "deprecated": false,
+        "range": {
+         "start": {
+          "line": 81,
+          "character": 0
+         },
+         "end": {
+          "line": 87,
+          "character": 1
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 82,
+          "character": 7
+         },
+         "end": {
+          "line": 82,
+          "character": 13
+         }
+        }
+       },
+       {
+        "name": "metric",
+        "detail": "fn(key: &str) -> Option<&'static dyn MetricContract>",
+        "kind": 12,
+        "tags": [],
+        "deprecated": false,
+        "range": {
+         "start": {
+          "line": 89,
+          "character": 0
+         },
+         "end": {
+          "line": 95,
+          "character": 1
+         }
+        },
+        "selectionRange": {
+         "start": {
+          "line": 90,
+          "character": 7
+         },
+         "end": {
+          "line": 90,
+          "character": 13
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]
