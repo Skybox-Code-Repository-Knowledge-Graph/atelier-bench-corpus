@@ -7,7 +7,8 @@
 //
 // The key is always bench/real/<name>/bench/tasks.json. A root gives the tree and nothing else: the
 // copy of the key that fetch.mjs laid in it may be older. A root that is not a git checkout at the
-// pinned commit is refused, one without a .git too, since its commit cannot be known.
+// pinned commit is refused, one without a .git too, since its commit cannot be known, and so is one
+// with a tracked file that was changed.
 //
 // Exit 0 when every check passed, 1 when one did not, 2 when the arguments cannot be used.
 
@@ -40,7 +41,7 @@ const ANSWERED_ELSEWHERE = new Set(["definition", "resolution", "references", "c
 /** The shortest hover text a key may state: several words, so that no other text holds it by chance. */
 const HOVER_MIN = 20;
 
-/** Source files of the seven repositories. An exclusion's text must stand in one: a tool returns no other. */
+/** Source files of the seven repositories. The text of a hover and of an exclusion must stand in one: a tool returns no other. */
 const SOURCES = ["js", "mjs", "cjs", "ts", "tsx", "go", "py", "php", "rs"].map((extension) => `*.${extension}`);
 
 /** Every problem of a task file against a checkout of its repository; an empty list when it is sound. */
@@ -48,6 +49,10 @@ export function checkRoot(root, { name, commit }, tasksFile = tasksPath(name)) {
     const head = existsSync(join(root, ".git")) ? git(root, "rev-parse", "HEAD").trim() : null;
     if (head !== commit) {
         return [head === null ? `${root} has no .git, so its commit is not known` : `${root} is at ${head}, not at the pinned ${commit}`];
+    }
+    const changed = git(root, "status", "--porcelain", "--untracked-files=no").trim();
+    if (changed !== "") {
+        return [`${root} differs from the pinned commit: ${changed.split("\n").map((line) => line.trim()).join(", ")}`];
     }
     const text = readFileSync(tasksFile, "utf8");
     const manifest = JSON.parse(text);
@@ -143,11 +148,13 @@ function checkVerdicts(task, answer, context) {
         problems.push("an answer is the line the question is asked from");
     }
     if (plan.check === "contains") {
-        if (plan.contains.length < HOVER_MIN) {
+        if (plan.contains.trim().length < HOVER_MIN) {
             problems.push(`the hover text is shorter than ${HOVER_MIN} characters`);
         } else if (fileLines(context.root, task.from.file)[from - 1].includes(plan.contains)) {
             // The symbol stands on that line, so a text inside the bare symbol is refused here too.
             problems.push("the hover text is on the line the question is asked from");
+        } else if (!isInSources(context.root, plan.contains)) {
+            problems.push("the hover text is in no source file");
         }
     }
     for (const [what, wrong] of wrongAnswers(plan, answer, context.root)) {
@@ -210,7 +217,12 @@ function isInTree(root, entry) {
         return false;
     }
     const tracked = git(root, "ls-files", "-z").split("\0");
-    return tracked.some((file) => file.includes(entry)) || git(root, "grep", "-l", "-F", "-e", entry, "--", ...SOURCES) !== "";
+    return tracked.some((file) => file.includes(entry)) || isInSources(root, entry);
+}
+
+/** Does this text stand on a line of a source file? git grep reads a line break as "or", so a text with one is on no line. */
+function isInSources(root, text) {
+    return !/[\r\n]/.test(text) && git(root, "grep", "-l", "-F", "-e", text, "--", ...SOURCES) !== "";
 }
 
 function git(root, ...args) {

@@ -62,7 +62,7 @@ function setUp(t, files = {}) {
     const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: origin, encoding: "utf8" }).trim();
 
     write("src/shop.js", SHOP);
-    write("HISTORY.md", "once upon a release\n");
+    write("HISTORY.md", "once upon a release, long ago\n");
     Object.entries(files).forEach(([path, text]) => write(path, text));
     git("init", "--quiet");
     git("config", "uploadpack.allowAnySHA1InWant", "true");
@@ -140,6 +140,13 @@ test("a root at another commit is refused, and so is one without a .git", (t) =>
     assert.deepEqual(checkRoot(target.out, target.repo, target.tasks), [`${target.out} has no .git, so its commit is not known`]);
 });
 
+test("a root with a tracked file that was changed is refused", (t) => {
+    const target = setUp(t);
+    fetchRepository(target);
+    writeFileSync(join(target.out, "src", "shop.js"), `// one line more\n${SHOP}`);
+    assert.deepEqual(checkRoot(target.out, target.repo, target.tasks), [`${target.out} differs from the pinned commit: M src/shop.js`]);
+});
+
 /** Surfaces beyond the five, whose answers are names and parse errors instead of locations. */
 const symbolsOf = (names) => ({ id: "symbols-shop", surface: "document_symbol", from: at("function add("), expect: { symbols: names } });
 
@@ -170,6 +177,9 @@ const MISTAKES = [
     ["a call site on the line it is asked from", (m) => { m.tasks[3].expect.incoming_includes = [at("export function total(")]; }, /^calls-total: an answer is the line the question is asked from/],
     ["a hover text too short to mean anything", (m) => { m.tasks[4].expect.contains = "add"; }, /^hover-add: the hover text is shorter than 20/],
     ["a hover text that the question's own line holds", (m) => { m.tasks[4].expect.contains = "function add(sum, item)"; }, /^hover-add: the hover text is on the line/],
+    ["a hover text of spaces", (m) => { m.tasks[4].expect.contains = " ".repeat(20); }, /^hover-add: the hover text is shorter than 20/],
+    ["a hover text that stands nowhere", (m) => { m.tasks[4].expect.contains = "Adds the prize of one item."; }, /^hover-add: the hover text is in no source file/],
+    ["a hover text that only a text file holds", (m) => { m.tasks[4].expect.contains = "once upon a release, long ago"; }, /^hover-add: the hover text is in no source file/],
     ["an exclusion that the answer itself hits", (m) => { m.tasks[0].expect.must_not_include = ["function add"]; }, /^def-add: the oracle is FAIL/],
     ["an optional site that is also a site", (m) => { m.tasks[1].expect.optional_sites = [at("console.log(total")]; }, /^refs-total: .*both required and neutral/],
     ["a surface nobody asks about", (m) => { m.tasks.pop(); }, /^no task asks about hover/],
