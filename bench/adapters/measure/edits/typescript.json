@@ -1,0 +1,257 @@
+{
+  "lane": "typescript",
+  "edits": [
+    {
+      "id": "row-from-cents-moved",
+      "kind": "moved",
+      "changes": [
+        {
+          "file": "packages/bench/src/contracts/reportContract.ts",
+          "replace": [
+            "/** Row whose cent amount is derived from `value`. */",
+            "export function reportRow(label: string, value: number): ReportRow {",
+            "    return { label, value, cents: Math.round(value * 100) };",
+            "}",
+            "",
+            "/** Row built straight from an exact cent amount. */",
+            "export function rowFromCents(label: string, cents: number): ReportRow {",
+            "    return { label, value: cents / 100, cents };",
+            "}"
+          ],
+          "with": [
+            "/** Row built straight from an exact cent amount. */",
+            "export function rowFromCents(label: string, cents: number): ReportRow {",
+            "    return { label, value: cents / 100, cents };",
+            "}",
+            "",
+            "/** Row whose cent amount is derived from `value`. */",
+            "export function reportRow(label: string, value: number): ReportRow {",
+            "    return { label, value, cents: Math.round(value * 100) };",
+            "}"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "definition": "rowFromCents",
+          "before": [
+            {
+              "file": "packages/bench/src/contracts/reportContract.ts",
+              "needle": "export function rowFromCents("
+            }
+          ],
+          "after": [
+            {
+              "file": "packages/bench/src/contracts/reportContract.ts",
+              "needle": "export function rowFromCents("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "metric-lines-renamed",
+      "kind": "renamed",
+      "changes": [
+        {
+          "file": "packages/app/src/seed.ts",
+          "replace": [
+            "export function metricLines(state: AppState): string[] {"
+          ],
+          "with": [
+            "export function metricRows(state: AppState): string[] {"
+          ]
+        },
+        {
+          "file": "packages/app/src/main.ts",
+          "replace": [
+            "import { metricLines, summarize } from \"./seed\";"
+          ],
+          "with": [
+            "import { metricRows, summarize } from \"./seed\";"
+          ]
+        },
+        {
+          "file": "packages/app/src/main.ts",
+          "replace": [
+            "        for (const line of metricLines(state)) {"
+          ],
+          "with": [
+            "        for (const line of metricRows(state)) {"
+          ]
+        },
+        {
+          "file": "packages/app/tests/console.test.ts",
+          "replace": [
+            "import { metricLines, summarize } from \"@atelier/app/seed\";"
+          ],
+          "with": [
+            "import { metricRows, summarize } from \"@atelier/app/seed\";"
+          ]
+        },
+        {
+          "file": "packages/app/tests/console.test.ts",
+          "replace": [
+            "        expect(metricLines(state)).toHaveLength(16);"
+          ],
+          "with": [
+            "        expect(metricRows(state)).toHaveLength(16);"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "definition": "metricLines",
+          "before": [
+            {
+              "file": "packages/app/src/seed.ts",
+              "needle": "export function metricLines("
+            }
+          ],
+          "after": []
+        },
+        {
+          "definition": "metricRows",
+          "before": [],
+          "after": [
+            {
+              "file": "packages/app/src/seed.ts",
+              "needle": "export function metricRows("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "metric-lines-deleted",
+      "kind": "deleted",
+      "changes": [
+        {
+          "file": "packages/app/src/seed.ts",
+          "replace": [
+            "/** Every registered metric against the seed, in registry order. */",
+            "export function metricLines(state: AppState): string[] {",
+            "    return METRICS.map((entry) => `${entry.key} = ${entry.formatted(state.data)}`);",
+            "}"
+          ],
+          "with": []
+        }
+      ],
+      "questions": [
+        {
+          "definition": "metricLines",
+          "before": [
+            {
+              "file": "packages/app/src/seed.ts",
+              "needle": "export function metricLines("
+            }
+          ],
+          "after": []
+        },
+        {
+          "definition": "summarize",
+          "before": [
+            {
+              "file": "bench/verify-tasks/verify.mjs",
+              "needle": "function summarize("
+            },
+            {
+              "file": "packages/app/src/seed.ts",
+              "needle": "export function summarize("
+            }
+          ],
+          "after": [
+            {
+              "file": "bench/verify-tasks/verify.mjs",
+              "needle": "function summarize("
+            },
+            {
+              "file": "packages/app/src/seed.ts",
+              "needle": "export function summarize("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "row-from-cents-new-caller",
+      "kind": "caller_added",
+      "changes": [
+        {
+          "file": "packages/bench/src/contracts/reportContract.ts",
+          "replace": [
+            "/** Row built straight from an exact cent amount. */",
+            "export function rowFromCents(label: string, cents: number): ReportRow {",
+            "    return { label, value: cents / 100, cents };",
+            "}"
+          ],
+          "with": [
+            "/** Row built straight from an exact cent amount. */",
+            "export function rowFromCents(label: string, cents: number): ReportRow {",
+            "    return { label, value: cents / 100, cents };",
+            "}",
+            "",
+            "/** The row a new month starts with. */",
+            "export function openingRow(): ReportRow {",
+            "    return rowFromCents(\"opening\", 0);",
+            "}"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "callers": "rowFromCents",
+          "before": [
+            "rows"
+          ],
+          "after": [
+            "rows",
+            "openingRow"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "closing-note-added",
+      "kind": "file_added",
+      "changes": [
+        {
+          "file": "packages/app/src/closingNote.ts",
+          "create": [
+            "/** The last line of a printed report. */",
+            "export function endOfReport(title: string): string {",
+            "    return `end of ${title}`;",
+            "}"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "definition": "metricLines",
+          "before": [
+            {
+              "file": "packages/app/src/seed.ts",
+              "needle": "export function metricLines("
+            }
+          ],
+          "after": [
+            {
+              "file": "packages/app/src/seed.ts",
+              "needle": "export function metricLines("
+            }
+          ]
+        },
+        {
+          "definition": "endOfReport",
+          "before": [],
+          "after": [
+            {
+              "file": "packages/app/src/closingNote.ts",
+              "needle": "export function endOfReport("
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

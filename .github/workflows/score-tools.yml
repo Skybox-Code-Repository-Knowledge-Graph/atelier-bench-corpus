@@ -6,6 +6,9 @@ name: score-tools
 # scores the answers (bench/score/), and writes the per-surface table to the job summary. The
 # answer file and the full report are kept as an artifact.
 #
+# Speed, freshness and scale are measured apart from that, into files and tables of their own
+# (bench/adapters/MEASUREMENT.md, issue #244).
+#
 # Lanes are added to a tool's matrix only after its non-passes on that lane have been read, so a
 # number is never published for a lane the adapter has not been checked on.
 
@@ -46,7 +49,8 @@ jobs:
   skybox:
     name: skybox (${{ matrix.lane }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # 20 for the scored part, 15 for the measurement after it.
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -159,6 +163,19 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # A run of its own, after the answers are scored: nothing it does can reach them, and a measurement
+      # that fails or takes too long leaves the job as it is. The measurements job says what is missing.
+      - name: Measure (speed and freshness; never part of the score)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: >
+          node bench/adapters/measure/run.mjs
+          --tool skybox
+          --binary "$RUNNER_TEMP/skybox/node_modules/.bin/skybox"
+          --version "$SKYBOX_VERSION"
+          --lane "$LANE"
+          --out "skybox-$LANE.measure.json"
+
       - name: Keep the answers and the report
         if: always()
         uses: actions/upload-artifact@v7.0.1
@@ -169,6 +186,7 @@ jobs:
             skybox-${{ matrix.lane }}.report.txt
             skybox-${{ matrix.lane }}.report.json
             skybox-${{ matrix.lane }}.failing.txt
+            skybox-${{ matrix.lane }}.measure.json
             skybox-${{ matrix.lane }}.baseline.json
             skybox-${{ matrix.lane }}.baseline.report.json
             skybox-${{ matrix.lane }}.compare.txt
@@ -178,7 +196,8 @@ jobs:
   codebase-memory-mcp:
     name: codebase-memory-mcp (${{ matrix.lane }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # 30 for the scored part, 15 for the measurement after it.
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -244,6 +263,19 @@ jobs:
             echo "Per-task verdicts are in the artifact cbm-${LANE}."
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # A run of its own, after the answers are scored: nothing it does can reach them, and a measurement
+      # that fails or takes too long leaves the job as it is. The measurements job says what is missing.
+      - name: Measure (speed and freshness; never part of the score)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: >
+          node bench/adapters/measure/run.mjs
+          --tool codebase-memory-mcp
+          --binary "$RUNNER_TEMP/cbm/node_modules/.bin/codebase-memory-mcp"
+          --version "$CBM_VERSION"
+          --lane "$LANE"
+          --out "cbm-$LANE.measure.json"
+
       - name: Keep the answers and the report
         if: always()
         uses: actions/upload-artifact@v7.0.1
@@ -254,6 +286,7 @@ jobs:
             cbm-${{ matrix.lane }}.report.txt
             cbm-${{ matrix.lane }}.report.json
             cbm-${{ matrix.lane }}.failing.txt
+            cbm-${{ matrix.lane }}.measure.json
           if-no-files-found: ignore
 
   # The stock language server of each lane, under the position protocol (bench/adapters/README.md).
@@ -544,3 +577,95 @@ jobs:
             real-${{ matrix.tool }}-${{ matrix.repo }}.report.json
             real-${{ matrix.tool }}-${{ matrix.repo }}.failing.txt
           if-no-files-found: ignore
+
+  # Index time and memory on large public repositories, fetched at the commit pinned in
+  # bench/adapters/measure/repositories.json. No questions and no keys.
+  scale:
+    name: scale (${{ matrix.tool }}, ${{ matrix.repository }})
+    runs-on: ubuntu-24.04
+    # One index run may take 60 minutes (SCALE_INDEX_LIMIT_MS in measure/run.mjs), and a slower one is recorded.
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [skybox, codebase-memory-mcp]
+        repository: [vercel/next.js, symfony/symfony, filamentphp/filament, django/django, laravel/framework, nestjs/nest]
+    env:
+      TOOL: ${{ matrix.tool }}
+      REPOSITORY: ${{ matrix.repository }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Node 22
+        uses: actions/setup-node@v7.0.0
+        with:
+          node-version: "22"
+
+      - name: Install the tool (pinned)
+        run: |
+          case "$TOOL" in
+            skybox) package=@skylence-ai/skybox version=$SKYBOX_VERSION ;;
+            codebase-memory-mcp) package=codebase-memory-mcp version=$CBM_VERSION ;;
+          esac
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::the version must be an exact x.y.z"
+            exit 1
+          fi
+          npm install --prefix "$RUNNER_TEMP/tool" --no-save --no-audit --no-fund "$package@$version"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "SLUG=$TOOL-${REPOSITORY/\//-}" >> "$GITHUB_ENV"
+
+      - name: Fetch the repository at its pinned commit
+        run: |
+          commit=$(node -p 'require("./bench/adapters/measure/repositories.json").find(({ name }) => name === process.env.REPOSITORY).commit')
+          git init --quiet "$RUNNER_TEMP/checkout"
+          git -C "$RUNNER_TEMP/checkout" fetch --quiet --depth 1 "https://github.com/$REPOSITORY" "$commit"
+          git -C "$RUNNER_TEMP/checkout" checkout --quiet --detach FETCH_HEAD
+
+      - name: Measure
+        run: >
+          node bench/adapters/measure/run.mjs
+          --tool "$TOOL"
+          --binary "$RUNNER_TEMP/tool/node_modules/.bin/$TOOL"
+          --version "$VERSION"
+          --repository "$REPOSITORY"
+          --checkout "$RUNNER_TEMP/checkout"
+          --out "scale-$SLUG.measure.json"
+
+      - name: Keep the measurement
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: scale-${{ env.SLUG }}
+          path: scale-*.measure.json
+
+  measurements:
+    name: measurements (speed, freshness, scale)
+    needs: [skybox, codebase-memory-mcp, scale]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Node 22
+        uses: actions/setup-node@v7.0.0
+        with:
+          node-version: "22"
+
+      - name: Collect the measurement files
+        uses: actions/download-artifact@v8.0.1
+        with:
+          pattern: "{skybox,cbm,scale}-*"
+          path: collected
+          merge-multiple: true
+
+      - name: One table each, apart from every accuracy table
+        run: |
+          shopt -s nullglob
+          node bench/adapters/measure/report.mjs --complete collected/*.measure.json | tee measurements.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the tables
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: measurements
+          path: measurements.md

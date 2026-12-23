@@ -2,11 +2,15 @@
 
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
+import { setTimeout as sleep } from "node:timers/promises";
 
 export class McpStdioClient {
-    /** Spawn `command args` with `env` and complete the MCP handshake. */
-    static async start(command, args, { env = process.env, clientName = "atelier-bench-adapter", timeoutMs = 60000 } = {}) {
-        const client = new McpStdioClient(command, args, env, timeoutMs);
+    /**
+     * Spawn `command args` with `env`, in `cwd`, and complete the MCP handshake. `group` gives the server
+     * a process group of its own, which `end` needs.
+     */
+    static async start(command, args, { env = process.env, cwd, group = false, clientName = "atelier-bench-adapter", timeoutMs = 60000 } = {}) {
+        const client = new McpStdioClient(command, args, env, timeoutMs, cwd, group);
         await client.request("initialize", {
             protocolVersion: "2025-06-18",
             capabilities: {},
@@ -16,14 +20,14 @@ export class McpStdioClient {
         return client;
     }
 
-    constructor(command, args, env, timeoutMs) {
+    constructor(command, args, env, timeoutMs, cwd, group) {
         this.timeoutMs = timeoutMs;
         this.pending = new Map();
         this.nextId = 1;
         this.stderr = "";
         this.exited = null;
 
-        this.child = spawn(command, args, { env, stdio: ["pipe", "pipe", "pipe"] });
+        this.child = spawn(command, args, { env, cwd, detached: group, stdio: ["pipe", "pipe", "pipe"] });
         this.child.stderr.on("data", (chunk) => {
             this.stderr = (this.stderr + chunk).slice(-4000);
         });
@@ -91,6 +95,32 @@ export class McpStdioClient {
         if (!this.exited) {
             this.child.stdin.end();
             this.child.kill();
+        }
+    }
+
+    /**
+     * Close a server started with `group`, and wait until its whole process group has ended. A group that
+     * is still there after `limitMs` is killed, and not waited for longer than that again.
+     */
+    async end({ limitMs = 5000 } = {}) {
+        const signal = (name) => {
+            try {
+                return process.kill(-this.child.pid, name);
+            } catch {
+                return false;
+            }
+        };
+        this.close();
+        for (const name of ["SIGKILL", null]) {
+            for (const until = Date.now() + limitMs; signal(0); await sleep(25)) {
+                if (Date.now() > until) {
+                    break;
+                }
+            }
+            if (!signal(0) || name === null) {
+                return;
+            }
+            signal(name);
         }
     }
 }

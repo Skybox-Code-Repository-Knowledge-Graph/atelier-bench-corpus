@@ -74,3 +74,9 @@ Every `score-tools` run lists, per tool and lane, the tasks the tool does not pa
 verdict and the reason: folded in the job summary, and whole in the artifact as `*.failing.txt`.
 `score/failing.mjs` makes the list from a score report ([`score/README.md`](score/README.md), "What a
 tool fails today").
+
+### Speed, freshness and scale
+
+The same runs measure index time, memory, latency and whether an answer follows an edit, for skybox and
+codebase-memory-mcp. The figures have files and tables of their own and never touch a verdict:
+[`adapters/MEASUREMENT.md`](adapters/MEASUREMENT.md).

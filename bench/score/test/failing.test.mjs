@@ -56,7 +56,7 @@ test("every verdict that counts against the tool is listed, sorted by id, with i
 });
 
 test("markdown is one fold with the counts in its heading, and a reason cannot close the fence", () => {
-    const { status, stdout } = run(report([task("a", "FAIL", { detail: "one\n```\n</details>" })]), "--format", "markdown");
+    const { status, stdout } = run(report([task("a", "FAIL", { detail: "one \r\n```\n\t</details>" })]), "--format", "markdown");
     assert.equal(status, 0);
     assert.equal(stdout, [
         "<details><summary>Not passed today: FAIL 1, ERROR 0, UNSUPPORTED 0, UNANSWERED 0</summary>",

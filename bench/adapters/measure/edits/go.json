@@ -1,0 +1,227 @@
+{
+  "lane": "go",
+  "edits": [
+    {
+      "id": "row-from-cents-moved",
+      "kind": "moved",
+      "changes": [
+        {
+          "file": "atelier/contracts/report.go",
+          "replace": [
+            "// Row builds a row from a float value.",
+            "func Row(label string, value float64) ReportRow {",
+            "\treturn ReportRow{Label: label, Value: value}",
+            "}",
+            "",
+            "// RowFromCents builds a row from an exact cent amount; Value follows it.",
+            "func RowFromCents(label string, cents int64) ReportRow {",
+            "\treturn ReportRow{Label: label, Value: float64(cents), Cents: cents}",
+            "}"
+          ],
+          "with": [
+            "// RowFromCents builds a row from an exact cent amount; Value follows it.",
+            "func RowFromCents(label string, cents int64) ReportRow {",
+            "\treturn ReportRow{Label: label, Value: float64(cents), Cents: cents}",
+            "}",
+            "",
+            "// Row builds a row from a float value.",
+            "func Row(label string, value float64) ReportRow {",
+            "\treturn ReportRow{Label: label, Value: value}",
+            "}"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "definition": "RowFromCents",
+          "before": [
+            {
+              "file": "atelier/contracts/report.go",
+              "needle": "func RowFromCents("
+            }
+          ],
+          "after": [
+            {
+              "file": "atelier/contracts/report.go",
+              "needle": "func RowFromCents("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "extensions-renamed",
+      "kind": "renamed",
+      "changes": [
+        {
+          "file": "atelier/exporters/registry.go",
+          "replace": [
+            "// Extensions lists the registered extensions, sorted.",
+            "func Extensions() []string {",
+            "\treturn registry.Keys()",
+            "}",
+            ""
+          ],
+          "with": [
+            "// ExtensionNames lists the registered extensions, sorted.",
+            "func ExtensionNames() []string {",
+            "\treturn registry.Keys()",
+            "}",
+            ""
+          ]
+        },
+        {
+          "file": "tests/breadth_test.go",
+          "replace": [
+            "\tif extensions := exporters.Extensions(); extensions[0] != \"csv\" || extensions[7] != \"yaml\" {"
+          ],
+          "with": [
+            "\tif extensions := exporters.ExtensionNames(); extensions[0] != \"csv\" || extensions[7] != \"yaml\" {"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "definition": "Extensions",
+          "before": [
+            {
+              "file": "atelier/exporters/registry.go",
+              "needle": "func Extensions("
+            }
+          ],
+          "after": []
+        },
+        {
+          "definition": "ExtensionNames",
+          "before": [],
+          "after": [
+            {
+              "file": "atelier/exporters/registry.go",
+              "needle": "func ExtensionNames("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "extensions-deleted",
+      "kind": "deleted",
+      "changes": [
+        {
+          "file": "atelier/exporters/registry.go",
+          "replace": [
+            "// Extensions lists the registered extensions, sorted.",
+            "func Extensions() []string {",
+            "\treturn registry.Keys()",
+            "}",
+            ""
+          ],
+          "with": []
+        }
+      ],
+      "questions": [
+        {
+          "definition": "Extensions",
+          "before": [
+            {
+              "file": "atelier/exporters/registry.go",
+              "needle": "func Extensions("
+            }
+          ],
+          "after": []
+        },
+        {
+          "definition": "ByExtension",
+          "before": [
+            {
+              "file": "atelier/exporters/registry.go",
+              "needle": "func ByExtension("
+            }
+          ],
+          "after": [
+            {
+              "file": "atelier/exporters/registry.go",
+              "needle": "func ByExtension("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "row-from-cents-new-caller",
+      "kind": "caller_added",
+      "changes": [
+        {
+          "file": "atelier/reports/monthly_revenue.go",
+          "replace": [
+            "// Rows is the only contract method this type declares."
+          ],
+          "with": [
+            "// openingRow is the row a new month starts with.",
+            "func openingRow() contracts.ReportRow {",
+            "\treturn contracts.RowFromCents(\"opening\", 0)",
+            "}",
+            "",
+            "// Rows is the only contract method this type declares."
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "callers": "RowFromCents",
+          "before": [
+            "Rows"
+          ],
+          "after": [
+            "Rows",
+            "openingRow"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "closing-note-added",
+      "kind": "file_added",
+      "changes": [
+        {
+          "file": "atelier/contracts/closing_note.go",
+          "create": [
+            "package contracts",
+            "",
+            "// EndOfReport is the last line of a printed report.",
+            "func EndOfReport(title string) string {",
+            "\treturn \"end of \" + title",
+            "}"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "definition": "RowFromCents",
+          "before": [
+            {
+              "file": "atelier/contracts/report.go",
+              "needle": "func RowFromCents("
+            }
+          ],
+          "after": [
+            {
+              "file": "atelier/contracts/report.go",
+              "needle": "func RowFromCents("
+            }
+          ]
+        },
+        {
+          "definition": "EndOfReport",
+          "before": [],
+          "after": [
+            {
+              "file": "atelier/contracts/closing_note.go",
+              "needle": "func EndOfReport("
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

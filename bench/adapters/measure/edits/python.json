@@ -1,0 +1,221 @@
+{
+  "lane": "python",
+  "edits": [
+    {
+      "id": "row-from-cents-moved",
+      "kind": "moved",
+      "changes": [
+        {
+          "file": "atelier_bench/contracts/report_contract.py",
+          "replace": [
+            "def report_row(label: str, value: float) -> ReportRow:",
+            "    return ReportRow(label, value, round(value * 100))",
+            "",
+            "",
+            "def row_from_cents(label: str, cents: int) -> ReportRow:",
+            "    return ReportRow(label, cents / 100, cents)",
+            ""
+          ],
+          "with": [
+            "def row_from_cents(label: str, cents: int) -> ReportRow:",
+            "    return ReportRow(label, cents / 100, cents)",
+            "",
+            "",
+            "def report_row(label: str, value: float) -> ReportRow:",
+            "    return ReportRow(label, value, round(value * 100))",
+            ""
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "definition": "row_from_cents",
+          "before": [
+            {
+              "file": "atelier_bench/contracts/report_contract.py",
+              "needle": "def row_from_cents("
+            }
+          ],
+          "after": [
+            {
+              "file": "atelier_bench/contracts/report_contract.py",
+              "needle": "def row_from_cents("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "filename-for-renamed",
+      "kind": "renamed",
+      "changes": [
+        {
+          "file": "atelier_bench/contracts/exporter_contract.py",
+          "replace": [
+            "def filename_for(slug: str, extension: str) -> str:"
+          ],
+          "with": [
+            "def export_filename(slug: str, extension: str) -> str:"
+          ]
+        },
+        {
+          "file": "atelier_bench/support/abstract_exporter.py",
+          "replace": [
+            "from ..contracts.exporter_contract import ExporterContract, filename_for"
+          ],
+          "with": [
+            "from ..contracts.exporter_contract import ExporterContract, export_filename"
+          ]
+        },
+        {
+          "file": "atelier_bench/support/abstract_exporter.py",
+          "replace": [
+            "        return filename_for(slug, self.extension)"
+          ],
+          "with": [
+            "        return export_filename(slug, self.extension)"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "definition": "filename_for",
+          "before": [
+            {
+              "file": "atelier_bench/contracts/exporter_contract.py",
+              "needle": "def filename_for("
+            }
+          ],
+          "after": []
+        },
+        {
+          "definition": "export_filename",
+          "before": [],
+          "after": [
+            {
+              "file": "atelier_bench/contracts/exporter_contract.py",
+              "needle": "def export_filename("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "next-opening-deleted",
+      "kind": "deleted",
+      "changes": [
+        {
+          "file": "atelier_core/support/schedule.py",
+          "replace": [
+            "def next_opening(schedule: Schedule) -> str | None:",
+            "    \"\"\"Start time of the first free slot in the shop's usual hours, or None when fully booked.\"\"\"",
+            "    slot = schedule.next_slot()",
+            "    return None if slot is None else CounterBoard().time_of(slot)"
+          ],
+          "with": []
+        }
+      ],
+      "questions": [
+        {
+          "definition": "next_opening",
+          "before": [
+            {
+              "file": "atelier_core/support/schedule.py",
+              "needle": "def next_opening("
+            }
+          ],
+          "after": []
+        },
+        {
+          "definition": "time_of",
+          "before": [
+            {
+              "file": "atelier_core/support/schedule.py",
+              "needle": "def time_of("
+            }
+          ],
+          "after": [
+            {
+              "file": "atelier_core/support/schedule.py",
+              "needle": "def time_of("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "filename-for-new-caller",
+      "kind": "caller_added",
+      "changes": [
+        {
+          "file": "atelier_bench/support/abstract_exporter.py",
+          "replace": [
+            "class AbstractExporter(ExporterContract, FormatterContract):"
+          ],
+          "with": [
+            "def archive_name(slug: str) -> str:",
+            "    return filename_for(slug, \"zip\")",
+            "",
+            "",
+            "class AbstractExporter(ExporterContract, FormatterContract):"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "callers": "filename_for",
+          "before": [
+            "filename"
+          ],
+          "after": [
+            "filename",
+            "archive_name"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "closing-note-added",
+      "kind": "file_added",
+      "changes": [
+        {
+          "file": "atelier_core/support/closing_note.py",
+          "create": [
+            "\"\"\"The last line of a printed report.\"\"\"",
+            "",
+            "",
+            "def end_of_report(title: str) -> str:",
+            "    return f\"end of {title}\""
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "definition": "next_opening",
+          "before": [
+            {
+              "file": "atelier_core/support/schedule.py",
+              "needle": "def next_opening("
+            }
+          ],
+          "after": [
+            {
+              "file": "atelier_core/support/schedule.py",
+              "needle": "def next_opening("
+            }
+          ]
+        },
+        {
+          "definition": "end_of_report",
+          "before": [],
+          "after": [
+            {
+              "file": "atelier_core/support/closing_note.py",
+              "needle": "def end_of_report("
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

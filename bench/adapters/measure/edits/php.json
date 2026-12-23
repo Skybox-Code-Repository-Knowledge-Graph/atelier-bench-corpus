@@ -1,0 +1,229 @@
+{
+  "lane": "php",
+  "edits": [
+    {
+      "id": "row-from-cents-moved",
+      "kind": "moved",
+      "changes": [
+        {
+          "file": "app/Support/Canonical/Reporting/ReportRow.php",
+          "replace": [
+            "    public function __construct(",
+            "        public readonly string $label,",
+            "        public readonly int $cents,",
+            "    ) {}",
+            "",
+            "    public static function rowFromCents(string $label, int $cents): self",
+            "    {",
+            "        return new self($label, $cents);",
+            "    }"
+          ],
+          "with": [
+            "    public static function rowFromCents(string $label, int $cents): self",
+            "    {",
+            "        return new self($label, $cents);",
+            "    }",
+            "",
+            "    public function __construct(",
+            "        public readonly string $label,",
+            "        public readonly int $cents,",
+            "    ) {}"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "definition": "rowFromCents",
+          "before": [
+            {
+              "file": "app/Support/Canonical/Reporting/ReportRow.php",
+              "needle": "function rowFromCents("
+            }
+          ],
+          "after": [
+            {
+              "file": "app/Support/Canonical/Reporting/ReportRow.php",
+              "needle": "function rowFromCents("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "label-for-renamed",
+      "kind": "renamed",
+      "changes": [
+        {
+          "file": "app/Support/Edge/OrderLabel.php",
+          "replace": [
+            "    public function labelFor(?RepairOrder $order): ?string"
+          ],
+          "with": [
+            "    public function deviceLabel(?RepairOrder $order): ?string"
+          ]
+        },
+        {
+          "file": "tests/Feature/EdgeProbesTest.php",
+          "replace": [
+            "        $this->assertSame($order->device->label(), $labeler->labelFor($order));",
+            "        $this->assertNull($labeler->labelFor(null));"
+          ],
+          "with": [
+            "        $this->assertSame($order->device->label(), $labeler->deviceLabel($order));",
+            "        $this->assertNull($labeler->deviceLabel(null));"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "definition": "labelFor",
+          "before": [
+            {
+              "file": "app/Support/Edge/OrderLabel.php",
+              "needle": "function labelFor("
+            }
+          ],
+          "after": []
+        },
+        {
+          "definition": "deviceLabel",
+          "before": [],
+          "after": [
+            {
+              "file": "app/Support/Edge/OrderLabel.php",
+              "needle": "function deviceLabel("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "formatted-reference-deleted",
+      "kind": "deleted",
+      "changes": [
+        {
+          "file": "app/Support/Canonical/CanonicalProbe.php",
+          "replace": [
+            "    public function formattedReference(int $number): string",
+            "    {",
+            "        return atelier_format_reference('CN', $number);",
+            "    }",
+            ""
+          ],
+          "with": []
+        }
+      ],
+      "questions": [
+        {
+          "definition": "formattedReference",
+          "before": [
+            {
+              "file": "app/Support/Canonical/CanonicalProbe.php",
+              "needle": "function formattedReference("
+            }
+          ],
+          "after": []
+        },
+        {
+          "definition": "ledgerTotal",
+          "before": [
+            {
+              "file": "app/Support/Canonical/CanonicalProbe.php",
+              "needle": "function ledgerTotal("
+            }
+          ],
+          "after": [
+            {
+              "file": "app/Support/Canonical/CanonicalProbe.php",
+              "needle": "function ledgerTotal("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "row-from-cents-new-caller",
+      "kind": "caller_added",
+      "changes": [
+        {
+          "file": "app/Support/Canonical/Reporting/Summaries/CashSummary.php",
+          "replace": [
+            "    public function rows(): array"
+          ],
+          "with": [
+            "    public function openingRow(): ReportRow",
+            "    {",
+            "        return ReportRow::rowFromCents('opening', 0);",
+            "    }",
+            "",
+            "    public function rows(): array"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "callers": "rowFromCents",
+          "before": [
+            "rows"
+          ],
+          "after": [
+            "rows",
+            "openingRow"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "closing-note-added",
+      "kind": "file_added",
+      "changes": [
+        {
+          "file": "app/Support/Edge/ClosingNote.php",
+          "create": [
+            "<?php",
+            "",
+            "namespace App\\Support\\Edge;",
+            "",
+            "/**",
+            " * The last line of a printed report.",
+            " */",
+            "final class ClosingNote",
+            "{",
+            "    public function endOfReport(string $title): string",
+            "    {",
+            "        return 'end of '.$title;",
+            "    }",
+            "}"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "definition": "ledgerTotal",
+          "before": [
+            {
+              "file": "app/Support/Canonical/CanonicalProbe.php",
+              "needle": "function ledgerTotal("
+            }
+          ],
+          "after": [
+            {
+              "file": "app/Support/Canonical/CanonicalProbe.php",
+              "needle": "function ledgerTotal("
+            }
+          ]
+        },
+        {
+          "definition": "endOfReport",
+          "before": [],
+          "after": [
+            {
+              "file": "app/Support/Edge/ClosingNote.php",
+              "needle": "function endOfReport("
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -21,6 +21,7 @@ import { McpStdioClient } from "../lib/mcp.mjs";
 import { questionOf } from "../lib/question.mjs";
 import { copyTarget, resolveTarget, uncopiedWarning } from "../lib/target.mjs";
 import { askSkybox } from "./ask.mjs";
+import { PROTOCOL, SERVE_ARGS, STATE_DIRS, environment, indexCommand, indexProblem, openSession, versionOf } from "./tool.mjs";
 
 const USAGE = "usage: run.mjs (--lane <lane> | --root <dir>) --skybox <binary> --version <x.y.z> --out <file> [--keep-work <dir>]";
 
@@ -45,8 +46,7 @@ async function main(args) {
     const { laneRoot, tasks } = target;
 
     const binary = resolve(options.skybox);
-    const reported = spawnSync(binary, ["--version"], { encoding: "utf8" });
-    const version = (reported.stdout ?? "").match(/^skybox (\S+)/m)?.[1];
+    const version = versionOf(binary);
     if (version !== options.version) {
         return fail(`${binary} reports version ${version ?? "(none)"}, pinned ${options.version}`);
     }
@@ -55,10 +55,10 @@ async function main(args) {
     const copy = join(work, target.copyName);
     const home = join(work, "home");
     const { repoName } = target;
-    const env = { ...process.env, SKYBOX_HOME: home, NO_COLOR: "1" };
+    const env = environment(home);
 
     try {
-        const { problem } = copyTarget(laneRoot, copy, [".skybox"], [home]);
+        const { problem } = copyTarget(laneRoot, copy, STATE_DIRS, [home]);
         if (problem) {
             return fail(problem);
         }
@@ -68,15 +68,15 @@ async function main(args) {
         }
 
         const started = Date.now();
-        const indexed = spawnSync(binary, ["index", copy, "--no-embed", "--name", repoName], { env, encoding: "utf8", maxBuffer: 1 << 26 });
-        if (indexed.status !== 0) {
-            return fail(`skybox index exited ${indexed.status}: ${(indexed.stderr || indexed.stdout || "").slice(-600)}`);
+        const indexing = indexProblem(spawnSync(binary, indexCommand(copy, repoName).args, { env, encoding: "utf8", maxBuffer: 1 << 26 }));
+        if (indexing) {
+            return fail(indexing);
         }
         const indexSeconds = Math.round((Date.now() - started) / 1000);
 
         let client;
         try {
-            client = await McpStdioClient.start(binary, ["mcp", "serve", "--transport", "stdio"], { env });
+            client = await McpStdioClient.start(binary, SERVE_ARGS, { env });
         } catch (error) {
             return fail(`skybox mcp serve: ${error.message}`);
         }
@@ -84,11 +84,10 @@ async function main(args) {
         const answers = {};
         let calls = 0;
         try {
-            const guide = (await client.callTool("skybox_guide", {})).text;
-            const guideAck = guide.match(/gack_[0-9a-f]+/)?.[0];
+            const session = await openSession(client, repoName);
             const call = async (tool, args) => {
                 calls += 1;
-                return client.callTool(tool, { ...args, repo: repoName, ...(guideAck ? { guide_ack: guideAck } : {}) });
+                return session(tool, args);
             };
 
             for (const task of tasks) {
@@ -112,7 +111,7 @@ async function main(args) {
             tool: { name: "skybox", version },
             lane: target.lane,
             scope: "lane",
-            protocol: { definition: "raw", resolution: "raw", "import-precision": "raw", hover: "anchored", call_hierarchy: "anchored", references: "anchored", implementation: "anchored", cardinality: "anchored", "multi-parent": "anchored", document_symbol: "file", direction: "anchored", "direction:declaration_merge": "raw", "parse-negative": "file", diagnostics: "file" },
+            protocol: PROTOCOL,
             run: { tool_calls: calls },
             answers,
         };
