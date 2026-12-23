@@ -129,7 +129,9 @@ async function main(args) {
         return 0;
     } finally {
         if (!options["keep-work"]) {
-            rmSync(work, { recursive: true, force: true });
+            // The tool can still be writing under its home when its last call has returned, so the
+            // directory is not empty at the first try (seen on django).
+            rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
         }
     }
 }
