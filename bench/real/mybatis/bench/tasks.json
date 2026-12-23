@@ -1,0 +1,1123 @@
+{
+    "version": 1,
+    "lane": "mybatis",
+    "corpus": "atelier-bench-corpus",
+    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. Asked at a call, the answer is the declaration the compiler picks from the static type of the receiver and the types of the arguments: the method of the interface when the receiver is typed by an interface, and one overload, never its siblings. A method called through a subclass that does not override it resolves to the class that declares it. references tasks: a site is a line. exact_count is the number of lines that name the asked symbol (from.symbol) and resolve to the declaration on the from line, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). Counted: calls, method references (Type::method), import lines, type positions and type arguments, casts, instanceof, class literals, new expressions (they name the class), and extends and implements clauses, in src/main/java and src/test/java. Counted per overload: a call of another overload is no site. A call that resolves to an override of the asked method is a site of the override, not of the asked method. Not counted: the from line itself, the declaration of a constructor (it names the constructor, not the class), the declaration of an override, comments, strings, and lines that name a different declaration of the same name. A Javadoc tag that links the symbol, such as {@link ParamMap}, is in optional_sites: a tool may return it or not. Files that are not Java (XML mappers and configurations, the documentation under src/site) are not searched and hold no site. Each count was made by a whole-word search of every .java file of the repository, every hit read and classified by hand. implementation tasks: exact_count counts the concrete classes, test classes included, that implement the interface directly, through a superclass or through another interface, each at the line that holds the class name; a nested class counts like any other, and an anonymous class counts at the line of its new expression. optional_sites names the abstract classes on the way. A lambda or a method reference that stands for the interface declares no class and is not counted; no interface asked about here has one. multi-parent tasks: implementations lists the direct parents of the from declaration, one level up, and exact_count is extends_count plus implements_count. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. hover tasks: contains is a sentence of the Javadoc of the asked declaration that stands nowhere else in the repository. must_not_include names real look-alikes, a member or class of the same name elsewhere. The repository holds no vendored Java source, and code that is generated at run time (the mapper and lazy-loading proxies) has no file. No generated or vendored file holds a site or an answer of a task here.",
+    "tasks": [
+        {
+            "id": "def-query-six-argument-overload",
+            "surface": "definition",
+            "note": "Two overloads of query; the call passes six arguments and stands in the four-argument one.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/executor/BaseExecutor.java",
+                "needle": "return query(ms, parameter, rowBounds, resultHandler, key, boundSql);",
+                "symbol": "query"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/executor/BaseExecutor.java",
+                "needle": "public <E> List<E> query(MappedStatement ms, Object parameter, RowBounds rowBounds, ResultHandler resultHandler,"
+            }
+        },
+        {
+            "id": "def-delegate-query-interface",
+            "surface": "definition",
+            "note": "The delegate is typed by the Executor interface, so the answer is the interface method with six parameters, not an override of it.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/executor/CachingExecutor.java",
+                "needle": "list = delegate.query(ms, parameterObject, rowBounds, resultHandler, key, boundSql);",
+                "symbol": "query"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/executor/Executor.java",
+                "needle": "<E> List<E> query(MappedStatement ms, Object parameter, RowBounds rowBounds, ResultHandler resultHandler,",
+                "must_not_include": [
+                    "executor/BaseExecutor.java"
+                ]
+            }
+        },
+        {
+            "id": "def-register-array-overload",
+            "surface": "definition",
+            "note": "Many overloads of register. The two calls inside the argument list return arrays, so the private overload over arrays is the one.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/type/TypeHandlerRegistry.java",
+                "needle": "register(mappedJavaTypes(handler.getClass()), mappedJdbcTypes(handler.getClass()), handler);",
+                "symbol": "register"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/type/TypeHandlerRegistry.java",
+                "needle": "private void register(Type[] mappedJavaTypes, JdbcType[] mappedJdbcTypes, TypeHandler<?> handler) {"
+            }
+        },
+        {
+            "id": "def-get-type-handler-by-jdbc-type",
+            "surface": "definition",
+            "note": "Three of the overloads of getTypeHandler take one argument; this one is a JdbcType.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/scripting/defaults/DefaultParameterHandler.java",
+                "needle": "typeHandler = typeHandlerRegistry.getTypeHandler(actualJdbcType);",
+                "symbol": "getTypeHandler"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/type/TypeHandlerRegistry.java",
+                "needle": "public TypeHandler<?> getTypeHandler(JdbcType jdbcType) {"
+            }
+        },
+        {
+            "id": "def-create-sql-source-from-node",
+            "surface": "definition",
+            "note": "Four overloads. The second argument is a call that returns an XNode, so the three-parameter overload over XNode is the one; the call stands in an overload over String.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/scripting/xmltags/XMLLanguageDriver.java",
+                "needle": "return createSqlSource(configuration, parser.evalNode(\"/script\"), parameterType);",
+                "symbol": "createSqlSource"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/scripting/xmltags/XMLLanguageDriver.java",
+                "needle": "public SqlSource createSqlSource(Configuration configuration, XNode script, Class<?> parameterType) {"
+            }
+        },
+        {
+            "id": "def-super-create-sql-source",
+            "surface": "definition",
+            "note": "A super call inside the override of the same method.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/scripting/defaults/RawLanguageDriver.java",
+                "needle": "SqlSource source = super.createSqlSource(configuration, script, parameterType, paramNameResolver);",
+                "symbol": "createSqlSource"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/scripting/xmltags/XMLLanguageDriver.java",
+                "needle": "public SqlSource createSqlSource(Configuration configuration, String script, Class<?> parameterType,",
+                "must_not_include": [
+                    "scripting/LanguageDriver.java"
+                ]
+            }
+        },
+        {
+            "id": "def-nullable-result-by-index",
+            "surface": "definition",
+            "note": "Three abstract overloads in a generic class; this call passes a ResultSet and an int.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/type/BaseTypeHandler.java",
+                "needle": "return getNullableResult(rs, columnIndex);",
+                "symbol": "getNullableResult"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/type/BaseTypeHandler.java",
+                "needle": "public abstract T getNullableResult(ResultSet rs, int columnIndex) throws SQLException;"
+            }
+        },
+        {
+            "id": "def-load-pair-load",
+            "surface": "definition",
+            "note": "The receiver is the nested class LoadPair, which declares load twice; the method that encloses the call is the outer class's own load.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/executor/loader/ResultLoaderMap.java",
+                "needle": "pair.load();",
+                "symbol": "load"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/executor/loader/ResultLoaderMap.java",
+                "needle": "public void load() throws SQLException {"
+            }
+        },
+        {
+            "id": "def-static-import-placeholder",
+            "surface": "definition",
+            "note": "An enum constant that comes in through a static import. The answer is the constant, not the import line.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/executor/BaseExecutor.java",
+                "needle": "localCache.putObject(key, EXECUTION_PLACEHOLDER);",
+                "symbol": "EXECUTION_PLACEHOLDER"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/executor/ExecutionPlaceholder.java",
+                "needle": "EXECUTION_PLACEHOLDER"
+            }
+        },
+        {
+            "id": "def-result-map-builder-build",
+            "surface": "definition",
+            "note": "The end of a builder chain that starts on the line above. The mapping package has a nested Builder with a build method in several classes.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/builder/MapperBuilderAssistant.java",
+                "needle": ".discriminator(discriminator).build();",
+                "symbol": "build"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/mapping/ResultMap.java",
+                "needle": "public ResultMap build() {",
+                "must_not_include": [
+                    "mapping/Discriminator.java"
+                ]
+            }
+        },
+        {
+            "id": "def-sql-where-varargs",
+            "surface": "definition",
+            "note": "Called inside an anonymous subclass of SQL, on the result of SELECT(), whose type is the type parameter of AbstractSQL. Two arguments select the varargs overload.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/jdbc/SQLTest.java",
+                "needle": "SELECT().WHERE(\"a = #{a}\", \"b = #{b}\");",
+                "symbol": "WHERE"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/jdbc/AbstractSQL.java",
+                "needle": "public T WHERE(String... conditions) {",
+                "must_not_include": [
+                    "jdbc/SqlBuilder.java",
+                    "jdbc/SelectBuilder.java"
+                ]
+            }
+        },
+        {
+            "id": "def-enclosing-class-configuration",
+            "surface": "definition",
+            "note": "An inner class whose superclass has a private field of the same name. A private field is not inherited, so the name is the field of the enclosing class.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/scripting/xmltags/TrimSqlNode.java",
+                "needle": "super(configuration, delegate.getParameterObject(), delegate.getParameterType(), delegate.getParamNameResolver(),",
+                "symbol": "configuration"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/scripting/xmltags/TrimSqlNode.java",
+                "needle": "private final Configuration configuration;",
+                "must_not_include": [
+                    "xmltags/DynamicContext.java"
+                ]
+            }
+        },
+        {
+            "id": "def-inherited-resolve-class",
+            "surface": "definition",
+            "note": "Inherited from the abstract BaseBuilder.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/builder/xml/XMLMapperBuilder.java",
+                "needle": "Class<?> parameterClass = resolveClass(type);",
+                "symbol": "resolveClass"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/builder/BaseBuilder.java",
+                "needle": "protected <T> Class<? extends T> resolveClass(String alias) {"
+            }
+        },
+        {
+            "id": "def-method-reference-nullable-on-foreach",
+            "surface": "definition",
+            "note": "Asked at a method reference on an instance.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/scripting/xmltags/ForEachSqlNode.java",
+                "needle": "Optional.ofNullable(nullable).orElseGet(configuration::isNullableOnForEach));",
+                "symbol": "isNullableOnForEach"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/session/Configuration.java",
+                "needle": "public boolean isNullableOnForEach() {"
+            }
+        },
+        {
+            "id": "def-overridden-default-method",
+            "surface": "definition",
+            "note": "The receiver is typed by the nested interface SubMapper, which overrides the default method of the interface around it.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/submitted/default_method/DefaultMethodTest.java",
+                "needle": "User user = mapper.defaultGetUser(\"User1\", 1);",
+                "symbol": "defaultGetUser"
+            },
+            "expect": {
+                "file": "src/test/java/org/apache/ibatis/submitted/default_method/Mapper.java",
+                "needle": "    default User defaultGetUser(Object... args) {",
+                "must_not_include": [
+                    "default_method/PackageMapper.java"
+                ]
+            }
+        },
+        {
+            "id": "resolution-cglib-proxy-factory",
+            "surface": "resolution",
+            "note": "The package of this test has a CglibProxyFactory of its own; the import of the one in the cglib package takes precedence.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/executor/loader/CglibProxyTest.java",
+                "needle": "Author author2 = (Author) ((CglibProxyFactory) proxyFactory).createDeserializationProxy(author, unloadedProperties,",
+                "symbol": "CglibProxyFactory"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "src/main/java/org/apache/ibatis/executor/loader/cglib/CglibProxyFactory.java",
+                    "needle": "public class CglibProxyFactory implements ProxyFactory {"
+                },
+                "must_not_include": [
+                    "executor/loader/CglibProxyFactory.java"
+                ]
+            }
+        },
+        {
+            "id": "resolution-nested-token-handler",
+            "surface": "resolution",
+            "note": "A private nested class; the builder package has a top-level class of the same name. Asked at the type of the variable, the first of the two on the line.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/submitted/language/VelocitySqlSourceBuilder.java",
+                "needle": "ParameterMappingTokenHandler handler = new ParameterMappingTokenHandler(configuration, parameterType);",
+                "symbol": "ParameterMappingTokenHandler",
+                "occurrence": 1
+            },
+            "expect": {
+                "candidate": {
+                    "file": "src/test/java/org/apache/ibatis/submitted/language/VelocitySqlSourceBuilder.java",
+                    "needle": "private static class ParameterMappingTokenHandler extends BaseBuilder implements TokenHandler {"
+                },
+                "must_not_include": [
+                    "builder/ParameterMappingTokenHandler.java"
+                ]
+            }
+        },
+        {
+            "id": "refs-apply-current-namespace",
+            "surface": "references",
+            "note": "Search: git grep -nw applyCurrentNamespace. 17 lines, less the declaration.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/builder/MapperBuilderAssistant.java",
+                "needle": "public String applyCurrentNamespace(String base, boolean isReference) {",
+                "symbol": "applyCurrentNamespace"
+            },
+            "expect": {
+                "exact_count": 16,
+                "known_sites": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/MapperBuilderAssistant.java",
+                        "needle": "extend = applyCurrentNamespace(extend, true);"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/MapperBuilderAssistant.java",
+                        "needle": "parameterMapName = applyCurrentNamespace(parameterMapName, true);"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/MapperBuilderAssistant.java",
+                        "needle": ".nestedQueryId(applyCurrentNamespace(nestedSelect, true))"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/MapperBuilderAssistant.java",
+                        "needle": ".nestedResultMapId(applyCurrentNamespace(nestedResultMap, true)).resultSet(resultSet)"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/annotation/MapperAnnotationBuilder.java",
+                        "needle": "id = assistant.applyCurrentNamespace(id, false);"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/xml/XMLIncludeTransformer.java",
+                        "needle": "refid = builderAssistant.applyCurrentNamespace(refid, true);"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/xml/XMLMapperBuilder.java",
+                        "needle": "id = builderAssistant.applyCurrentNamespace(id, false);"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/xml/XMLStatementBuilder.java",
+                        "needle": "keyStatementId = builderAssistant.applyCurrentNamespace(keyStatementId, true);"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/MapperBuilderAssistant.java",
+                        "needle": "id = applyCurrentNamespace(id, false);",
+                        "lines": 3
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/MapperBuilderAssistant.java",
+                        "needle": "resultMap = applyCurrentNamespace(resultMap, true);",
+                        "lines": 3
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/xml/XMLStatementBuilder.java",
+                        "needle": "id = builderAssistant.applyCurrentNamespace(id, false);",
+                        "lines": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-param-map",
+            "surface": "references",
+            "note": "A nested class with a type parameter. Search: git grep -nw ParamMap. 30 lines, less the declaration, one line comment and the three Javadoc links, which are optional.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/binding/MapperMethod.java",
+                "needle": "public static class ParamMap<V> extends HashMap<String, V> {",
+                "symbol": "ParamMap"
+            },
+            "expect": {
+                "exact_count": 25,
+                "known_sites": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/ParameterMappingTokenHandler.java",
+                        "needle": "import org.apache.ibatis.binding.MapperMethod.ParamMap;"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/ParameterMappingTokenHandler.java",
+                        "needle": "if (paramNameResolver != null && ParamMap.class.equals(parameterType)) {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/annotation/MapperAnnotationBuilder.java",
+                        "needle": "import org.apache.ibatis.binding.MapperMethod.ParamMap;"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/annotation/MapperAnnotationBuilder.java",
+                        "needle": "return ParamMap.class;"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/xml/XMLStatementBuilder.java",
+                        "needle": "import org.apache.ibatis.binding.MapperMethod.ParamMap;"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/xml/XMLStatementBuilder.java",
+                        "needle": "parameterTypeClass = ParamMap.class;"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/keygen/Jdbc3KeyGenerator.java",
+                        "needle": "import org.apache.ibatis.binding.MapperMethod.ParamMap;"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/keygen/Jdbc3KeyGenerator.java",
+                        "needle": "if (parameter instanceof ParamMap || parameter instanceof StrictMap) {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/keygen/Jdbc3KeyGenerator.java",
+                        "needle": "&& ((ArrayList<?>) parameter).get(0) instanceof ParamMap) {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/keygen/Jdbc3KeyGenerator.java",
+                        "needle": "assignKeysToParamMapList(configuration, rs, rsmd, keyProperties, (ArrayList<ParamMap<?>>) parameter);"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/keygen/Jdbc3KeyGenerator.java",
+                        "needle": "String[] keyProperties, ArrayList<ParamMap<?>> paramMapList) throws SQLException {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/keygen/Jdbc3KeyGenerator.java",
+                        "needle": "Iterator<ParamMap<?>> iterator = paramMapList.iterator();"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/keygen/Jdbc3KeyGenerator.java",
+                        "needle": "ParamMap<?> paramMap = iterator.next();"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/keygen/Jdbc3KeyGenerator.java",
+                        "needle": "param = ((ParamMap<?>) param).get(paramName);"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/resultset/DefaultResultSetHandler.java",
+                        "needle": "import org.apache.ibatis.binding.MapperMethod.ParamMap;"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/resultset/DefaultResultSetHandler.java",
+                        "needle": "if (ParamMap.class.equals(parameterType)) {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/reflection/ParamNameResolver.java",
+                        "needle": "import org.apache.ibatis.binding.MapperMethod.ParamMap;"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/reflection/ParamNameResolver.java",
+                        "needle": "final Map<String, Object> param = new ParamMap<>();"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/defaults/DefaultParameterHandler.java",
+                        "needle": "import org.apache.ibatis.binding.MapperMethod.ParamMap;"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/defaults/DefaultParameterHandler.java",
+                        "needle": "if (paramNameResolver != null && ParamMap.class.equals(parameterClass)) {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/type/TypeHandlerRegistry.java",
+                        "needle": "import org.apache.ibatis.binding.MapperMethod.ParamMap;"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/type/TypeHandlerRegistry.java",
+                        "needle": "if (ParamMap.class.equals(type)) {"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/sqlprovider/SqlProviderTest.java",
+                        "needle": "public static String providerContextAndParamMap(ProviderContext context, MapperMethod.ParamMap<Object> map) {"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/reflection/ParamNameResolver.java",
+                        "needle": "ParamMap<Object> map = new ParamMap<>();",
+                        "lines": 2
+                    }
+                ],
+                "optional_sites": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/reflection/ParamNameResolver.java",
+                        "needle": "* Wrap to a {@link ParamMap} if object is {@link Collection} or array."
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/reflection/ParamNameResolver.java",
+                        "needle": "*          an actual parameter name (If specify a name, set an object to {@link ParamMap} with specified name)"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/reflection/ParamNameResolver.java",
+                        "needle": "* @return a {@link ParamMap}"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-null-cache-key",
+            "surface": "references",
+            "note": "A constant that holds an anonymous subclass. Search: git grep -nw NULL_CACHE_KEY. 11 lines, less the declaration.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/cache/CacheKey.java",
+                "needle": "public static final CacheKey NULL_CACHE_KEY = new CacheKey() {",
+                "symbol": "NULL_CACHE_KEY"
+            },
+            "expect": {
+                "exact_count": 10,
+                "known_sites": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/resultset/DefaultResultSetHandler.java",
+                        "needle": "if (nestedCombinedKey != CacheKey.NULL_CACHE_KEY) {"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/resultset/DefaultResultSetHandler.java",
+                        "needle": "return CacheKey.NULL_CACHE_KEY;",
+                        "lines": 2
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/resultset/DefaultResultSetHandler.java",
+                        "needle": "if (combinedKey != CacheKey.NULL_CACHE_KEY) {",
+                        "lines": 4
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/cache/CacheKeyTest.java",
+                        "needle": "CacheKey cacheKey = CacheKey.NULL_CACHE_KEY;",
+                        "lines": 3
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-get-mapped-statement-names",
+            "surface": "references",
+            "note": "Called from tests only, twice as a method reference. Search: git grep -nw getMappedStatementNames. 10 lines, less the declaration.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/session/Configuration.java",
+                "needle": "public Collection<String> getMappedStatementNames() {",
+                "symbol": "getMappedStatementNames"
+            },
+            "expect": {
+                "exact_count": 9,
+                "known_sites": [
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/refid_resolution/ExternalRefidResolutionTest.java",
+                        "needle": "sqlSessionFactory.getConfiguration().getMappedStatementNames();"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/refid_resolution/RefidResolutionTest.java",
+                        "needle": "() -> sqlSessionFactory.getConfiguration().getMappedStatementNames());"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/xml_external_ref/MultipleCrossIncludeTest.java",
+                        "needle": "configuration.getMappedStatementNames();"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/xml_external_ref/XmlExternalRefTest.java",
+                        "needle": "configuration.getMappedStatementNames();"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/extends_with_constructor/NpeExtendsTest.java",
+                        "needle": "configuration.getMappedStatementNames();",
+                        "lines": 3
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/xml_external_ref/XmlExternalRefTest.java",
+                        "needle": "Assertions.assertThrows(BuilderException.class, configuration::getMappedStatementNames);",
+                        "lines": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-flush-statements-with-flag",
+            "surface": "references",
+            "note": "The overload with a parameter only. Search: git grep -nw flushStatements. 43 lines; the other calls pass no argument.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/executor/BaseExecutor.java",
+                "needle": "public List<BatchResult> flushStatements(boolean isRollBack) throws SQLException {",
+                "symbol": "flushStatements"
+            },
+            "expect": {
+                "exact_count": 2,
+                "known_sites": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/BaseExecutor.java",
+                        "needle": "return flushStatements(false);"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/BaseExecutor.java",
+                        "needle": "flushStatements(true);"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-executor-create-cache-key",
+            "surface": "references",
+            "note": "The interface method: calls whose receiver is typed by Executor. The unqualified calls in BaseExecutor and CachingExecutor resolve to the method of their own class. Search: git grep -nw createCacheKey. 12 lines: three declarations, those two calls and the sites.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/executor/Executor.java",
+                "needle": "CacheKey createCacheKey(MappedStatement ms, Object parameterObject, RowBounds rowBounds, BoundSql boundSql);",
+                "symbol": "createCacheKey"
+            },
+            "expect": {
+                "exact_count": 7,
+                "known_sites": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/CachingExecutor.java",
+                        "needle": "return delegate.createCacheKey(ms, parameterObject, rowBounds, boundSql);"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/resultset/DefaultResultSetHandler.java",
+                        "needle": "final CacheKey key = executor.createCacheKey(nestedQuery, nestedQueryParameterObject, RowBounds.DEFAULT,",
+                        "lines": 2
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/executor/BaseExecutorTest.java",
+                        "needle": "CacheKey cacheKey = executor.createCacheKey(mappedStatement, parameterObject, RowBounds.DEFAULT, boundSql);",
+                        "lines": 4
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-cglib-proxy-factory",
+            "surface": "references",
+            "note": "The class of the cglib package. The deprecated class of the same name extends it, and that one line names both. Search: git grep -nw CglibProxyFactory. 19 lines, less the declaration, its constructor and a string.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/executor/loader/cglib/CglibProxyFactory.java",
+                "needle": "public class CglibProxyFactory implements ProxyFactory {",
+                "symbol": "CglibProxyFactory"
+            },
+            "expect": {
+                "exact_count": 16,
+                "known_sites": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/loader/CglibProxyFactory.java",
+                        "needle": "public class CglibProxyFactory extends org.apache.ibatis.executor.loader.cglib.CglibProxyFactory {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/loader/cglib/CglibProxyFactory.java",
+                        "needle": "private static final Log log = LogFactory.getLog(CglibProxyFactory.class);"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/loader/cglib/CglibSerialStateHolder.java",
+                        "needle": "return new CglibProxyFactory().createDeserializationProxy(target, unloadedProperties, objectFactory,"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/session/Configuration.java",
+                        "needle": "import org.apache.ibatis.executor.loader.cglib.CglibProxyFactory;"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/session/Configuration.java",
+                        "needle": "typeAliasRegistry.registerAlias(\"CGLIB\", CglibProxyFactory.class);"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/builder/XmlConfigBuilderTest.java",
+                        "needle": "import org.apache.ibatis.executor.loader.cglib.CglibProxyFactory;"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/builder/XmlConfigBuilderTest.java",
+                        "needle": "assertThat(config.getProxyFactory()).isInstanceOf(CglibProxyFactory.class);"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/builder/xsd/XmlConfigBuilderTest.java",
+                        "needle": "import org.apache.ibatis.executor.loader.cglib.CglibProxyFactory;"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/builder/xsd/XmlConfigBuilderTest.java",
+                        "needle": "assertTrue(config.getProxyFactory() instanceof CglibProxyFactory);"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/executor/loader/CglibProxyTest.java",
+                        "needle": "import org.apache.ibatis.executor.loader.cglib.CglibProxyFactory;"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/executor/loader/CglibProxyTest.java",
+                        "needle": "proxyFactory = new CglibProxyFactory();"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/executor/loader/CglibProxyTest.java",
+                        "needle": "Author author2 = (Author) ((CglibProxyFactory) proxyFactory).createDeserializationProxy(author, unloadedProperties,"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/executor/loader/CglibProxyTest.java",
+                        "needle": "Author author2 = (Author) ((CglibProxyFactory) proxyFactory).createDeserializationProxy(author, new HashMap<>(),"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/executor/loader/CglibProxyTest.java",
+                        "needle": "Object proxy = ((CglibProxyFactory) proxyFactory).createDeserializationProxy(author, new HashMap<>(),"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/lazy_properties/LazyPropertiesTest.java",
+                        "needle": "import org.apache.ibatis.executor.loader.cglib.CglibProxyFactory;"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/lazy_properties/LazyPropertiesTest.java",
+                        "needle": "shouldInvokingSetterInvalidateLazyLoading(new CglibProxyFactory());"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-default-method-user",
+            "surface": "references",
+            "note": "One of many User classes in the tests, each in a package of its own. Search: git grep -nw User in the package directory, 10 lines, less the declaration; no file outside it names the package's User.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/submitted/default_method/User.java",
+                "needle": "public class User {",
+                "symbol": "User"
+            },
+            "expect": {
+                "exact_count": 9,
+                "known_sites": [
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/default_method/DefaultMethodTest.java",
+                        "needle": "User user = mapper.defaultGetUser(\"User1\", 1);"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/default_method/Mapper.java",
+                        "needle": "User getUserById(Integer id);"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/default_method/Mapper.java",
+                        "needle": "User getUserByIdAndName(@Param(\"name\") String name, @Param(\"id\") Integer id);"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/default_method/PackageMapper.java",
+                        "needle": "User getUserById(Integer id);"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/default_method/PackageMapper.java",
+                        "needle": "default User defaultGetUser(Object... args) {"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/default_method/DefaultMethodTest.java",
+                        "needle": "User user = mapper.defaultGetUser(1);",
+                        "lines": 2
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/default_method/Mapper.java",
+                        "needle": "default User defaultGetUser(Object... args) {",
+                        "lines": 2
+                    }
+                ],
+                "must_not_include": [
+                    "submitted/mapper_extend/"
+                ]
+            }
+        },
+        {
+            "id": "impl-sql-node",
+            "surface": "implementation",
+            "note": "Nine classes name the interface, one of them nested in XMLScriptBuilder; two more extend TrimSqlNode.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/scripting/xmltags/SqlNode.java",
+                "needle": "public interface SqlNode {",
+                "symbol": "SqlNode"
+            },
+            "expect": {
+                "exact_count": 11,
+                "implementations": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/xmltags/ChooseSqlNode.java",
+                        "needle": "public class ChooseSqlNode implements SqlNode {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/xmltags/ForEachSqlNode.java",
+                        "needle": "public class ForEachSqlNode implements SqlNode {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/xmltags/IfSqlNode.java",
+                        "needle": "public class IfSqlNode implements SqlNode {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/xmltags/MixedSqlNode.java",
+                        "needle": "public class MixedSqlNode implements SqlNode {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/xmltags/SetSqlNode.java",
+                        "needle": "public class SetSqlNode extends TrimSqlNode {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/xmltags/StaticTextSqlNode.java",
+                        "needle": "public class StaticTextSqlNode implements SqlNode {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/xmltags/TextSqlNode.java",
+                        "needle": "public class TextSqlNode implements SqlNode {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/xmltags/TrimSqlNode.java",
+                        "needle": "public class TrimSqlNode implements SqlNode {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/xmltags/VarDeclSqlNode.java",
+                        "needle": "public class VarDeclSqlNode implements SqlNode {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/xmltags/WhereSqlNode.java",
+                        "needle": "public class WhereSqlNode extends TrimSqlNode {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/xmltags/XMLScriptBuilder.java",
+                        "needle": "private static class EmptySqlNode implements SqlNode {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-node-handler",
+            "surface": "implementation",
+            "note": "A private nested interface; every implementor is nested in the same class.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/scripting/xmltags/XMLScriptBuilder.java",
+                "needle": "private interface NodeHandler {",
+                "symbol": "NodeHandler"
+            },
+            "expect": {
+                "exact_count": 8,
+                "implementations": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/xmltags/XMLScriptBuilder.java",
+                        "needle": "private static class BindHandler implements NodeHandler {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/xmltags/XMLScriptBuilder.java",
+                        "needle": "private class TrimHandler implements NodeHandler {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/xmltags/XMLScriptBuilder.java",
+                        "needle": "private class WhereHandler implements NodeHandler {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/xmltags/XMLScriptBuilder.java",
+                        "needle": "private class SetHandler implements NodeHandler {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/xmltags/XMLScriptBuilder.java",
+                        "needle": "private class ForEachHandler implements NodeHandler {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/xmltags/XMLScriptBuilder.java",
+                        "needle": "private class IfHandler implements NodeHandler {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/xmltags/XMLScriptBuilder.java",
+                        "needle": "private class OtherwiseHandler implements NodeHandler {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/scripting/xmltags/XMLScriptBuilder.java",
+                        "needle": "private class ChooseHandler implements NodeHandler {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-executor",
+            "surface": "implementation",
+            "note": "Only the abstract BaseExecutor and CachingExecutor name the interface. ClosedExecutor is nested in ResultLoaderMap.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/executor/Executor.java",
+                "needle": "public interface Executor {",
+                "symbol": "Executor"
+            },
+            "expect": {
+                "exact_count": 5,
+                "implementations": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/BatchExecutor.java",
+                        "needle": "public class BatchExecutor extends BaseExecutor {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/CachingExecutor.java",
+                        "needle": "public class CachingExecutor implements Executor {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/ReuseExecutor.java",
+                        "needle": "public class ReuseExecutor extends BaseExecutor {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/SimpleExecutor.java",
+                        "needle": "public class SimpleExecutor extends BaseExecutor {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/loader/ResultLoaderMap.java",
+                        "needle": "private static final class ClosedExecutor extends BaseExecutor {"
+                    }
+                ],
+                "optional_sites": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/BaseExecutor.java",
+                        "needle": "public abstract class BaseExecutor implements Executor {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-sql-session",
+            "surface": "implementation",
+            "note": "One is an anonymous class inside a test, one extends DefaultSqlSession.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/session/SqlSession.java",
+                "needle": "public interface SqlSession extends Closeable {",
+                "symbol": "SqlSession"
+            },
+            "expect": {
+                "exact_count": 4,
+                "implementations": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/session/SqlSessionManager.java",
+                        "needle": "public class SqlSessionManager implements SqlSessionFactory, SqlSession {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/session/defaults/DefaultSqlSession.java",
+                        "needle": "public class DefaultSqlSession implements SqlSession {"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/session/SqlSessionManagerTest.java",
+                        "needle": "SqlSession failingSession = new SqlSession() {"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/session/defaults/ExtendedSqlSession.java",
+                        "needle": "public class ExtendedSqlSession extends DefaultSqlSession {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-object-factory",
+            "surface": "implementation",
+            "note": "Two classes name the interface; four more extend DefaultObjectFactory, one of them itself called ObjectFactory and one nested.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/reflection/factory/ObjectFactory.java",
+                "needle": "public interface ObjectFactory {",
+                "symbol": "ObjectFactory"
+            },
+            "expect": {
+                "exact_count": 6,
+                "implementations": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/reflection/factory/DefaultObjectFactory.java",
+                        "needle": "public class DefaultObjectFactory implements ObjectFactory, Serializable {"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/builder/ExampleObjectFactory.java",
+                        "needle": "public class ExampleObjectFactory extends DefaultObjectFactory {"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/collection_in_constructor/CollectionInConstructorObjectFactory.java",
+                        "needle": "public class CollectionInConstructorObjectFactory extends DefaultObjectFactory {"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/custom_collection_handling/CustomObjectFactory.java",
+                        "needle": "public class CustomObjectFactory implements ObjectFactory {"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/global_variables_defaults/SupportClasses.java",
+                        "needle": "public static class CustomObjectFactory extends DefaultObjectFactory {"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/result_handler_type/ObjectFactory.java",
+                        "needle": "public class ObjectFactory extends DefaultObjectFactory {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "parents-parameter-mapping-token-handler",
+            "surface": "multi-parent",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/builder/ParameterMappingTokenHandler.java",
+                "needle": "public class ParameterMappingTokenHandler extends BaseBuilder implements TokenHandler {",
+                "symbol": "ParameterMappingTokenHandler"
+            },
+            "expect": {
+                "exact_count": 2,
+                "extends_count": 1,
+                "implements_count": 1,
+                "implementations": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/BaseBuilder.java",
+                        "needle": "public abstract class BaseBuilder {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/parsing/TokenHandler.java",
+                        "needle": "public interface TokenHandler {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-query-from-database",
+            "surface": "call_hierarchy",
+            "note": "An abstract method of the same class and two methods of the local cache.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/executor/BaseExecutor.java",
+                "needle": "private <E> List<E> queryFromDatabase(MappedStatement ms, Object parameter, RowBounds rowBounds,",
+                "symbol": "queryFromDatabase"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/BaseExecutor.java",
+                        "needle": "protected abstract <E> List<E> doQuery(MappedStatement ms, Object parameter, RowBounds rowBounds,"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/cache/impl/PerpetualCache.java",
+                        "needle": "public void putObject(Object key, Object value) {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/cache/impl/PerpetualCache.java",
+                        "needle": "public Object removeObject(Object key) {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-load-pair-load",
+            "surface": "call_hierarchy",
+            "note": "The overload with a parameter, in the nested class. getConfiguration is the private method of that class.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/executor/loader/ResultLoaderMap.java",
+                "needle": "public void load(final Object userObject) throws SQLException {",
+                "symbol": "load"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/loader/ResultLoaderMap.java",
+                        "needle": "private Configuration getConfiguration() {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/loader/ResultLoader.java",
+                        "needle": "public Object loadResult() throws SQLException {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/reflection/MetaObject.java",
+                        "needle": "public void setValue(String name, Object value) {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-incoming-resolve-return-type",
+            "surface": "call_hierarchy",
+            "note": "Callers in three packages; the tests call it too.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/reflection/TypeParameterResolver.java",
+                "needle": "public static Type resolveReturnType(Method method, Type srcType) {",
+                "symbol": "resolveReturnType"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/binding/MapperMethod.java",
+                        "needle": "Type resolvedReturnType = TypeParameterResolver.resolveReturnType(method, mapperInterface);"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/annotation/MapperAnnotationBuilder.java",
+                        "needle": "Type resolvedReturnType = TypeParameterResolver.resolveReturnType(method, type);"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/reflection/Reflector.java",
+                        "needle": "Type returnType = TypeParameterResolver.resolveReturnType(method, type);"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-incoming-wrap-to-map",
+            "surface": "call_hierarchy",
+            "note": "A static method, called unqualified in its own class and through the class name elsewhere.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/reflection/ParamNameResolver.java",
+                "needle": "public static Object wrapToMapIfCollection(Object object, String actualParamName) {",
+                "symbol": "wrapToMapIfCollection"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/reflection/ParamNameResolver.java",
+                        "needle": "return wrapToMapIfCollection(value, useActualParamName ? names.get(names.firstKey()) : null);"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/session/defaults/DefaultSqlSession.java",
+                        "needle": "return ParamNameResolver.wrapToMapIfCollection(object, null);"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hover-get-named-params",
+            "surface": "hover",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/binding/MapperMethod.java",
+                "needle": "return paramNameResolver.getNamedParams(args);",
+                "symbol": "getNamedParams"
+            },
+            "expect": {
+                "contains": "A single non-special parameter is returned without a name."
+            }
+        },
+        {
+            "id": "hover-log-factory-marker",
+            "surface": "hover",
+            "note": "Asked at the constant of LogFactory, the second MARKER on the line; the first is the field declared here.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/logging/log4j2/Log4j2LoggerImpl.java",
+                "needle": "private static final Marker MARKER = MarkerManager.getMarker(LogFactory.MARKER);",
+                "symbol": "MARKER",
+                "occurrence": 2
+            },
+            "expect": {
+                "contains": "Marker to be used by logging implementations that support markers."
+            }
+        },
+        {
+            "id": "hover-resolve-method",
+            "surface": "hover",
+            "note": "A default method of an interface; the receiver is a cast on the line above.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/builder/annotation/ProviderSqlSource.java",
+                "needle": ".resolveMethod(new ProviderContext(mapperType, mapperMethod, configuration.getDatabaseId()));",
+                "symbol": "resolveMethod"
+            },
+            "expect": {
+                "contains": "The default implementation return a method that matches following conditions."
+            }
+        },
+        {
+            "id": "hover-apply-transaction-timeout",
+            "surface": "hover",
+            "note": "The static method of StatementUtil. BaseExecutor has a method of the same name whose comment starts with the same sentence.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/executor/statement/BaseStatementHandler.java",
+                "needle": "StatementUtil.applyTransactionTimeout(stmt, queryTimeout, transactionTimeout);",
+                "symbol": "applyTransactionTimeout"
+            },
+            "expect": {
+                "contains": "Update a query timeout to apply a transaction timeout."
+            }
+        }
+    ]
+}
