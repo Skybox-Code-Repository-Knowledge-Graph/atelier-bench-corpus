@@ -74,6 +74,23 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/skybox" --no-save --no-audit --no-fund "@skylence-ai/skybox@${SKYBOX_VERSION}"
           "$RUNNER_TEMP/skybox/node_modules/.bin/skybox" --version
 
+      # The php keys under vendor/ resolve only in a checkout that has the packages. The scorer reads
+      # them there; the tool still gets a copy without vendor/, so nothing it sees changes.
+      # --no-scripts: the lane's scripts write generated files outside vendor/, which would be copied.
+      - name: Set up PHP 8.4 (php lane, for the vendor/ keys)
+        if: matrix.lane == 'php'
+        uses: shivammathur/setup-php@2.37.2
+        with:
+          php-version: "8.4"
+          extensions: sqlite3, pdo_sqlite, mbstring, intl
+          coverage: none
+          tools: composer:v2
+
+      - name: composer install (php lane, for the vendor/ keys)
+        if: matrix.lane == 'php'
+        working-directory: php
+        run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+
       - name: Ask (lane scope; raw protocol, anchored for the other surfaces)
         run: >
           node bench/adapters/skybox/run.mjs
@@ -172,6 +189,23 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/cbm" --no-save --no-audit --no-fund "codebase-memory-mcp@${CBM_VERSION}"
           "$RUNNER_TEMP/cbm/node_modules/.bin/codebase-memory-mcp" --version
 
+      # The php keys under vendor/ resolve only in a checkout that has the packages. The scorer reads
+      # them there; the tool still gets a copy without vendor/, so nothing it sees changes.
+      # --no-scripts: the lane's scripts write generated files outside vendor/, which would be copied.
+      - name: Set up PHP 8.4 (php lane, for the vendor/ keys)
+        if: matrix.lane == 'php'
+        uses: shivammathur/setup-php@2.37.2
+        with:
+          php-version: "8.4"
+          extensions: sqlite3, pdo_sqlite, mbstring, intl
+          coverage: none
+          tools: composer:v2
+
+      - name: composer install (php lane, for the vendor/ keys)
+        if: matrix.lane == 'php'
+        working-directory: php
+        run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+
       - name: Ask (lane scope; raw protocol, file protocol for document_symbol and the parse behaviour)
         run: >
           node bench/adapters/codebase-memory-mcp/run.mjs
@@ -206,6 +240,139 @@ jobs:
             cbm-${{ matrix.lane }}.json
             cbm-${{ matrix.lane }}.report.txt
             cbm-${{ matrix.lane }}.report.json
+          if-no-files-found: ignore
+
+  # The stock language server of each lane, under the position protocol (bench/adapters/README.md).
+  # The adapter exits 0 when the server crashes or hangs: that is a result, recorded per question.
+  lsp-stock:
+    name: lsp-stock (${{ matrix.lane }}, ${{ matrix.server }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { lane: go, server: gopls }
+          - { lane: typescript, server: typescript-language-server }
+          - { lane: javascript, server: typescript-language-server }
+          - { lane: python, server: pyright }
+          - { lane: php, server: phpactor }
+          - { lane: rust, server: rust-analyzer }
+    env:
+      LANE: ${{ matrix.lane }}
+      SERVER: ${{ matrix.server }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Node 22
+        uses: actions/setup-node@v7.0.0
+        with:
+          node-version: "22"
+
+      # Each lane is installed as its own corpus.yml job installs it, plus its server at the version
+      # the lane's lsp-check uses. The adapter checks that version before it asks anything.
+      - name: Go 1.23.4 (matches the toolchain line in go/go.mod)
+        if: matrix.lane == 'go'
+        uses: actions/setup-go@v7.0.0
+        with:
+          go-version: "1.23.4"
+          cache: false
+
+      - name: Install the go lane and gopls (pinned)
+        if: matrix.lane == 'go'
+        run: |
+          (cd go && go mod download)
+          # gopls v0.24.0 is built with a newer Go than the lane's, which setup-go would refuse to
+          # fetch. The lane is still loaded with the go on PATH, 1.23.4.
+          GOTOOLCHAIN=auto GOBIN="$RUNNER_TEMP/bin" go install golang.org/x/tools/gopls@v0.24.0
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      # typescript-language-server is pinned in both lanes' package-lock.json.
+      - name: Install the lane and its typescript-language-server (npm ci)
+        if: matrix.server == 'typescript-language-server'
+        run: |
+          (cd "$LANE" && npm ci --no-audit --no-fund)
+          echo "$PWD/$LANE/node_modules/.bin" >> "$GITHUB_PATH"
+
+      - name: Python 3.12
+        if: matrix.lane == 'python'
+        uses: actions/setup-python@v6.3.0
+        with:
+          python-version: "3.12"
+
+      # pyright is pinned in requirements-dev.txt.
+      - name: Install the python lane and its pyright (venv)
+        if: matrix.lane == 'python'
+        run: |
+          python -m venv python/.venv
+          python/.venv/bin/pip install -r python/requirements-dev.txt
+          echo "$PWD/python/.venv/bin" >> "$GITHUB_PATH"
+
+      - name: Set up PHP 8.4
+        if: matrix.lane == 'php'
+        uses: shivammathur/setup-php@2.37.2
+        with:
+          php-version: "8.4"
+          extensions: sqlite3, pdo_sqlite, mbstring, intl
+          coverage: none
+          tools: composer:v2
+
+      - name: Install the php lane and phpactor (pinned, checksum from php/README.md)
+        if: matrix.lane == 'php'
+        run: |
+          (cd php && composer install --no-interaction --prefer-dist --no-progress --no-scripts)
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL -o "$RUNNER_TEMP/bin/phpactor" https://github.com/phpactor/phpactor/releases/download/2026.11.22.0/phpactor.phar
+          echo "1ae84e18348754a94ad28b14d3ec341aded0d2c082be61e155bc33fc42690659  $RUNNER_TEMP/bin/phpactor" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/bin/phpactor"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Rust toolchain 1.96.0 with its rust-analyzer (matches rust-toolchain.toml)
+        if: matrix.lane == 'rust'
+        uses: dtolnay/rust-toolchain@1.96.0
+        with:
+          components: rust-analyzer, rust-src
+
+      - name: Install the rust lane (cargo fetch)
+        if: matrix.lane == 'rust'
+        working-directory: rust
+        run: cargo fetch --locked
+
+      - name: Ask (lane scope; position protocol, file protocol for document_symbol and the parse behaviour)
+        run: >
+          node bench/adapters/lsp/run.mjs
+          --lane "$LANE"
+          --server "bench/adapters/lsp/servers/$SERVER.json"
+          --out "lsp-stock-$LANE.json"
+
+      - name: Score
+        run: |
+          node bench/score/score.mjs --lane "$LANE" --answers "lsp-stock-$LANE.json" > "lsp-stock-$LANE.report.txt"
+          node bench/score/score.mjs --lane "$LANE" --answers "lsp-stock-$LANE.json" --format json > "lsp-stock-$LANE.report.json"
+          counts=$(node -e 'const cs=require(process.argv[1]).summary.columns;console.log(cs.map((k)=>`${k.class==="recall"?"recall-only":k.class}, ${k.protocol}: ${k.pass} passed, ${k.asked} asked (${k.unsupported} unsupported, ${k.errors} errors), of ${k.scorable} scorable`).join("; "))' "$PWD/lsp-stock-$LANE.report.json")
+          version=$(node -p 'const t=require(process.argv[1]).tool;[t.version,...Object.entries(t.components??{}).map(([name,version])=>`with ${name} ${version}`)].join(" ")' "$PWD/lsp-stock-$LANE.json")
+          unsupported=$(node bench/adapters/lsp/unsupported.mjs "lsp-stock-$LANE.json" "lsp-stock-$LANE.report.json")
+          {
+            echo "### ${SERVER} ${version}, lane ${LANE}, scope lane, corpus ${GITHUB_SHA::7}"
+            echo
+            echo "Protocol position: every question is asked at its own file, line and column, so the server sees where the symbol stands, which the tools asked by name do not. Protocol file (document_symbol, parse-negative, diagnostics): asked about the file. The server has the lane's installed dependencies; the other tools do not. ${unsupported} Each line is one rule class and one protocol; the lines are separate measures and are never added up. ${counts}."
+            echo
+            echo '```'
+            sed -n '/^surface /,$p' "lsp-stock-$LANE.report.txt"
+            echo '```'
+            echo
+            echo "Per-task verdicts are in the artifact lsp-stock-${LANE}."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the answers and the report
+        if: always()
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: lsp-stock-${{ matrix.lane }}
+          path: |
+            lsp-stock-${{ matrix.lane }}.json
+            lsp-stock-${{ matrix.lane }}.report.txt
+            lsp-stock-${{ matrix.lane }}.report.json
           if-no-files-found: ignore
 
   # The floor under the tools' numbers, not a tool: a line matcher from this repository, so there is

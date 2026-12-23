@@ -56,12 +56,122 @@ in separate columns, never blended.
   (which step found the subject) go in `note`.
 - **`file`**: for surfaces whose question names a file, not a symbol (`document_symbol`): the
   tool is asked about that file and its reply is listed as it stands.
+- **`position`**: for a tool that is asked at a place in a file, not by name: a language server. See
+  [The `position` protocol](#the-position-protocol).
 - Other assisted protocols (the adapter narrows candidates with the tool's own graph, for example)
   may come later, each with its own name and its own call budget, written here first.
 
 An answer file states its protocol per surface when it uses more than one
 (`"protocol": { "definition": "raw", "hover": "anchored", … }`). `note` is the adapter's remark on
 an answer; the scorer never reads it. `text` holds only text the tool returned.
+
+## The `position` protocol
+
+For language servers, over LSP on stdio ([`lsp/`](lsp/), issue #240). Each question is asked at
+`from.file`, the `from` line and the column of `from.symbol` (`from.occurrence` counts on that line).
+Columns are UTF-16 code units, the LSP default and the only encoding the adapter offers. One rule set
+serves every server; nothing below is decided per server.
+
+| Surface | Request | What becomes the answer |
+| --- | --- | --- |
+| `definition`, `resolution`, `import-precision`, and `direction` kind `declaration_merge` | `textDocument/definition` | the first line of every location (of a `LocationLink`, its `targetSelectionRange`) |
+| `references` | `textDocument/references` with `includeDeclaration: false` | the same |
+| `implementation`, `cardinality` | `textDocument/implementation` | the same |
+| `hover` | `textDocument/hover` | `text`: the contents, every part in the server's order |
+| `document_symbol` (protocol `file`) | `textDocument/documentSymbol` | `names`: every name in the reply, nested ones included, as the server spells it |
+| `call_hierarchy` | `textDocument/prepareCallHierarchy`, then `callHierarchy/incomingCalls` or `callHierarchy/outgoingCalls` for every item, by the question's `direction` | callers: one location per `fromRanges` entry, the call site; a caller without any is answered with its full range. callees: the line of the callee's name (`selectionRange`) |
+| `multi-parent` | `textDocument/prepareTypeHierarchy`, then `typeHierarchy/supertypes` for every item | the line of each supertype's name |
+| `direction` kinds `parent_of`, `used_by` | `prepareTypeHierarchy`, then `typeHierarchy/subtypes` and `typeHierarchy/supertypes` | subtypes in `locations`, supertypes in `reverse_locations` |
+| `direction` kind `child_of` | the same | supertypes in `locations`, subtypes in `reverse_locations` |
+| `parse-negative`, `diagnostics` (protocol `file`) | none; the file is closed and opened again, and after each the adapter waits until the server is quiet (see Warm-up) | `parse_errors`: the last `textDocument/publishDiagnostics` for the file, entries of severity Error or of no stated severity |
+
+- **`includeDeclaration` is `false` for every server.** The question is where a symbol is used, and
+  its declaration is not a use.
+- **Hierarchies are one step.** The adapter asks for direct supertypes and subtypes and never walks
+  further, and it never builds parents or callers out of other requests.
+- **`unsupported`**: the server does not advertise the request in its `initialize` reply, or answers it
+  with "method not found" (-32601). It is never a miss. Two more questions are `unsupported` for every
+  server: `direction` kind `uses_self`, since LSP has no request for the uses edges of a type, and a
+  question whose `from.symbol` is `null`, since it names no position. `direction` kinds `mro` and
+  `inherent_impl` are not asked; no rule scores them.
+- **An error reply is an `error`**, with the server's message. "Content modified" (-32801) and
+  "server cancelled" (-32802) are the two replies LSP defines as "ask again": the adapter does, at
+  most five times. An empty or `null` result is an answer: `locations: []`.
+- **A location outside the lane** (a standard library, a module cache) has no lane-relative path and is
+  counted in `unlocated`.
+- **Diagnostics are asked for one file at a time.** A server may check only the file opened last
+  (phpactor does), so the warm-up, which opens every file at once, would leave the asked one unchecked.
+  Opening it again by itself is what an editor does when a person opens the file. Diagnostics are
+  matched by the path the URI names, since servers differ in which characters they percent-encode.
+- **No diagnostics published for the file is an `error`**, not an empty list. An empty list says the
+  file is clean; silence says nothing, like a request that gets no reply. It is not left unanswered,
+  since that would say the adapter did not ask. What a server publishes when the file is closed does
+  not count.
+- **Diagnostics are not all parse errors.** LSP does not mark which are, so a type error in the asked
+  file counts as well. The rule asks whether the server says the file is broken, no more than that.
+- **Timeouts.** A request has 120 seconds. One that runs out makes its question an `error`, and after
+  three in a row the server counts as hung and is stopped. The server has 40 minutes for the whole
+  run, warm-up and both passes included, and is stopped when they are over, so one that hangs now and
+  then still leaves an answer file inside the 60 minutes of the CI job. A message that cannot be read
+  stops it as well. If the server exits or is stopped, every question it has not answered is an
+  `error`. Only the second pass counts, so a server that ends during the first leaves every question an
+  `error`, those it answered in that pass included. The run still writes its answer file and exits 0.
+  The command that states the server's version runs before all this and has 30 seconds; without the
+  pinned version from it there is no run (exit 2).
+
+### Warm-up
+
+The same steps for every server, so that none is asked while it is still loading:
+
+1. `initialize` with one fixed set of client capabilities, then `initialized`.
+2. Open every source file of the lane (`textDocument/didOpen`), sorted by path. A source file is one
+   whose extension the configuration gives a language id, outside the installed dependencies. A
+   server that answers only from the projects of its open files thus knows all of them.
+3. Wait until the server is quiet: no work-done progress is open, its last
+   `experimental/serverStatus`, if it sends any, says `quiescent`, and it has sent nothing for 10
+   seconds.
+4. Ask every question once and discard the replies, then wait until it is quiet again.
+5. Ask every question again, one at a time, in the order of `tasks.json`. These are the answers. How
+   many of them differ from the first pass is one line on stderr.
+
+A server that is not quiet within 15 minutes is not ready, and every question is an `error` saying so.
+
+### Installed dependencies
+
+A language server reads a project the way an editor does, after its install command. So this
+adapter, unlike the others, copies the lane with the dependency directories its install wrote:
+`node_modules`, `vendor` or `.venv`, as the configuration's `dependencies` names them. The rule is the
+same for every server. Go and Rust keep theirs outside the lane, in the module cache and the cargo
+registry, where the server finds them, and have nothing to copy. The directory must be installed
+before the run; one that is missing is named in a warning on stderr. `target` and `.git` are never
+copied.
+
+What this means beside the other tools: they are given the lane's own source only, so a question
+whose answer is inside a dependency (the php `vendor/` keys) is one a language server can answer and
+they cannot. On every other question a language server also has the types of the libraries the lane
+calls, which a tool that indexes source alone does not. That is the difference between the two kinds
+of tool and is not corrected for; it is a reason to read the columns side by side and never as one
+ranking.
+
+typescript-language-server has no compiler of its own: the TypeScript in the lane's `node_modules`
+gives the answers. That is 5.9.3 in the typescript lane and 5.7.3 in the javascript lane, and the
+answer file states it in `tool.components`.
+
+### Server configuration
+
+The server is described by a JSON file passed at run time, so any server can be run without a change
+here. `{root}` in a string stands for the lane's copy.
+
+| Field | Meaning |
+| --- | --- |
+| `name`, `version` | written to the answer file as `tool` |
+| `version_command` | an argument list whose output must contain `version`; a run against another version stops with exit 2 |
+| `command`, `args` | how to start it on stdio |
+| `languages` | extension (`.ts`) to LSP language id |
+| `dependencies` | directories the lane's install writes, copied with the lane. Optional |
+| `components` | name to a JSON file whose `version` is written to the answer file as `tool.components`: a part of the server that comes from the lane. A file that states none stops the run with exit 2. Optional |
+| `initialization_options` | sent in `initialize`. Optional |
+| `settings` | by section, the answers to `workspace/configuration`. Optional |
 
 ## What an adapter is pointed at
 
@@ -73,6 +183,10 @@ own state directory. The answer file's `lane` is the lane's name; for a root it 
 `tasks.json` states, or the directory's name when it states none, which is what
 `score.mjs --root` checks it against. A question asked from a file the copy leaves out is still
 asked, and the adapter names those files in one warning on stderr.
+
+A root must be self-contained. Links are copied as they are written, so a relative link that leaves
+the root dangles in the copy, and the tool does not see what it pointed to. The root is only read:
+`--out` inside it is refused.
 
 ## Scope
 
@@ -130,8 +244,9 @@ An adapter's tests replay recorded tool replies (`bench/adapters/<tool>/test/`).
 | Tool | Protocol | Notes |
 | --- | --- | --- |
 | [name-only](name-only/) | `raw` (definition, resolution, import-precision, `direction:declaration_merge`): one lookup of `from.symbol` in the list of declaration lines, every match returned ("The name-only baseline" above). Every other surface is `unsupported` | The floor: a line matcher with no install, not a tool under test. Its version is its own rule version, raised when a rule above changes |
-| [skybox](skybox/) | `raw` (definition, resolution, import-precision): one `context(name)`, plus one `cypher` lookup by node id for the line of a resolved symbol. `anchored` (hover, call_hierarchy, references, implementation, cardinality, multi-parent): `context(name, file_path)` and the node at the `from` line, falling back to `context(name)` when the file declares no such name (hover only: on the other surfaces the subject must cover the `from` line); then `cypher` by node id for `description` and `signature` (hover), for the subject's range and its `CALLS` edges (call_hierarchy), or for the `CALLS` and `USES` edges into it (references: an edge that carries a call-site line is answered at that line; one without, the using declaration's range), or for the nodes that reach it by `IMPLEMENTS` and `EXTENDS` edges at any depth, one `cypher` call per step until a step finds nothing new, at most 50 steps (implementation, cardinality) or that it reaches by one such edge (multi-parent), each at its own declaration. `file` (document_symbol): one `cypher` call for every node with a source position in the file (the schema's File, Folder, Community and Process nodes have none), each name as stored, ordered by start line then name, nothing deduplicated or renamed. direction: the two-sided kinds under `anchored`, each asked both ways (`parent_of`: implementors at any depth, opposite its own IMPLEMENTS and EXTENDS edges; `child_of` the reverse; `used_by`: `USES_TRAIT` edges into the trait, opposite out of it; `uses_self`: its own `USES` edges, opposite its own IMPLEMENTS and EXTENDS edges), the opposite in `reverse_locations`; `declaration_merge`, a definition lookup, under `raw` by bare name, stated per kind in the answer file (`"direction:declaration_merge": "raw"`). parse-negative and diagnostics: `unsupported`, asked under `file`: skybox 0.9.0 has no interface that reports a file failing to parse (no MCP diagnostics; its `index --format json` report carries node and edge counts only, and it prints nothing for the broken fixtures) | Not asked under `raw`: a symbol that is a segment of a quoted import path; the `resolution` kinds whose answer is a relation rather than the symbol's definition (`structural`, `init_order`, `mro`, `derive_generated`, `dyn_upcast`, `blanket_impl`); and the `import-precision` kinds that bind a namespace or a whole package, whose answer is the member reached through it (`namespace_import`, `namespace_prefix`, `one_member`, `dot_import`, `side_effect_only`, `no_fanout`). A `null` symbol is `unsupported`: skybox is asked by name. Hover text comes from `description` and `signature` only, never from the node's `content`, which is the source itself; skybox 0.9.0 leaves both empty on typescript, javascript and python nodes (a python docstring is only inside `content`), so hover answers there are empty. php: the tasks whose targets are under `vendor/` are `UNRESOLVED` for the exact rules and unanswerable for hover (`rel-ofmany-builder`), since neither the scorer's checkout nor the adapter's copy has the Composer packages. A php `$variable` or `$property` symbol is asked without its `$`, which is how skybox names the node (`Property:StatusBoard:statusFilter:...`), under both protocols. skybox 0.9.0 records a use of a symbol as `CALLS` edges (every one with its call-site line, all lanes) and `USES` edges (php 355 and go 505, none with a line; rust 1341, 683 with a line; none in typescript, javascript or python), and has no edge for an import of a symbol or a read of a constant or variable; so a typescript, javascript or python references answer holds call sites only, and a php or go answer adds the ranges of the declarations that use the symbol; string literals and module-level variables have no node, so `name_only` event-name tasks and registry variables are answered not found. Its ambiguous reply lists at most 10 candidates; when a name has more, which 10 depends on index order, so the answer bytes for such a name can differ between runs (php `def-nullsafe-chain`: 12 nodes named `label`) |
-| [codebase-memory-mcp](codebase-memory-mcp/) | `raw` (definition, resolution, import-precision): one `search_graph` call with `name_pattern` the anchored `from.symbol` (`^Sum$`; cbm matches `name_pattern` case-insensitively, so `^total$` returns `Total` and `(?-i)` is rejected: tool behaviour, the reply is unedited, and it fails def-embedded-asset (`Banner`@`internal/audit/audit.go:42`) and def-struct-tag (`Reference` nodes)); every node of that name is an answer, at the range its reply gives (no second call; the `from` line and file are never sent). `file` (document_symbol): one `get_file_outline` call for the file, every row as listed, by start line then name. `file` (parse-negative, diagnostics): zero per-question calls, one index-time reply (no new protocol); `index_repository` reports the files it parsed partially (`parse_partial`, with error ranges), and the answer for a file is its entries there, none when cbm did not flag it; the entry's `message` is cbm's own `parse_partial` entry as JSON, no adapter prose. The reply's `parse_partial.note` says it lists examples only; the guard is `count === files.length`, so if cbm caps both, a missing file would read as a miss (not occurring on this lane: 2 files, count 2, `truncated` false). cbm 0.12.1 indexed from a lane copy under an isolated `HOME`, project name fixed with `name`, every call `cli --json <tool>` with the arguments on stdin. Not asked: the `anchored` surfaces (hover, call_hierarchy, references, implementation, cardinality, multi-parent, direction), not implemented yet and scored `UNANSWERED`; the same relation kinds and import-path segments as skybox (see there). A `null` symbol is `unsupported`. Lanes: go, typescript, javascript, python, rust, php (every lane's non-passes read and classified; the numbers are macOS, ubuntu unmeasured). The go-specific remarks below were measured on the go lane. Other lanes: every non-pass is cbm's own reply (a bare name that matches several nodes, a node at the class range where the key wants an inner line, an import alias or string key with no node, a merged declaration kept as one node, `fixtures/broken-syntax` files indexed as ordinary nodes, `Folder`/`EnvVar` rows with no range reported as `unlocated`); no adapter defect was found, so ask.mjs and run.mjs are unchanged for these lanes cbm has no node for a symbol it cannot parse (the two `fixtures/broken-syntax` files), and a bare name lists every node of that name, fields and methods included, so a name that is not unique in the lane fails `raw` unless the key lists the others. Measured on 0.12.1, not asked yet: `references` and `call_hierarchy` (anchored). `trace_path` answers by name only (caller or callee `name`, `hop`, `strategy`, `confidence`; no file and no line), so it cannot be located; `get_code_snippet` carries one node's range and source and caller and callee counts only; a `query_graph` Cypher query over the `CALLS` edges does carry the call-site line (`r.line`), but the `USAGE` edges, which hold the type and value uses, carry none, so a references answer would hold call sites only. The anchored protocol (pick the node at the `from` line, then read its edges) is left for a follow-up. Host dependence: a file whose `//go:build` constraint excludes the indexing host has no nodes (macOS: `internal/audit/platform_other.go`, `!darwin`, has an empty outline), so `def-build-tag-gated` can answer differently on another OS. Per-lane host dependence on the other lanes: the lane copy skips `node_modules`, `target`, `vendor`, `.venv`, so a clean checkout indexes the same files; python `__pycache__` on a host is not indexed. php gap: `vendor/` is never indexed, so the three `vendor-*` and `def-facade-static-call` targets (`vendor/laravel/...`) have no cbm node on any host; whether the scorer reads them as `UNRESOLVED` (no `php/vendor` in the scoring checkout, as in the cbm job, which has no composer step) or as a miss (vendor present) depends on the scoring checkout, not on cbm; `composer install` is needed by `check-matrix.mjs`; the committed `public/js/filament/*.js` assets are indexed and appear as extra nodes for names like `open` and `build`. Two runs per lane compare byte-identical on macOS. `parse_partial` on these lanes lists the unclosed-class/function fixtures and not the bad-generics/destructure/indent ones (count equals the listed files, `truncated` false, so the lists are complete): the misses are cbm's own parse-detection behaviour (tool behaviour, reply unedited). |
+| [skybox](skybox/) | `raw` (definition, resolution, import-precision): one `context(name)`, plus one `cypher` lookup by node id for the line of a resolved symbol. `anchored` (hover, call_hierarchy, references, implementation, cardinality, multi-parent): `context(name, file_path)` and the node at the `from` line, falling back to `context(name)` when the file declares no such name (hover only: on the other surfaces the subject must cover the `from` line); then `cypher` by node id for `description` and `signature` (hover), for the subject's range and its `CALLS` edges (call_hierarchy), or for the `CALLS` and `USES` edges into it (references: an edge that carries a call-site line is answered at that line; one without, the using declaration's range), or for the nodes that reach it by `IMPLEMENTS` and `EXTENDS` edges at any depth, one `cypher` call per step until a step finds nothing new, at most 50 steps (implementation, cardinality) or that it reaches by one such edge (multi-parent), each at its own declaration. `file` (document_symbol): one `cypher` call for every node with a source position in the file (the schema's File, Folder, Community and Process nodes have none), each name as stored, ordered by start line then name, nothing deduplicated or renamed. direction: the two-sided kinds under `anchored`, each asked both ways (`parent_of`: implementors at any depth, opposite its own IMPLEMENTS and EXTENDS edges; `child_of` the reverse; `used_by`: `USES_TRAIT` edges into the trait, opposite out of it; `uses_self`: its own `USES` edges, opposite its own IMPLEMENTS and EXTENDS edges), the opposite in `reverse_locations`; `declaration_merge`, a definition lookup, under `raw` by bare name, stated per kind in the answer file (`"direction:declaration_merge": "raw"`). parse-negative and diagnostics: `unsupported`, asked under `file`: skybox 0.9.0 has no interface that reports a file failing to parse (no MCP diagnostics; its `index --format json` report carries node and edge counts only, and it prints nothing for the broken fixtures) | Not asked under `raw`: a symbol that is a segment of a quoted import path; the `resolution` kinds whose answer is a relation rather than the symbol's definition (`structural`, `init_order`, `mro`, `derive_generated`, `dyn_upcast`, `blanket_impl`); and the `import-precision` kinds that bind a namespace or a whole package, whose answer is the member reached through it (`namespace_import`, `namespace_prefix`, `one_member`, `dot_import`, `side_effect_only`, `no_fanout`). A `null` symbol is `unsupported`: skybox is asked by name. Hover text comes from `description` and `signature` only, never from the node's `content`, which is the source itself; skybox 0.9.0 leaves both empty on typescript, javascript and python nodes (a python docstring is only inside `content`), so hover answers there are empty. php: the tasks whose targets are under `vendor/` cannot be answered, hover included (`rel-ofmany-builder`), since the adapter's copy has no Composer packages: a miss where the scoring checkout has them (the `score-tools` job installs them), `UNRESOLVED` where it does not. A php `$variable` or `$property` symbol is asked without its `$`, which is how skybox names the node (`Property:StatusBoard:statusFilter:...`), under both protocols. skybox 0.9.0 records a use of a symbol as `CALLS` edges (every one with its call-site line, all lanes) and `USES` edges (php 355 and go 505, none with a line; rust 1341, 683 with a line; none in typescript, javascript or python), and has no edge for an import of a symbol or a read of a constant or variable; so a typescript, javascript or python references answer holds call sites only, and a php or go answer adds the ranges of the declarations that use the symbol; string literals and module-level variables have no node, so `name_only` event-name tasks and registry variables are answered not found. Its ambiguous reply lists at most 10 candidates; when a name has more, which 10 depends on index order, so the answer bytes for such a name can differ between runs (php `def-nullsafe-chain`: 12 nodes named `label`) |
+| [codebase-memory-mcp](codebase-memory-mcp/) | `raw` (definition, resolution, import-precision): one `search_graph` call with `name_pattern` the anchored `from.symbol` (`^Sum$`; cbm matches `name_pattern` case-insensitively, so `^total$` returns `Total` and `(?-i)` is rejected: tool behaviour, the reply is unedited, and it fails def-embedded-asset (`Banner`@`internal/audit/audit.go:42`) and def-struct-tag (`Reference` nodes)); every node of that name is an answer, at the range its reply gives (no second call; the `from` line and file are never sent). `file` (document_symbol): one `get_file_outline` call for the file, every row as listed, by start line then name. `file` (parse-negative, diagnostics): zero per-question calls, one index-time reply (no new protocol); `index_repository` reports the files it parsed partially (`parse_partial`, with error ranges), and the answer for a file is its entries there, none when cbm did not flag it; the entry's `message` is cbm's own `parse_partial` entry as JSON, no adapter prose. The reply's `parse_partial.note` says it lists examples only; the guard is `count === files.length`, so if cbm caps both, a missing file would read as a miss (not occurring on this lane: 2 files, count 2, `truncated` false). cbm 0.12.1 indexed from a lane copy under an isolated `HOME`, project name fixed with `name`, every call `cli --json <tool>` with the arguments on stdin. Not asked: the `anchored` surfaces (hover, call_hierarchy, references, implementation, cardinality, multi-parent, direction), not implemented yet and scored `UNANSWERED`; the same relation kinds and import-path segments as skybox (see there). A `null` symbol is `unsupported`. Lanes: go, typescript, javascript, python, rust, php (every lane's non-passes read and classified; the numbers are macOS, ubuntu unmeasured). The go-specific remarks below were measured on the go lane. Other lanes: every non-pass is cbm's own reply (a bare name that matches several nodes, a node at the class range where the key wants an inner line, an import alias or string key with no node, a merged declaration kept as one node, `fixtures/broken-syntax` files indexed as ordinary nodes, `Folder`/`EnvVar` rows with no range reported as `unlocated`); no adapter defect was found, so ask.mjs and run.mjs are unchanged for these lanes cbm has no node for a symbol it cannot parse (the two `fixtures/broken-syntax` files), and a bare name lists every node of that name, fields and methods included, so a name that is not unique in the lane fails `raw` unless the key lists the others. Measured on 0.12.1, not asked yet: `references` and `call_hierarchy` (anchored). `trace_path` answers by name only (caller or callee `name`, `hop`, `strategy`, `confidence`; no file and no line), so it cannot be located; `get_code_snippet` carries one node's range and source and caller and callee counts only; a `query_graph` Cypher query over the `CALLS` edges does carry the call-site line (`r.line`), but the `USAGE` edges, which hold the type and value uses, carry none, so a references answer would hold call sites only. The anchored protocol (pick the node at the `from` line, then read its edges) is left for a follow-up. Host dependence: a file whose `//go:build` constraint excludes the indexing host has no nodes (macOS: `internal/audit/platform_other.go`, `!darwin`, has an empty outline), so `def-build-tag-gated` can answer differently on another OS. Per-lane host dependence on the other lanes: the lane copy skips `node_modules`, `target`, `vendor`, `.venv`, so a clean checkout indexes the same files; python `__pycache__` on a host is not indexed. php gap: `vendor/` is never indexed, so the three `vendor-*` and `def-facade-static-call` targets (`vendor/laravel/...`) have no cbm node on any host; whether the scorer reads them as `UNRESOLVED` (no `php/vendor` in the scoring checkout) or as a miss (vendor present, as in the cbm job, which runs `composer install`) depends on the scoring checkout, not on cbm; `composer install` is also needed by `check-matrix.mjs`; the committed `public/js/filament/*.js` assets are indexed and appear as extra nodes for names like `open` and `build`. Two runs per lane compare byte-identical on macOS. `parse_partial` on these lanes lists the unclosed-class/function fixtures and not the bad-generics/destructure/indent ones (count equals the listed files, `truncated` false, so the lists are complete): the misses are cbm's own parse-detection behaviour (tool behaviour, reply unedited). |
+| [lsp](lsp/), one column per server: gopls 0.24.0 (go), typescript-language-server 6.1.0 (typescript, javascript), pyright 1.1.414 (python), phpactor 2026.11.22.0 (php), rust-analyzer 1.96.0 (rust), configured in [`lsp/servers/`](lsp/servers/) | `position`; `file` for document_symbol, parse-negative and diagnostics. See [The `position` protocol](#the-position-protocol) | Not advertised, so `unsupported`: type hierarchy by every server but gopls (multi-parent, direction), implementation by pyright, call hierarchy by phpactor. gopls is told `GOOS=linux`, as the lane's own check tells it, so the build-constrained files answer the same on every host. rust-analyzer runs with `checkOnSave` off: its diagnostics are its own, not those of a `cargo check` it would start. gopls excludes the go lane's broken fixtures by their build tag and says so in a warning, not in an error, so it fails all three. One departure from phpactor's defaults, for a stable answer: `indexer.exclude_patterns` adds `/vendor/**/.stubs.php` to the default list. Without it `refs-transition-to` and `def-proxy-forwarded-method` got one of two answers from run to run. The likely cause is such a file, written for an IDE and never loaded by Composer, that declares `Illuminate\Database\Eloquent\Builder` a second time without its methods, while phpactor keeps the declaration it indexes last. That was read in phpactor's source and is consistent with 9 CI runs before the setting and 4 after; it was not reproduced on demand. The setting settles on the answer 2 of the 9 gave (3 places and 1 place; the other 7 gave 1 and none). Both answers fail. The recorded replies in `lsp/test/recorded.json` are from macOS; the answers of five lanes compared byte-identical between macOS and ubuntu. rust differs in one, `def-build-script-generated`, whose path under `target/` holds a hash cargo makes per host |
 
 To run one locally:
 
@@ -149,6 +264,18 @@ node bench/score/score.mjs --lane go --answers go.name-only.json
 node bench/adapters/codebase-memory-mcp/run.mjs --lane go --cbm <path to codebase-memory-mcp> --version 0.12.1 --out go.cbm.json
 node bench/score/score.mjs --lane go --answers go.cbm.json
 ```
+
+For a language server, install the lane first, with the server on `PATH`:
+
+```
+node bench/adapters/lsp/run.mjs --lane go --server bench/adapters/lsp/servers/gopls.json --out go.gopls.json
+node bench/score/score.mjs --lane go --answers go.gopls.json
+```
+
+`node bench/score/disagreements.mjs --lane go --answers go.gopls.json` prints every FAIL as a table:
+the key's places that were not returned and the returned places the key does not have, as the scorer
+resolves them. The lane must be installed here too: a task whose key names a place in a dependency is
+unresolved without it, and the script only counts those.
 
 A directory outside the six lanes is asked and scored the same way:
 

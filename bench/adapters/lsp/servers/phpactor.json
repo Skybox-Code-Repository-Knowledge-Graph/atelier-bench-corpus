@@ -1,0 +1,27 @@
+{
+  "name": "phpactor",
+  "version": "2026.11.22.0",
+  "version_command": [
+    "phpactor",
+    "--version"
+  ],
+  "command": "phpactor",
+  "args": [
+    "language-server"
+  ],
+  "languages": {
+    ".php": "php"
+  },
+  "dependencies": [
+    "vendor"
+  ],
+  "initialization_options": {
+    "indexer.exclude_patterns": [
+      "/vendor/**/Tests/**/*",
+      "/vendor/**/tests/**/*",
+      "/vendor/composer/**/*",
+      "/vendor/rector/rector/stubs-rector",
+      "/vendor/**/.stubs.php"
+    ]
+  }
+}

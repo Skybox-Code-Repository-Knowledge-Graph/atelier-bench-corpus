@@ -1,0 +1,33 @@
+{
+  "name": "typescript-language-server",
+  "version": "6.1.0",
+  "version_command": [
+    "typescript-language-server",
+    "--version"
+  ],
+  "command": "typescript-language-server",
+  "args": [
+    "--stdio"
+  ],
+  "languages": {
+    ".ts": "typescript",
+    ".mts": "typescript",
+    ".cts": "typescript",
+    ".tsx": "typescriptreact",
+    ".js": "javascript",
+    ".mjs": "javascript",
+    ".cjs": "javascript",
+    ".jsx": "javascriptreact"
+  },
+  "dependencies": [
+    "node_modules"
+  ],
+  "components": {
+    "typescript": "{root}/node_modules/typescript/package.json"
+  },
+  "initialization_options": {
+    "tsserver": {
+      "path": "{root}/node_modules/typescript/lib/tsserver.js"
+    }
+  }
+}

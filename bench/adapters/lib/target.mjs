@@ -4,7 +4,7 @@
 // that holds bench/tasks.json and the source its tasks are keyed against. Either way the tool never
 // sees the directory itself, only a copy of it in a temporary location.
 
-import { cpSync, existsSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, readFileSync, readlinkSync, realpathSync, rmSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -24,8 +24,10 @@ const SKIP_IN_COPY = [".git", "node_modules", "target", "vendor", ".venv"];
  *   copyName  the name of the copy's directory
  *   repoName  the name the tool indexes the copy under
  *   tasks     the tasks of bench/tasks.json
+ *
+ * `out`, the answer file's path, is refused inside that directory: the target is only read.
  */
-export function resolveTarget({ lane, root }) {
+export function resolveTarget({ lane, root, out }) {
     if (root === "") {
         // An unset shell variable. resolve("") would be the current directory.
         return { problem: "--root is empty" };
@@ -49,6 +51,17 @@ export function resolveTarget({ lane, root }) {
         return { problem: `${path} has no tasks array` };
     }
 
+    if (out !== undefined) {
+        try {
+            const written = realPath(out);
+            if (isWithin(written, realPath(laneRoot))) {
+                return { problem: `--out ${written} is inside ${laneRoot}, which is only read; choose another --out` };
+            }
+        } catch (error) {
+            return { problem: `cannot write --out ${out}: ${error.message}` };
+        }
+    }
+
     const name = lane ?? (typeof manifest.lane === "string" ? manifest.lane : basename(laneRoot));
     // A root names its own lane, so the name is made safe for a directory and a tool's index.
     const slug = name.replace(/[^A-Za-z0-9._-]+/g, "-");
@@ -59,28 +72,46 @@ export function resolveTarget({ lane, root }) {
  * Replace `copy` with a copy of the target, without SKIP_IN_COPY and the tool's own `stateDirs`.
  * `written` holds the other paths the adapter or its tool will write. Returns `{ problem }`, with
  * nothing written or removed, when the target is, contains or lies inside the copy or one of them:
- * replacing the copy would delete the target, and the tool would write into it.
+ * replacing the copy would delete the target, and the tool would write into it. The same when one of
+ * the paths cannot be used at all (a file where a directory is needed, a loop of links).
+ *
+ * `dependencies` names the SKIP_IN_COPY directories this adapter's tool is given all the same, whole.
  */
-export function copyTarget(laneRoot, copy, stateDirs = [], written = []) {
-    const skip = new Set([...SKIP_IN_COPY, ...stateDirs]);
+export function copyTarget(laneRoot, copy, stateDirs = [], written = [], dependencies = []) {
+    const skip = new Set([...SKIP_IN_COPY, ...stateDirs].filter((name) => !dependencies.includes(name)));
     // The real path, because cpSync copies a linked directory as a link. The target itself is never
     // skipped, whatever it is called.
     const source = realPath(laneRoot);
-    for (const path of [copy, ...written].map(realPath)) {
+    let paths;
+    try {
+        paths = [copy, ...written].map(realPath);
+    } catch (error) {
+        return { problem: `cannot write the copy: ${error.message}; choose another --keep-work` };
+    }
+    for (const path of paths) {
         if (isWithin(source, path) || isWithin(path, source)) {
             return { problem: `${path}, which this run writes, overlaps ${source}, the directory to copy; choose another --keep-work` };
         }
     }
-    rmSync(copy, { recursive: true, force: true });
+    // Written at its real path: through a link to a directory that does not exist yet, mkdir fails.
+    const [destination] = paths;
+    rmSync(destination, { recursive: true, force: true });
     // Links are copied as written: resolved, a relative one would point back into the target.
-    cpSync(source, copy, { recursive: true, verbatimSymlinks: true, filter: (path) => path === source || !skip.has(basename(path)) });
+    cpSync(source, destination, { recursive: true, verbatimSymlinks: true, filter: (path) => path === source || !skip.has(basename(path)) || inDependency(path) });
     return {};
+
+    /** Inside an installed dependency a directory called `vendor` or `target` is the package's own. */
+    function inDependency(path) {
+        return relative(source, dirname(path)).split(sep).some((name) => dependencies.includes(name));
+    }
 }
 
 /**
  * The path with every link resolved, in the file system's own spelling (`native`: two spellings of
  * one directory, where case does not count, must compare equal). What does not exist yet is taken
- * as named, under the real path of its nearest existing parent.
+ * as named, under the real path of its nearest existing parent; a link to something that does not
+ * exist yet is followed, since writing through it lands there. Throws on a loop of links and on a
+ * file used as a directory.
  */
 function realPath(path) {
     const absolute = resolve(path);
@@ -89,6 +120,9 @@ function realPath(path) {
     } catch (error) {
         if (error.code !== "ENOENT") {
             throw error;
+        }
+        if (lstatSync(absolute, { throwIfNoEntry: false })?.isSymbolicLink()) {
+            return realPath(resolve(dirname(absolute), readlinkSync(absolute)));
         }
         return join(realPath(dirname(absolute)), basename(absolute));
     }

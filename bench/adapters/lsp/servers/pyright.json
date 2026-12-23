@@ -1,0 +1,24 @@
+{
+  "name": "pyright",
+  "version": "1.1.414",
+  "version_command": [
+    "pyright",
+    "--version"
+  ],
+  "command": "pyright-langserver",
+  "args": [
+    "--stdio"
+  ],
+  "languages": {
+    ".py": "python",
+    ".pyi": "python"
+  },
+  "dependencies": [
+    ".venv"
+  ],
+  "settings": {
+    "python": {
+      "pythonPath": "{root}/.venv/bin/python"
+    }
+  }
+}
