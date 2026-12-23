@@ -183,8 +183,9 @@ For all four:
 
 ### Counts beside a target
 
-Issue #135. Each of these was decided from the task's own `expect`, `note` and `from`, its lane's
-`notes`, and the lane's own language server, before any tool under test was measured on it.
+Issue #135. The two `declaration_merge` rules were decided from the task's own `expect`, `note` and
+`from`, its lane's `notes`, and the lane's own language server, before any tool under test was measured
+on them. `resolution/dispatch` rests on a decision of the repository's owner, given below.
 
 | Rule | Surface | Serves | Pass when | Class |
 | --- | --- | --- | --- | --- |
@@ -205,10 +206,10 @@ Issue #135. Each of these was decided from the task's own `expect`, `note` and `
 - **Run-time dispatch.** `resolution-calculate-through-binding`, in all six lanes: a call through the
   container that the standard and the rush calculator can both answer. The lane notes say
   `exact_count` counts the declarations the call can dispatch to, `known_sites` lists them and
-  `candidate` is the one the default binding reaches. They do not say which of these is the answer,
-  and the key alone allows two readings: the candidate, or both declarations. The repository's owner
-  decided it on issue #135 (2026-12-22): the answer is both, and the default binding alone is
-  incomplete. So the candidate alone fails, as do the contract's own declaration (alone or beside the
+  `candidate` is the one the default binding reaches. Before the decision they did not say which of
+  these is the answer, and the key alone allowed two readings: the candidate, or both declarations. The
+  repository's owner decided it on issue #135 (2026-12-22): the answer is both, and the default binding
+  alone is incomplete. The php notes now say so. So the candidate alone fails, as do the contract's own declaration (alone or beside the
   two) and the line asked from. The rule rests on that decision and not on a language server: in the
   javascript lane typescript-language-server 6.1.0 returns only the `@typedef` property of the
   contract, which fails, and the other five lanes' servers were not asked. A key of nearly this shape

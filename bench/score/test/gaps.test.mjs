@@ -180,11 +180,30 @@ test("a key of nearly the dispatch shape is refused, not scored", () => {
     const generic = /^target plus exact_count: meaning depends on kind$/;
     refused((expect) => { expect.exact_count = 3; }, generic);
     refused((expect) => { expect.candidate = CONTRACT_CALCULATE.go; }, generic);
+    refused((expect) => { expect.candidate = { file: CONTRACT_CALCULATE.go.file, needle: expect.candidate.needle }; }, generic);
+    refused((expect) => { expect.candidate = { file: expect.candidate.file, needle: CONTRACT_CALCULATE.go.needle }; }, generic);
+    refused((expect) => { delete expect.candidate; }, /./);
+    refused((expect) => { delete expect.known_sites[1].needle; }, generic);
     refused((expect) => { expect.kind = "same_name"; }, generic);
     refused((expect) => { expect.optional_sites = [CONTRACT_CALCULATE.go]; }, generic);
     refused((expect) => { expect.known_sites = [expect.candidate]; expect.exact_count = 1; }, generic);
     refused((expect) => { delete expect.known_sites; }, generic);
     refused((_, near) => { near.surface = "definition"; }, generic);
+});
+
+test("resolution/dispatch reads must_not_include: an excluded entry fails both implementations", () => {
+    // No real key of this shape carries must_not_include; a synthetic one adds an entry the answer's text can trip.
+    const task = structuredClone(taskOf("go", "resolution-calculate-through-binding"));
+    task.expect.must_not_include = ["zz excluded by the key"];
+    const plan = planTask(task, "go");
+    assert.equal(plan.rule, "resolution/dispatch");
+    assert.ok(!plan.notScored.includes("must_not_include"), "must_not_include is read, not reported as not scored");
+    const locations = task.expect.known_sites.map((site) => at("go", site));
+    const context = { root: ROOT_OF("go"), lane: "go", scope: "repo" };
+    assert.equal(scoreTask(task, { locations }, context).verdict, "PASS");
+    const tripped = scoreTask(task, { locations, text: "zz excluded by the key" }, context);
+    assert.equal(tripped.verdict, "FAIL");
+    assert.match(tripped.detail, /excluded "zz excluded by the key" returned/);
 });
 
 test("definition/string-key: both selected declarations pass; one, or with the asked line or another declaration, fails", () => {

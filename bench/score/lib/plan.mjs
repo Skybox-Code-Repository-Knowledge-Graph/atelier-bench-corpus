@@ -154,8 +154,9 @@ export const RULES = [
     {
         // A call that can dispatch to more than one declaration at run time: the answer is every one
         // of them (known_sites, exact_count), so the candidate, the one the default binding reaches,
-        // is incomplete alone. The notes define the three keys and not which of them is the answer;
-        // that is the owner's decision (issue #135, README "Counts beside a target").
+        // is incomplete alone. The notes defined the three keys and did not say which of them is the
+        // answer; the owner decided it (issue #135, README "Counts beside a target"), and the php
+        // notes now state it.
         name: "resolution/dispatch",
         surface: "resolution",
         dispatch: true,
