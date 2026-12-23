@@ -15,6 +15,7 @@ and badly here has a gap the lanes do not show.
 | `actix-web` | rust | [actix/actix-web](https://github.com/actix/actix-web) | `1ab8d6ac32c7001f65da9f6ce7aea0a86c16b653` | MIT OR Apache-2.0 | `LICENSE-MIT`, `LICENSE-APACHE` | no |
 | `laravel-rust-demo` | rust | [jonasvanderhaegen/laravel-rust-demo-app-with-spatie-crates](https://github.com/jonasvanderhaegen/laravel-rust-demo-app-with-spatie-crates) | `038046628667b8173a3fe71f1c0f2581ab76adb0` | MIT | `LICENSE.md` | no |
 | `koel` | vue | [koel/koel](https://github.com/koel/koel) | `1cd9caa89911ddf6d781d5bed38111158c590b45` | MIT | `LICENSE.md` | yes |
+| `mybatis` | java | [mybatis/mybatis-3](https://github.com/mybatis/mybatis-3) | `73a0c5d4d403efe0875c824a18717037966309ad` | Apache-2.0 | `LICENSE` | yes |
 
 `repos.json` holds the same table for the scripts. No source of these repositories is kept here: a
 task file quotes the lines its needles need, and nothing more.
