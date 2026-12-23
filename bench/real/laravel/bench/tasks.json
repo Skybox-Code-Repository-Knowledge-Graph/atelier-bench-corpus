@@ -2,7 +2,7 @@
     "version": 1,
     "lane": "laravel",
     "corpus": "atelier-bench-corpus",
-    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. references tasks: a site is a line. exact_count is the number of lines, outside comments and docblocks, that name the asked symbol (from.symbol) and resolve to the declaration on the from line, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). Counted: calls, `use` imports, trait `use` lines, type positions, `new` and `::` uses, in src and in tests alike. Not counted: the from line itself, comment and docblock lines (the @method lines of the facades included), and lines that name a different declaration of the same name. Each count was made by a whole-word search of the whole repository, every hit read and classified by hand. implementation tasks: exact_count counts the concrete classes, in src and in tests, that satisfy the contract directly or through inheritance, each at its class declaration line; optional_sites names the abstract classes and the interfaces that reach the contract, which a tool may return or not. No anonymous class implements any of the contracts asked about. multi-parent tasks: implementations lists the direct parents of the from declaration, one level up; exact_count is extends_count plus implements_count, and a trait it uses is not a parent. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. Kinds: facade (a static call on a facade whose answer is the instance method of the class bound under the facade's accessor), scope (a call to x() on a relation or query that runs scopeX of the model), string_key (a container key: the answer is the line that registers it), alias (a name imported under another name). must_not_include names real look-alikes: the contract's own declaration where the bound class is asked for, or a member of the same name on another class.",
+    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. references tasks: a site is a line. exact_count is the number of lines, outside comments and docblocks, that name the asked symbol (from.symbol) and resolve to the declaration on the from line, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). Counted: calls, `use` imports, trait `use` lines, type positions, `new` and `::` uses, in src and in tests alike. Not counted: the from line itself, comment and docblock lines (the @method lines of the facades included), the symbol's name inside a string literal (a mocked method's name in a test), and lines that name a different declaration of the same name. Each count was made by a whole-word search of the whole repository, every hit read and classified by hand. implementation tasks: exact_count counts the concrete classes, in src and in tests, that satisfy the contract directly or through inheritance, each at its class declaration line; optional_sites names the abstract classes and the interfaces that reach the contract, which a tool may return or not. No anonymous class implements any of the contracts asked about. multi-parent tasks: implementations lists the direct parents of the from declaration, one level up; exact_count is extends_count plus implements_count, and a trait it uses is not a parent. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. Kinds: facade (a static call on a facade whose answer is the instance method of the class bound under the facade's accessor), scope (a call to x() on a relation or query that runs scopeX of the model), string_key (a container key: the answer is the line that registers it), alias (a name imported under another name). must_not_include names real look-alikes: the contract's own declaration where the bound class is asked for, or a member of the same name on another class. No generated or vendored file holds a site or an answer of a task here.",
     "tasks": [
         {
             "id": "def-facade-hash-check",
@@ -829,16 +829,16 @@
             }
         },
         {
-            "id": "hover-facade-hash-check",
+            "id": "hover-facade-is-hashed",
             "surface": "hover",
-            "note": "The text is the docblock of the manager's method, reached through the facade.",
+            "note": "The text is the docblock of HashManager's method, reached through the facade; it stands nowhere else in the repository.",
             "from": {
-                "file": "src/Illuminate/Auth/SessionGuard.php",
-                "needle": "if (! Hash::check($password, $user->getAuthPassword())) {",
-                "symbol": "check"
+                "file": "src/Illuminate/Database/Eloquent/Concerns/HasAttributes.php",
+                "needle": "if (! Hash::isHashed($value)) {",
+                "symbol": "isHashed"
             },
             "expect": {
-                "contains": "Check the given plain value against a hash"
+                "contains": "Determine if a given string is already hashed"
             }
         }
     ]

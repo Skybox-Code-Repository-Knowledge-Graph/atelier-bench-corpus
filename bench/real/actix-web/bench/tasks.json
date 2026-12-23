@@ -2,7 +2,7 @@
     "version": 1,
     "lane": "actix-web",
     "corpus": "atelier-bench-corpus",
-    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. references tasks: a site is a line. exact_count is the number of lines that name the asked symbol (from.symbol) and resolve to the declaration on the from line, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). Counted: use paths, calls, type positions, impl headers and struct expressions, in every crate of the workspace, unit tests, integration tests and examples included, and a line compiled only under a cfg like any other. Not counted: the from line itself, comments and doc comments, string literals, the keyword Self, and lines that name a different declaration of the same name. Each count was made by a whole-word search of every .rs file of the repository, every hit read and classified by hand. implementation tasks: exact_count counts the impl blocks written out in a source file for the trait, generic ones, wrappers such as Vec<T> or Rc<dyn Trait> and those in unit tests included, each at its impl line; optional_sites names what a tool may return or not: a blanket impl over a bare type parameter, an impl whose header a macro writes (a macro_rules! repetition or a quote! block), and an impl compiled only with a feature that is off by default. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. Calls through a trait resolve to the trait's method declaration, not to one of its impls, when the receiver's type is a type parameter or a trait object. Kind barrel: a name imported through a re-export in another crate; the answer is the declaration, never the re-export. must_not_include names real look-alikes, a method or type of the same name elsewhere.",
+    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. references tasks: a site is a line. exact_count is the number of lines that name the asked symbol (from.symbol) and resolve to the declaration on the from line, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). Counted: use paths, calls, type positions, impl headers and struct expressions, in every crate of the workspace, unit tests, integration tests and examples included, and a line compiled only under a cfg like any other. Not counted: the from line itself, comments and doc comments, string literals, the keyword Self, and lines that name a different declaration of the same name. Each count was made by a whole-word search of every .rs file of the repository, every hit read and classified by hand. implementation tasks: exact_count counts the impl blocks written out in a source file for the trait, generic ones, wrappers such as Vec<T> or Rc<dyn Trait> and those in unit tests included, each at its impl line; optional_sites names what a tool may return or not: a blanket impl over a bare type parameter, an impl whose header a macro writes (a macro_rules! repetition or a quote! block), and an impl compiled only with a feature that is off by default. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. Calls through a trait resolve to the trait's method declaration, not to one of its impls, when the receiver's type is a type parameter or a trait object. A declaration that a macro_rules! invocation writes is keyed at the invocation, the line that names it, never at the macro's body. Kind barrel: a name imported through a re-export in another crate; the answer is the declaration, never the re-export. must_not_include names real look-alikes, a method or type of the same name elsewhere. No generated or vendored file holds a site or an answer of a task here.",
     "tasks": [
         {
             "id": "def-request-url-for",
@@ -162,12 +162,12 @@
         {
             "id": "def-guard-ctx",
             "surface": "definition",
-            "note": "The receiver is a closure parameter whose type comes from recognize_fn's bound.",
+            "note": "Asked at the method, the second guard_ctx on the line; the first is the local variable. The receiver is a closure parameter whose type comes from recognize_fn's bound.",
             "from": {
                 "file": "actix-web/src/app_service.rs",
                 "needle": "let guard_ctx = req.guard_ctx();",
                 "symbol": "guard_ctx",
-                "occurrence": 1
+                "occurrence": 2
             },
             "expect": {
                 "file": "actix-web/src/service.rs",
@@ -278,6 +278,7 @@
                 "symbol": "Path"
             },
             "expect": {
+                "kind": "barrel",
                 "candidate": {
                     "file": "actix-router/src/path.rs",
                     "needle": "pub struct Path<T> {"
@@ -315,6 +316,7 @@
                 "symbol": "ResourceDef"
             },
             "expect": {
+                "kind": "barrel",
                 "candidate": {
                     "file": "actix-router/src/resource.rs",
                     "needle": "pub struct ResourceDef {"

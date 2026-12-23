@@ -2,7 +2,7 @@
     "version": 1,
     "lane": "nest",
     "corpus": "atelier-bench-corpus",
-    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. references tasks: a site is a line. exact_count is the number of lines that name the asked symbol (from.symbol) and resolve to the declaration on the from line, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). Counted: calls, imports, type positions, `new`, `extends` and `instanceof` uses, in packages, integration and sample, spec files included. Not counted: the from line itself, comments, the symbol's name inside a string (the title of a describe or it block), and lines that name a different declaration of the same name. A barrel (`export *`) names no symbol and is no site. Each count was made by a whole-word search of the whole repository, every hit read and classified by hand. implementation tasks: exact_count counts the concrete classes, spec files and samples included, that satisfy the contract or extend the abstract class, directly or through inheritance, each at the line that holds the class name; optional_sites names the abstract classes on the way, which a tool may return or not. A type parameter bounded by the contract (`T extends HttpServer`) implements nothing. multi-parent tasks: implementations lists the direct parents of the from declaration, one level up, and exact_count is extends_count plus implements_count. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. Kinds: barrel (a name imported through a re-export file: the answer is the declaration, never the re-export), string_key (an injection token given as a string: the answer is the provide line that registers it), getter (a property read that runs an accessor). must_not_include names real look-alikes, a member or class of the same name elsewhere.",
+    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. references tasks: a site is a line. exact_count is the number of lines that name the asked symbol (from.symbol) and resolve to the declaration on the from line, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). Counted: calls, imports, type positions, `new`, `extends` and `instanceof` uses, in packages, integration and sample, spec files included. Not counted: the from line itself, comments, the symbol's name inside a string (the title of a describe or it block), and lines that name a different declaration of the same name. A barrel (`export *`) names no symbol and is no site. Each count was made by a whole-word search of the whole repository, every hit read and classified by hand. implementation tasks: exact_count counts the concrete classes, spec files and samples included, that satisfy the contract or extend the abstract class, directly or through inheritance, each at the line that holds the class name; optional_sites names the abstract classes on the way, which a tool may return or not. A type parameter bounded by the contract (`T extends HttpServer`) implements nothing. multi-parent tasks: implementations lists the direct parents of the from declaration, one level up, and exact_count is extends_count plus implements_count. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. definition tasks: known_sites names lines that answer the question too, in another setup than the one the key takes; a tool may return them beside the target or not, and they are not an answer without it. Kinds: barrel (a name imported through a re-export file: the answer is the declaration, never the re-export), string_key (an injection token given as a string: the answer is the provide line that registers it), getter (a property read that runs an accessor). must_not_include names real look-alikes, a member or class of the same name elsewhere. No generated or vendored file holds a site or an answer of a task here.",
     "tasks": [
         {
             "id": "def-exception-filters-create",
@@ -157,7 +157,7 @@
         {
             "id": "def-string-key-injection-token",
             "surface": "definition",
-            "note": "Asked at the string in @Inject('token'), not at the property of the same name.",
+            "note": "Asked at the string in @Inject('token'), not at the property of the same name. A spec registers the same token for the same class in a test module of its own; that line is in known_sites.",
             "from": {
                 "file": "integration/injector/src/properties/properties.service.ts",
                 "needle": "@Inject('token') token: boolean;",
@@ -170,6 +170,12 @@
                 "needle": "provide: 'token',",
                 "must_not_include": [
                     "provide: SYMBOL_TOKEN"
+                ],
+                "known_sites": [
+                    {
+                        "file": "integration/injector/e2e/property-injection.spec.ts",
+                        "needle": "provide: 'token',"
+                    }
                 ]
             }
         },
@@ -224,6 +230,7 @@
                 "symbol": "UseGuards"
             },
             "expect": {
+                "kind": "barrel",
                 "file": "packages/common/decorators/core/use-guards.decorator.ts",
                 "needle": "export function UseGuards("
             }
@@ -289,6 +296,7 @@
                 "symbol": "Logger"
             },
             "expect": {
+                "kind": "barrel",
                 "candidate": {
                     "file": "packages/common/services/logger.service.ts",
                     "needle": "export class Logger implements LoggerService {"
