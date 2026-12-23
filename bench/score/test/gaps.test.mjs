@@ -55,7 +55,7 @@ const DECIDED = {
     "rust:parents-supertrait-send-sync": { reason: /^parents with only `exact_count` and `must_include`: the two parents, Send and Sync, are declared in the Rust core library/ },
     // a definition target under vendor/ (php); was an implementation task refused here until issue
     // #223 moved it to the definition surface its key answers
-    "php:vendor-shouldbroadcast-contract": { rule: "definition/target" },
+    "php:def-cross-crate-trait": { rule: "definition/target" },
 };
 
 const tasksOf = new Map();

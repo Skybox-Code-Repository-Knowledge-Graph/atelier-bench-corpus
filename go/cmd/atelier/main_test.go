@@ -49,7 +49,7 @@ func TestEveryConsoleVerbDispatches(t *testing.T) {
 	if code, _, errOut := runCommand("nope"); code != 1 || !strings.Contains(errOut, `unknown command "nope"`) {
 		t.Errorf("unknown verb = %d, %q", code, errOut)
 	}
-	if code, out, _ := runCommand(); code != 2 || out != "usage: atelier <seed|export-report|recalculate-inventory|report|export|recalculate|jobs>\n" {
+	if code, out, _ := runCommand(); code != 2 || out != "usage: atelier <seed|export-report|recalculate-inventory|report|export|recalculate|jobs|quote>\n" {
 		t.Errorf("no verb = %d, %q", code, out)
 	}
 }
@@ -66,6 +66,18 @@ func TestJobsVerbRunsTheThreeJobShapes(t *testing.T) {
 	want := "job callback: 4 handled\njob channel: 1 handled\njob goroutines x3: 12 handled\n"
 	if code != 0 || out != want {
 		t.Errorf("jobs = %d, %q, want %q", code, out, want)
+	}
+}
+
+func TestQuoteVerbPricesADraft(t *testing.T) {
+	code, out, _ := runCommand("quote", "2", "FAN-A1", "standard")
+	if code != 0 || out != "quote (standard, standard): labour, 2 h + part FAN-A1 = 172.00 EUR\n" {
+		t.Errorf("quote = %d, %q", code, out)
+	}
+	for _, args := range [][]string{{"quote"}, {"quote", "0", "FAN-A1", "rush"}, {"quote", "two", "FAN-A1", "rush"}, {"quote", "2", "NOPE", "rush"}} {
+		if code, _, errOut := runCommand(args...); code != 1 || errOut == "" {
+			t.Errorf("%v = %d, %q, want a refusal", args, code, errOut)
+		}
 	}
 }
 

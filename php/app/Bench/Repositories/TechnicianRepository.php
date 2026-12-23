@@ -6,6 +6,9 @@ use App\Bench\Contracts\RepositoryContract;
 use App\Bench\Support\AbstractComponent;
 use App\Bench\Concerns\HasCache;
 
+/**
+ * @implements RepositoryContract<int>
+ */
 class TechnicianRepository extends AbstractComponent implements RepositoryContract
 {
     use HasCache;

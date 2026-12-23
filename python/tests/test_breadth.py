@@ -64,6 +64,8 @@ class BreadthTest(unittest.TestCase):
             SmsNotifier().send("x" * 100, "y" * 100)
         self.assertFalse(SmsNotifier("").is_valid())
         self.assertEqual(OrderRepository(self.data.orders).count(), 4)
+        orders = OrderRepository(self.data.orders)
+        self.assertIs(orders.find(3), self.data.orders[2])
         self.assertEqual(len(TechnicianRepository(self.data.technicians).available()), 3)
         revenue = RevenueService()
         with revenue.audited("sweep"):

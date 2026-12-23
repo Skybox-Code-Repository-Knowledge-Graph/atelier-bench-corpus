@@ -56,7 +56,9 @@
         "php",
         "rust",
         "typescript",
-        "javascript"
+        "javascript",
+        "python",
+        "go"
       ]
     },
     "card-embedded-promotion": {
@@ -302,7 +304,10 @@
     "def-closure-field": {
       "surface": "definition",
       "lanes": [
+        "php",
         "rust",
+        "typescript",
+        "javascript",
         "python",
         "go"
       ]
@@ -376,8 +381,11 @@
     "def-cross-crate-trait": {
       "surface": "definition",
       "lanes": [
+        "php",
         "rust",
         "typescript",
+        "javascript",
+        "python",
         "go"
       ]
     },
@@ -451,8 +459,10 @@
     "def-dunder-format": {
       "surface": "definition",
       "lanes": [
+        "php",
         "rust",
         "typescript",
+        "javascript",
         "python",
         "go"
       ]
@@ -650,8 +660,11 @@
       "surface": "definition",
       "lanes": [
         "php",
+        "rust",
+        "typescript",
         "javascript",
-        "python"
+        "python",
+        "go"
       ]
     },
     "def-free-function": {
@@ -746,8 +759,11 @@
     "def-generic-pinned-method": {
       "surface": "definition",
       "lanes": [
+        "php",
         "rust",
         "typescript",
+        "javascript",
+        "python",
         "go"
       ]
     },
@@ -907,12 +923,6 @@
         "javascript"
       ]
     },
-    "def-jsdoc-typedef": {
-      "surface": "definition",
-      "lanes": [
-        "javascript"
-      ]
-    },
     "def-jsx-component": {
       "surface": "definition",
       "lanes": [
@@ -1009,12 +1019,6 @@
       "surface": "definition",
       "lanes": [
         "typescript"
-      ]
-    },
-    "def-method-value": {
-      "surface": "definition",
-      "lanes": [
-        "go"
       ]
     },
     "def-middleware-alias": {
@@ -1131,7 +1135,8 @@
       "lanes": [
         "php",
         "typescript",
-        "javascript"
+        "javascript",
+        "python"
       ]
     },
     "def-nullsafe-chain": {
@@ -1257,6 +1262,8 @@
       "lanes": [
         "php",
         "rust",
+        "typescript",
+        "javascript",
         "python"
       ]
     },
@@ -1567,12 +1574,6 @@
         "python"
       ]
     },
-    "def-symbol-keyed-method": {
-      "surface": "definition",
-      "lanes": [
-        "javascript"
-      ]
-    },
     "def-tagged-template": {
       "surface": "definition",
       "lanes": [
@@ -1674,6 +1675,7 @@
       "lanes": [
         "rust",
         "typescript",
+        "javascript",
         "python",
         "go"
       ]
@@ -2014,6 +2016,7 @@
     "imp-relative-import": {
       "surface": "import-precision",
       "lanes": [
+        "rust",
         "typescript",
         "javascript",
         "python"
@@ -2526,6 +2529,8 @@
       "lanes": [
         "php",
         "rust",
+        "typescript",
+        "javascript",
         "python",
         "go"
       ]
@@ -2551,13 +2556,6 @@
       "surface": "references",
       "lanes": [
         "go"
-      ]
-    },
-    "refs-with-reference": {
-      "surface": "references",
-      "lanes": [
-        "typescript",
-        "javascript"
       ]
     },
     "rel-hasmanythrough": {
@@ -2627,7 +2625,8 @@
         "rust",
         "typescript",
         "javascript",
-        "python"
+        "python",
+        "go"
       ]
     },
     "resolution-class-interface-merge": {
@@ -2652,8 +2651,11 @@
       "surface": "resolution",
       "lanes": [
         "php",
+        "rust",
         "typescript",
-        "python"
+        "javascript",
+        "python",
+        "go"
       ]
     },
     "resolution-discriminated-union": {
@@ -2943,12 +2945,6 @@
       ]
     },
     "vendor-scout-trait": {
-      "surface": "definition",
-      "lanes": [
-        "php"
-      ]
-    },
-    "vendor-shouldbroadcast-contract": {
       "surface": "definition",
       "lanes": [
         "php"
