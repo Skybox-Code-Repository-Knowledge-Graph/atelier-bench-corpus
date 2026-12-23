@@ -31,7 +31,10 @@ var registry = map[string]Pricer{
 
 func Total[T any](items []T) int {
 	Local := len(items)
-	return Local
+	var (
+		Grouped = Local
+	)
+	return Grouped
 }
 
 func (o *Order) Price(

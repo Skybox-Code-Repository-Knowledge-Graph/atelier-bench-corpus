@@ -102,18 +102,19 @@ the other `direction` kinds (no uses, no edges), `document_symbol` (asked by fil
 files declare nothing. A blank line or a line that starts with a comment marker is skipped. The
 *owner* of a line is the nearest line above it that is indented less, not blank, a comment or a lone `{`;
 "top level" means not indented. Names are compared exactly, case included. The rules below were
-written from the languages' grammar before the matcher was scored on any lane.
+written from the languages' grammar before the matcher was scored on any lane, and the corrections made
+after that changed no verdict.
 
 | Files | A line declares a name when it starts with (after its modifiers and attributes) |
 | --- | --- |
-| `.go` | `func NAME` or `func (receiver) NAME`; `type NAME`; `const` or `var` and a name list at top level. In a `type (`, `const (` or `var (` group, the name or name list that starts the line. Owner ends in `struct {`: the field names, or the type name of an embedded field. Owner ends in `interface {`: `NAME(` |
+| `.go` | `func NAME` or `func (receiver) NAME`; `type NAME`; `const` or `var` and a name list at top level. In a top-level `type (`, `const (` or `var (` group, the name or name list that starts the line. Owner ends in `struct {`: the field names, or the type name of an embedded field. Owner ends in `interface {`: `NAME(` |
 | `.rs` | `fn`, `struct`, `enum`, `union`, `trait`, `type`, `mod`, `const`, `static` or `macro_rules!` and the name. Owner is a `struct` or `union`: `NAME:`. Owner is an `enum`: the variant name |
 | `.php` | `class`, `interface`, `trait`, `enum`, `function` or `const` and the name; `define('NAME'`; a visibility, `var` or `readonly` and `$NAME` (a property, or a promoted parameter on its own line). Owner is an `enum`: `case NAME`. The `$` is not part of the name, on either side |
 | `.py`, `.pyi` | `def`, `async def`, `class` or `type` and the name. At top level, or owner is a `class`: an assignment or annotation, `NAME =`, `NAME: T`, `A, B =` |
 | `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs` | `function`, `class`, `interface`, `type`, `enum`, `namespace` or `module` and the name; `const`, `let` or `var` and the first name, at top level or in a `namespace`, `module` or `declare global`; `exports.NAME =` and `X.prototype.NAME =`. Owner is a `class`: a method, accessor or field, a `#` kept as part of the name. Owner ends in `constructor(`: a parameter property (a modifier and the name). Owner is an `interface` or a `type` that opens a brace: a member. Owner is an `enum`: a member. Owner opens an object literal (ends in `= {`, `({` or `return {`): `NAME(...) {` |
 
-**What it leaves out on purpose:** locals, parameters, imports and their aliases, object-literal
-keys, destructured names, type parameters, doc-comment declarations (`@typedef`, `@template`),
+**What it leaves out on purpose:** locals, parameters, imports and their aliases (`const NAME = require(...)`
+included), object-literal keys, destructured names, type parameters, doc-comment declarations (`@typedef`, `@template`),
 a second declaration on a line, and a member whose owner's heading spans several lines (the owner is
 then its last line). It does not know when a line is inside a multi-line string.
 

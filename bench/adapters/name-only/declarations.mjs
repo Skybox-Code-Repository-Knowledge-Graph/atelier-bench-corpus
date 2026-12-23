@@ -27,8 +27,8 @@ const C_COMMENT = /^(?:\/\/|\/\*|\*(?:[\s/]|$))/;
  * One entry per language: the file extensions, what a comment line starts with, a trailing comment
  * (taken off an owner line before its end is read), and the rules. A rule has a pattern whose first
  * group is the declared name, or a list of names parted by commas. `owner` is a pattern the owner
- * line must match; `top` accepts a line that is not indented. A rule with both takes either, a rule
- * with neither takes any line. The first rule that matches a line decides its names.
+ * line must match (`ownerTop`: and the owner is not indented); `top` accepts a line that is not
+ * indented. A rule with both takes either, a rule with neither takes any line. The first rule that matches a line decides its names.
  */
 const LANGUAGES = [
     {
@@ -39,7 +39,7 @@ const LANGUAGES = [
             { line: re(`^func\\s+(?:\\([^)]*\\)\\s*)?(${ID})\\s*[(\\[]`) },
             { line: re(`^type\\s+(${ID})`) },
             { top: true, line: re(`^(?:const|var)\\s+(${LIST})`) },
-            { owner: /^(?:type|const|var)\s*\($/, line: re(`^(${LIST})`) },
+            { ownerTop: true, owner: /^(?:type|const|var)\s*\($/, line: re(`^(${LIST})`) },
             // An embedded field: a type and nothing else, declared under the type's own name.
             { owner: /\bstruct\s*\{$/, line: re(`^\\*?(?:${ID}\\.)?(${ID})(?:\\[.*\\])?(?:\\s+\`.*\`)?(?:\\s*//.*)?$`) },
             { owner: /\bstruct\s*\{$/, line: re(`^(${LIST})\\s+\\S`) },
@@ -79,7 +79,7 @@ const LANGUAGES = [
         trailing: /\s+#.*$/,
         rules: [
             { line: re(`^(?:async\\s+)?def\\s+(${ID})`) },
-            { line: re(`^class\\s+(${ID})`) },
+            { line: re(`^class\\s+(${ID})\\s*[(:\\[]`) },
             { line: re(`^type\\s+(${ID})\\s*[=\\[]`) },
             { top: true, owner: /^class\b.*:$/, line: re(`^(${LIST})\\s*(?::(?!=)\\s*\\S|=(?!=))`) },
         ],
@@ -95,10 +95,10 @@ const LANGUAGES = [
             { line: re(`^${JS}type\\s+(${ID})\\s*(?:[<=]|$)`) },
             { line: re(`^${JS}(?:const\\s+)?enum\\s+(${ID})`) },
             { line: re(`^${JS}(?:namespace|module)\\s+(${ID})`) },
-            { top: true, owner: re(`^(?:${JS}(?:namespace|module)\\b.*|(?:declare\\s+)?global\\s*)\\{$`), line: re(`^${JS}(?:const|let|var)\\s+(?!enum\\b)(${ID})`) },
+            { top: true, owner: re(`^(?:${JS}(?:namespace|module)\\b.*|(?:declare\\s+)?global\\s*)\\{$`), line: re(`^${JS}(?:const|let|var)\\s+(?!enum\\b)(${ID})(?![\\p{ID_Continue}$]|\\s*=\\s*require\\()`) },
             { line: re(`^(?:module\\.)?exports\\.(${ID})\\s*=(?!=)`) },
             { line: re(`^(?:${ID}\\.)+prototype\\.(${ID})\\s*=(?!=)`) },
-            { owner: /(?:^|[\s=(])class(?:\s.*)?\{$/, line: re(`^${JS_MEMBER}(#?${ID})\\s*(?:[(<:;=?!]|$)`) },
+            { owner: re(`(?:^${JS}|[=(>]\\s*|\\breturn\\s+)class(?:\\s.*)?\\{$`), line: re(`^${JS_MEMBER}(#?${ID})\\s*(?:[(<:;=?!]|$)`) },
             // A parameter property: a constructor parameter with a modifier is a field of the class.
             { owner: /\bconstructor\s*\($/, line: re(`^(?:(?:public|private|protected|override|readonly)\\s+)+(${ID})\\s*[:?=,]`) },
             { owner: re(`^${JS}(?:interface|type)\\b.*\\{$`), line: re(`^(?:(?:readonly|get|set)\\s+)*(${ID})\\??\\s*[(<:]`) },
@@ -128,7 +128,7 @@ export function declarationsIn(file, lines) {
         while (text !== "{" && owners.length > 0 && owners.at(-1).indent >= indent) {
             owners.pop();
         }
-        const owner = owners.at(-1)?.text;
+        const owner = owners.at(-1);
         // A brace on its own line opens the body of the line above it, which stays the owner.
         if (text !== "{") {
             owners.push({ indent, text: text.replace(language.trailing, "") });
@@ -136,7 +136,8 @@ export function declarationsIn(file, lines) {
 
         for (const rule of language.rules) {
             const anywhere = rule.top === undefined && rule.owner === undefined;
-            if (!anywhere && !(rule.top === true && indent === 0) && !(owner !== undefined && rule.owner?.test(owner))) {
+            const owned = owner !== undefined && rule.owner?.test(owner.text) && !(rule.ownerTop && owner.indent > 0);
+            if (!anywhere && !(rule.top && indent === 0) && !owned) {
                 continue;
             }
             const names = rule.line.exec(text)?.[1];

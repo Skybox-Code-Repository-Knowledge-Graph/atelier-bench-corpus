@@ -20,3 +20,7 @@ class Order(Base):  # an order
 
 
 type Pair[T] = tuple[T, T]
+
+"""A docstring line that starts with
+class is no declaration.
+"""

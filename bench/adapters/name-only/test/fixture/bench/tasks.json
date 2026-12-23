@@ -54,7 +54,7 @@
             "note": "No single identifier.",
             "from": {
                 "file": "src/shop.go",
-                "needle": "return Local",
+                "needle": "return Grouped",
                 "symbol": null
             },
             "expect": {
