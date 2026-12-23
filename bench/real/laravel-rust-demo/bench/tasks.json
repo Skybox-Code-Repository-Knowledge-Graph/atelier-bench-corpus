@@ -1,0 +1,883 @@
+{
+    "version": 1,
+    "lane": "laravel-rust-demo",
+    "corpus": "atelier-bench-corpus",
+    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. The repository is an application: the framework and package crates it depends on are not part of the tree, and no key points into them. references tasks: a site is a line. exact_count is the number of lines that name the asked symbol (from.symbol) and resolve to the declaration on the from line, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). Counted: use and pub use paths, calls, type positions, impl headers and paths inside attributes, in src, database and tests. Not counted: the from line itself, comments and doc comments, string literals, the keyword Self, and lines that name a different declaration of the same name. Each count was made by a whole-word search of every .rs file of the repository, every hit read and classified by hand. implementation tasks: the trait is declared in a dependency, so the question is asked at the use line that imports it, and exact_count counts the impl blocks of this repository, each at its impl line. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. Kind barrel: a name imported through a pub use of its parent module; the answer is the declaration, never the re-export. must_not_include names real look-alikes, a function or type of the same name elsewhere. No generated or vendored file holds a site or an answer of a task here.",
+    "tasks": [
+        {
+            "id": "def-model-method-translated",
+            "surface": "definition",
+            "from": {
+                "file": "src/http/handlers/admin/posts.rs",
+                "needle": "title: post.translated(\"title\", locales::DEFAULT),",
+                "symbol": "translated"
+            },
+            "expect": {
+                "file": "src/models/post.rs",
+                "needle": "pub fn translated(&self, column: &str, locale: &str) -> String {"
+            }
+        },
+        {
+            "id": "def-model-is-published",
+            "surface": "definition",
+            "from": {
+                "file": "src/http/handlers/blog.rs",
+                "needle": "if !post.is_published() {",
+                "symbol": "is_published"
+            },
+            "expect": {
+                "file": "src/models/post.rs",
+                "needle": "pub fn is_published(&self) -> bool {",
+                "must_not_include": [
+                    "pub fn published() -> Builder<Post>"
+                ]
+            }
+        },
+        {
+            "id": "def-route-handler-blog-show",
+            "surface": "definition",
+            "note": "Three handler modules declare a show.",
+            "from": {
+                "file": "src/routes/web.rs",
+                "needle": "route.get(\"/blog/{post:slug}\", blog::show);",
+                "symbol": "show"
+            },
+            "expect": {
+                "file": "src/http/handlers/blog.rs",
+                "needle": "pub async fn show(post: Post, Query(query): Query<BlogQuery>, library: Inject<MediaLibrary>) -> laravel::Result<Page> {",
+                "must_not_include": [
+                    "handlers/dashboard.rs",
+                    "handlers/welcome.rs"
+                ]
+            }
+        },
+        {
+            "id": "def-route-handler-sessions-store",
+            "surface": "definition",
+            "from": {
+                "file": "src/routes/web.rs",
+                "needle": "route.post(\"/login\", sessions::store);",
+                "symbol": "store"
+            },
+            "expect": {
+                "file": "src/http/handlers/sessions.rs",
+                "needle": "pub async fn store(",
+                "must_not_include": [
+                    "handlers/registrations.rs",
+                    "handlers/avatar.rs"
+                ]
+            }
+        },
+        {
+            "id": "def-route-handler-role-update",
+            "surface": "definition",
+            "from": {
+                "file": "src/routes/web.rs",
+                "needle": "route.put(\"/admin/users/{user}/roles\", admin::user_roles::update);",
+                "symbol": "update"
+            },
+            "expect": {
+                "file": "src/http/handlers/admin/user_roles.rs",
+                "needle": "pub async fn update(",
+                "must_not_include": [
+                    "handlers/profile.rs",
+                    "handlers/admin/posts.rs"
+                ]
+            }
+        },
+        {
+            "id": "def-permission-middleware",
+            "surface": "definition",
+            "note": "The function shares its name with the module that holds it.",
+            "from": {
+                "file": "src/routes/web.rs",
+                "needle": "route.middleware(permission(access::MANAGE_USERS)).group(|route| {",
+                "symbol": "permission"
+            },
+            "expect": {
+                "kind": "barrel",
+                "file": "src/http/middleware/permission.rs",
+                "needle": "pub fn permission(name: &'static str) -> RequirePermission {",
+                "must_not_include": [
+                    "src/http/middleware/mod.rs"
+                ]
+            }
+        },
+        {
+            "id": "def-policy-in-attribute",
+            "surface": "definition",
+            "note": "The policy method is named inside a validation attribute.",
+            "from": {
+                "file": "src/http/handlers/admin/post_publication.rs",
+                "needle": "#[validate(authorize(PostPolicy::publish))]",
+                "symbol": "publish"
+            },
+            "expect": {
+                "file": "src/models/post.rs",
+                "needle": "pub async fn publish(user: &User) -> laravel::Result<bool> {",
+                "must_not_include": [
+                    "pub fn published"
+                ]
+            }
+        },
+        {
+            "id": "def-policy-delete",
+            "surface": "definition",
+            "note": "The policy method is passed as a value to authorize.",
+            "from": {
+                "file": "src/http/handlers/admin/posts.rs",
+                "needle": "user.authorize(PostPolicy::delete, &post).await?;",
+                "symbol": "delete"
+            },
+            "expect": {
+                "file": "src/models/post.rs",
+                "needle": "pub async fn delete(user: &User, post: &Post) -> laravel::Result<bool> {"
+            }
+        },
+        {
+            "id": "def-policy-create",
+            "surface": "definition",
+            "note": "The handler that encloses the call is named create too.",
+            "from": {
+                "file": "src/http/handlers/admin/posts.rs",
+                "needle": "user.authorize(PostPolicy::create, ()).await?;",
+                "symbol": "create"
+            },
+            "expect": {
+                "file": "src/models/post.rs",
+                "needle": "pub async fn create(user: &User) -> laravel::Result<bool> {",
+                "must_not_include": [
+                    "pub async fn create(Authenticated(user)"
+                ]
+            }
+        },
+        {
+            "id": "def-free-function-tag-names",
+            "surface": "definition",
+            "from": {
+                "file": "src/http/handlers/admin/posts.rs",
+                "needle": "let tags = tag_names(tags.unwrap_or_default());",
+                "symbol": "tag_names"
+            },
+            "expect": {
+                "file": "src/http/handlers/admin/posts.rs",
+                "needle": "fn tag_names(list: &str) -> Vec<String> {",
+                "must_not_include": [
+                    "pub async fn tag_names(&self)"
+                ]
+            }
+        },
+        {
+            "id": "def-model-method-tag-names",
+            "surface": "definition",
+            "note": "The same file declares a free function of the same name.",
+            "from": {
+                "file": "src/http/handlers/admin/posts.rs",
+                "needle": "tags: post.tag_names().await?.join(\", \"),",
+                "symbol": "tag_names"
+            },
+            "expect": {
+                "file": "src/models/post.rs",
+                "needle": "pub async fn tag_names(&self) -> laravel::Result<Vec<String>> {",
+                "must_not_include": [
+                    "fn tag_names(list: &str)"
+                ]
+            }
+        },
+        {
+            "id": "def-listener-audit",
+            "surface": "definition",
+            "from": {
+                "file": "src/listeners/mod.rs",
+                "needle": "audit::suspicious_login(&user, attempt).await?;",
+                "symbol": "suspicious_login"
+            },
+            "expect": {
+                "file": "src/actions/audit.rs",
+                "needle": "pub async fn suspicious_login(user: &User, attempt: &LoginAttempt) -> laravel::Result<()> {"
+            }
+        },
+        {
+            "id": "def-redirect-macro-route",
+            "surface": "definition",
+            "note": "The handler is named inside the redirect! macro.",
+            "from": {
+                "file": "src/http/handlers/registrations.rs",
+                "needle": "Ok(redirect!(dashboard::show))",
+                "symbol": "show"
+            },
+            "expect": {
+                "file": "src/http/handlers/dashboard.rs",
+                "needle": "pub async fn show(Authenticated(user): Authenticated<User>) -> Page {",
+                "must_not_include": [
+                    "handlers/welcome.rs",
+                    "handlers/blog.rs"
+                ]
+            }
+        },
+        {
+            "id": "def-scheduled-callback",
+            "surface": "definition",
+            "from": {
+                "file": "src/console/mod.rs",
+                "needle": "schedule.call(prune_login_attempts).daily();",
+                "symbol": "prune_login_attempts"
+            },
+            "expect": {
+                "file": "src/console/mod.rs",
+                "needle": "pub async fn prune_login_attempts(monitor: Inject<SuspiciousLogin>) -> laravel::Result<()> {"
+            }
+        },
+        {
+            "id": "def-seeder-roles",
+            "surface": "definition",
+            "from": {
+                "file": "database/seeders/mod.rs",
+                "needle": "roles().await?;",
+                "symbol": "roles"
+            },
+            "expect": {
+                "file": "database/seeders/roles.rs",
+                "needle": "pub async fn roles() -> laravel::Result<()> {",
+                "must_not_include": [
+                    "pub use roles::roles;"
+                ]
+            }
+        },
+        {
+            "id": "def-path-attribute-seeder",
+            "surface": "definition",
+            "note": "The module is mounted in src/lib.rs with a path attribute that points outside src.",
+            "from": {
+                "file": "tests/seeders.rs",
+                "needle": "app.seed(seeders::database).await;",
+                "symbol": "database"
+            },
+            "expect": {
+                "file": "database/seeders/mod.rs",
+                "needle": "pub async fn database() -> laravel::Result<()> {"
+            }
+        },
+        {
+            "id": "def-web-routes",
+            "surface": "definition",
+            "note": "Asked at the function, the second routes on the line; the first is the module.",
+            "from": {
+                "file": "src/app.rs",
+                "needle": ".web(routes::web::routes)",
+                "symbol": "routes",
+                "occurrence": 2
+            },
+            "expect": {
+                "file": "src/routes/web.rs",
+                "needle": "pub fn routes(route: &mut Router) {",
+                "must_not_include": [
+                    "src/routes/api.rs",
+                    "src/routes/channels.rs"
+                ]
+            }
+        },
+        {
+            "id": "def-testing-configure",
+            "surface": "definition",
+            "note": "The function that encloses the call is named configure too.",
+            "from": {
+                "file": "src/testing.rs",
+                "needle": "crate::configure()",
+                "symbol": "configure"
+            },
+            "expect": {
+                "file": "src/app.rs",
+                "needle": "pub fn configure() -> ApplicationBuilder {",
+                "must_not_include": [
+                    "src/testing.rs"
+                ]
+            }
+        },
+        {
+            "id": "def-admin-role-constant",
+            "surface": "definition",
+            "from": {
+                "file": "src/http/handlers/admin/user_roles.rs",
+                "needle": "if admin.id == user.id && !form.roles.iter().any(|role| role == access::ADMIN) {",
+                "symbol": "ADMIN"
+            },
+            "expect": {
+                "file": "src/support/access.rs",
+                "needle": "pub const ADMIN: &str = \"admin\";"
+            }
+        },
+        {
+            "id": "def-avatar-url",
+            "surface": "definition",
+            "from": {
+                "file": "src/http/middleware/handle_inertia_requests.rs",
+                "needle": "avatar: avatars::url(&user).await?,",
+                "symbol": "url"
+            },
+            "expect": {
+                "file": "src/actions/avatars.rs",
+                "needle": "pub async fn url(user: &User) -> laravel::Result<Option<String>> {"
+            }
+        },
+        {
+            "id": "resolution-inertia-middleware",
+            "surface": "resolution",
+            "from": {
+                "file": "src/app.rs",
+                "needle": ".append(inertia::middleware(HandleInertiaRequests))",
+                "symbol": "HandleInertiaRequests"
+            },
+            "expect": {
+                "kind": "barrel",
+                "candidate": {
+                    "file": "src/http/middleware/handle_inertia_requests.rs",
+                    "needle": "pub struct HandleInertiaRequests;"
+                },
+                "must_not_include": [
+                    "src/http/middleware/mod.rs"
+                ]
+            }
+        },
+        {
+            "id": "resolution-user-model",
+            "surface": "resolution",
+            "from": {
+                "file": "src/http/handlers/sessions.rs",
+                "needle": "    auth: Auth<User>,",
+                "symbol": "User"
+            },
+            "expect": {
+                "kind": "barrel",
+                "candidate": {
+                    "file": "src/models/user.rs",
+                    "needle": "pub struct User {"
+                },
+                "must_not_include": [
+                    "struct AuthUser",
+                    "src/models/mod.rs"
+                ]
+            }
+        },
+        {
+            "id": "resolution-config-media",
+            "surface": "resolution",
+            "note": "The configuration section, not the media library's type.",
+            "from": {
+                "file": "src/app.rs",
+                "needle": "Post::register_media(&mut library, services.config().section::<Media>().optimize_images);",
+                "symbol": "Media"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "src/config/media.rs",
+                    "needle": "pub struct Media {"
+                }
+            }
+        },
+        {
+            "id": "refs-post-abilities",
+            "surface": "references",
+            "note": "Search: whole word PostAbilities.",
+            "from": {
+                "file": "src/models/post.rs",
+                "needle": "pub struct PostAbilities {",
+                "symbol": "PostAbilities"
+            },
+            "expect": {
+                "exact_count": 9,
+                "known_sites": [
+                    {
+                        "file": "src/http/handlers/admin/posts.rs",
+                        "needle": "use crate::models::{Post, PostAbilities, PostPolicy, PostStatus, User};"
+                    },
+                    {
+                        "file": "src/models/mod.rs",
+                        "needle": "pub use post::{Cover, Post, PostAbilities, PostFactory, PostPolicy, PostStatus};"
+                    },
+                    {
+                        "file": "src/models/post.rs",
+                        "needle": "impl PostAbilities {"
+                    },
+                    {
+                        "file": "src/models/post.rs",
+                        "needle": "Ok(PostAbilities::of(user).await?.can_create())"
+                    },
+                    {
+                        "file": "src/models/post.rs",
+                        "needle": "Ok(PostAbilities::of(user).await?.can_update(post))"
+                    },
+                    {
+                        "file": "src/models/post.rs",
+                        "needle": "Ok(PostAbilities::of(user).await?.can_delete(post))"
+                    },
+                    {
+                        "file": "src/models/post.rs",
+                        "needle": "Ok(PostAbilities::of(user).await?.can_publish())"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "src/http/handlers/admin/posts.rs",
+                        "needle": "let abilities = PostAbilities::of(&user).await?;",
+                        "lines": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-bad-request",
+            "surface": "references",
+            "note": "Search: whole word bad_request.",
+            "from": {
+                "file": "src/support/filters.rs",
+                "needle": "pub fn bad_request(error: spatie_query_builder::Error) -> laravel::Error {",
+                "symbol": "bad_request"
+            },
+            "expect": {
+                "exact_count": 6,
+                "known_sites": [
+                    {
+                        "file": "src/http/handlers/admin/posts.rs",
+                        "needle": "use crate::support::filters::{bad_request, text, texts};"
+                    },
+                    {
+                        "file": "src/http/handlers/api/posts.rs",
+                        "needle": "use crate::support::filters::{bad_request, text, texts};"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "src/http/handlers/admin/posts.rs",
+                        "needle": ".map_err(bad_request)?",
+                        "lines": 2
+                    },
+                    {
+                        "file": "src/http/handlers/api/posts.rs",
+                        "needle": ".map_err(bad_request)?",
+                        "lines": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-post-status",
+            "surface": "references",
+            "note": "Search: whole word PostStatus.",
+            "from": {
+                "file": "src/models/post.rs",
+                "needle": "pub enum PostStatus {",
+                "symbol": "PostStatus"
+            },
+            "expect": {
+                "exact_count": 9,
+                "known_sites": [
+                    {
+                        "file": "src/http/handlers/admin/posts.rs",
+                        "needle": "use crate::models::{Post, PostAbilities, PostPolicy, PostStatus, User};"
+                    },
+                    {
+                        "file": "src/models/mod.rs",
+                        "needle": "pub use post::{Cover, Post, PostAbilities, PostFactory, PostPolicy, PostStatus};"
+                    },
+                    {
+                        "file": "src/models/post.rs",
+                        "needle": "pub fn status(&self) -> PostStatus {"
+                    },
+                    {
+                        "file": "src/models/post.rs",
+                        "needle": "None => PostStatus::Draft,"
+                    },
+                    {
+                        "file": "src/models/post.rs",
+                        "needle": "Some(at) if at > laravel::now().timestamp() => PostStatus::Scheduled,"
+                    },
+                    {
+                        "file": "src/models/post.rs",
+                        "needle": "Some(_) => PostStatus::Published,"
+                    },
+                    {
+                        "file": "src/models/post.rs",
+                        "needle": "self.status() == PostStatus::Published"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "src/http/handlers/admin/posts.rs",
+                        "needle": "status: PostStatus,",
+                        "lines": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-avatar-error",
+            "surface": "references",
+            "note": "Search: whole word AvatarError.",
+            "from": {
+                "file": "src/actions/avatars.rs",
+                "needle": "pub enum AvatarError {",
+                "symbol": "AvatarError"
+            },
+            "expect": {
+                "exact_count": 11,
+                "known_sites": [
+                    {
+                        "file": "src/actions/avatars.rs",
+                        "needle": "impl From<laravel::Error> for AvatarError {"
+                    },
+                    {
+                        "file": "src/actions/avatars.rs",
+                        "needle": "pub async fn replace(user: &mut User, source: Vec<u8>) -> Result<(), AvatarError> {"
+                    },
+                    {
+                        "file": "src/actions/avatars.rs",
+                        "needle": "pub fn render(source: &[u8], optimizer: Option<OptimizerChain>) -> Result<Vec<u8>, AvatarError> {"
+                    },
+                    {
+                        "file": "src/actions/avatars.rs",
+                        "needle": "return Err(AvatarError::TooLarge);"
+                    },
+                    {
+                        "file": "src/http/handlers/avatar.rs",
+                        "needle": "use crate::actions::avatars::{self, AvatarError};"
+                    },
+                    {
+                        "file": "src/http/handlers/avatar.rs",
+                        "needle": "Err(AvatarError::Storage(error)) => Err(error),"
+                    },
+                    {
+                        "file": "tests/avatars.rs",
+                        "needle": "use app::actions::avatars::{self, AvatarError};"
+                    },
+                    {
+                        "file": "tests/avatars.rs",
+                        "needle": "Err(AvatarError::Unreadable)"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "src/actions/avatars.rs",
+                        "needle": ".map_err(|_| AvatarError::Unreadable)?",
+                        "lines": 3
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-config-media",
+            "surface": "references",
+            "note": "Search: whole word Media, case-sensitive.",
+            "from": {
+                "file": "src/config/media.rs",
+                "needle": "pub struct Media {",
+                "symbol": "Media"
+            },
+            "expect": {
+                "exact_count": 8,
+                "known_sites": [
+                    {
+                        "file": "src/actions/avatars.rs",
+                        "needle": "use crate::config::media::Media;"
+                    },
+                    {
+                        "file": "src/actions/avatars.rs",
+                        "needle": ".section::<Media>()"
+                    },
+                    {
+                        "file": "src/app.rs",
+                        "needle": "use crate::config::media::Media;"
+                    },
+                    {
+                        "file": "src/app.rs",
+                        "needle": "Post::register_media(&mut library, services.config().section::<Media>().optimize_images);"
+                    },
+                    {
+                        "file": "tests/avatars.rs",
+                        "needle": "use app::config::media::Media;"
+                    },
+                    {
+                        "file": "tests/avatars.rs",
+                        "needle": "assert!(!laravel::config().section::<Media>().optimize_images);"
+                    },
+                    {
+                        "file": "tests/post_covers.rs",
+                        "needle": "use app::config::media::Media;"
+                    },
+                    {
+                        "file": "tests/post_covers.rs",
+                        "needle": "assert!(!laravel::config().section::<Media>().optimize_images);"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-post-summary",
+            "surface": "references",
+            "note": "Search: whole word PostSummary. The frontend declares a TypeScript interface of the same name.",
+            "from": {
+                "file": "src/http/handlers/blog.rs",
+                "needle": "pub struct PostSummary {",
+                "symbol": "PostSummary"
+            },
+            "expect": {
+                "exact_count": 7,
+                "known_sites": [
+                    {
+                        "file": "src/http/handlers/api/posts.rs",
+                        "needle": "use crate::http::handlers::blog::{BlogQuery, PostSummary};"
+                    },
+                    {
+                        "file": "src/http/handlers/api/posts.rs",
+                        "needle": ") -> laravel::Result<Json<Paginator<PostSummary>>> {"
+                    },
+                    {
+                        "file": "src/http/handlers/api/posts.rs",
+                        "needle": "Ok(Json(PostSummary::page(posts, locale, &library).await?))"
+                    },
+                    {
+                        "file": "src/http/handlers/blog.rs",
+                        "needle": "impl PostSummary {"
+                    },
+                    {
+                        "file": "src/http/handlers/blog.rs",
+                        "needle": "summary: PostSummary,"
+                    },
+                    {
+                        "file": "src/http/handlers/blog.rs",
+                        "needle": "posts => PostSummary::page(posts, locale, &library).await?,"
+                    },
+                    {
+                        "file": "src/http/handlers/blog.rs",
+                        "needle": "summary: PostSummary::of(&post, locale, &library).await?,"
+                    }
+                ],
+                "must_not_include": [
+                    "resources/js/types/blog.ts"
+                ]
+            }
+        },
+        {
+            "id": "impl-activity-model",
+            "surface": "implementation",
+            "from": {
+                "file": "src/models/user.rs",
+                "needle": "use spatie_activitylog::{ActivityModel, LogOptions};",
+                "symbol": "ActivityModel"
+            },
+            "expect": {
+                "exact_count": 2,
+                "implementations": [
+                    {
+                        "file": "src/models/post.rs",
+                        "needle": "impl ActivityModel for Post {"
+                    },
+                    {
+                        "file": "src/models/user.rs",
+                        "needle": "impl ActivityModel for User {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-http-middleware",
+            "surface": "implementation",
+            "note": "The look-alike implements another trait of the same name, inertia::Middleware.",
+            "from": {
+                "file": "src/http/middleware/permission.rs",
+                "needle": "use laravel::http::{Middleware, Next, Request, Response};",
+                "symbol": "Middleware"
+            },
+            "expect": {
+                "exact_count": 2,
+                "implementations": [
+                    {
+                        "file": "src/http/middleware/activity_causer.rs",
+                        "needle": "impl Middleware for ActivityCauser {"
+                    },
+                    {
+                        "file": "src/http/middleware/permission.rs",
+                        "needle": "impl Middleware for RequirePermission {"
+                    }
+                ],
+                "must_not_include": [
+                    "impl inertia::Middleware for HandleInertiaRequests"
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-blog-show",
+            "surface": "call_hierarchy",
+            "from": {
+                "file": "src/http/handlers/blog.rs",
+                "needle": "pub async fn show(post: Post, Query(query): Query<BlogQuery>, library: Inject<MediaLibrary>) -> laravel::Result<Page> {",
+                "symbol": "show"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "src/models/post.rs",
+                        "needle": "pub fn is_published(&self) -> bool {"
+                    },
+                    {
+                        "file": "src/support/locales.rs",
+                        "needle": "pub fn resolve(requested: Option<&str>) -> &'static str {"
+                    },
+                    {
+                        "file": "src/models/post.rs",
+                        "needle": "pub fn translated(&self, column: &str, locale: &str) -> String {"
+                    },
+                    {
+                        "file": "src/http/handlers/blog.rs",
+                        "needle": "pub async fn of(post: &Post, locale: &str, library: &MediaLibrary) -> laravel::Result<Self> {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-avatar-replace",
+            "surface": "call_hierarchy",
+            "note": "render runs inside a closure on the blocking pool.",
+            "from": {
+                "file": "src/actions/avatars.rs",
+                "needle": "pub async fn replace(user: &mut User, source: Vec<u8>) -> Result<(), AvatarError> {",
+                "symbol": "replace"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "src/actions/avatars.rs",
+                        "needle": "pub fn render(source: &[u8], optimizer: Option<OptimizerChain>) -> Result<Vec<u8>, AvatarError> {"
+                    },
+                    {
+                        "file": "src/actions/avatars.rs",
+                        "needle": "async fn discard(path: &str) {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-incoming-record",
+            "surface": "call_hierarchy",
+            "from": {
+                "file": "src/actions/audit.rs",
+                "needle": "async fn record<const N: usize>(",
+                "symbol": "record"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "src/actions/audit.rs",
+                        "needle": "record(AUTH_LOG, \"login\", \"Logged in\", user, user, [(\"ip\", json!(ip))]).await"
+                    },
+                    {
+                        "file": "src/actions/audit.rs",
+                        "needle": "record(AUTH_LOG, \"logout\", \"Logged out\", user, user, []).await"
+                    },
+                    {
+                        "file": "src/actions/audit.rs",
+                        "needle": "record(AUTH_LOG, \"password_changed\", \"Changed their password\", user, user, []).await"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-incoming-translated",
+            "surface": "call_hierarchy",
+            "from": {
+                "file": "src/models/post.rs",
+                "needle": "pub fn translated(&self, column: &str, locale: &str) -> String {",
+                "symbol": "translated"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "src/http/handlers/admin/posts.rs",
+                        "needle": "title: post.translated(\"title\", locales::DEFAULT),"
+                    },
+                    {
+                        "file": "src/http/handlers/blog.rs",
+                        "needle": "title: post.translated(\"title\", locale),"
+                    },
+                    {
+                        "file": "src/http/handlers/blog.rs",
+                        "needle": "excerpt: post.translated(\"excerpt\", locale),"
+                    },
+                    {
+                        "file": "src/http/handlers/blog.rs",
+                        "needle": "html: markdown.render(&post.translated(\"body\", locale)).await?,"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-incoming-logged-in",
+            "surface": "call_hierarchy",
+            "from": {
+                "file": "src/actions/audit.rs",
+                "needle": "pub async fn logged_in(user: &User, ip: IpAddr) -> laravel::Result<()> {",
+                "symbol": "logged_in"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "src/http/handlers/registrations.rs",
+                        "needle": "audit::logged_in(&user, form.request().ip()).await?;"
+                    },
+                    {
+                        "file": "src/http/handlers/sessions.rs",
+                        "needle": "audit::logged_in(&user, login.request().ip()).await?;"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hover-translated",
+            "surface": "hover",
+            "from": {
+                "file": "src/http/handlers/admin/posts.rs",
+                "needle": "title: post.translated(\"title\", locales::DEFAULT),",
+                "symbol": "translated"
+            },
+            "expect": {
+                "contains": "falling back to the default locale"
+            }
+        },
+        {
+            "id": "hover-permission",
+            "surface": "hover",
+            "from": {
+                "file": "src/routes/web.rs",
+                "needle": "route.middleware(permission(access::MANAGE_USERS)).group(|route| {",
+                "symbol": "permission"
+            },
+            "expect": {
+                "contains": "Lets through only users holding the permission"
+            }
+        },
+        {
+            "id": "hover-title-contains",
+            "surface": "hover",
+            "from": {
+                "file": "src/http/handlers/api/posts.rs",
+                "needle": "Some(search) => query.filter(Post::title_contains(&search)),",
+                "symbol": "title_contains"
+            },
+            "expect": {
+                "contains": "in any supported locale, ignoring case"
+            }
+        },
+        {
+            "id": "hover-post-abilities",
+            "surface": "hover",
+            "from": {
+                "file": "src/models/post.rs",
+                "needle": "Ok(PostAbilities::of(user).await?.can_create())",
+                "symbol": "PostAbilities"
+            },
+            "expect": {
+                "contains": "What a user may do with posts"
+            }
+        }
+    ]
+}

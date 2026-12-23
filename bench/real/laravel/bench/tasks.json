@@ -1,0 +1,845 @@
+{
+    "version": 1,
+    "lane": "laravel",
+    "corpus": "atelier-bench-corpus",
+    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. references tasks: a site is a line. exact_count is the number of lines, outside comments and docblocks, that name the asked symbol (from.symbol) and resolve to the declaration on the from line, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). Counted: calls, `use` imports, trait `use` lines, type positions, `new` and `::` uses, in src and in tests alike. Not counted: the from line itself, comment and docblock lines (the @method lines of the facades included), the symbol's name inside a string literal (a mocked method's name in a test), and lines that name a different declaration of the same name. Each count was made by a whole-word search of the whole repository, every hit read and classified by hand. implementation tasks: exact_count counts the concrete classes, in src and in tests, that satisfy the contract directly or through inheritance, each at its class declaration line; optional_sites names the abstract classes and the interfaces that reach the contract, which a tool may return or not. No anonymous class implements any of the contracts asked about. multi-parent tasks: implementations lists the direct parents of the from declaration, one level up; exact_count is extends_count plus implements_count, and a trait it uses is not a parent. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. Kinds: facade (a static call on a facade whose answer is the instance method of the class bound under the facade's accessor), scope (a call to x() on a relation or query that runs scopeX of the model), string_key (a container key: the answer is the line that registers it), alias (a name imported under another name). must_not_include names real look-alikes: the contract's own declaration where the bound class is asked for, or a member of the same name on another class. No generated or vendored file holds a site or an answer of a task here.",
+    "tasks": [
+        {
+            "id": "def-facade-hash-check",
+            "surface": "definition",
+            "note": "The Hash facade's accessor is 'hash', bound to HashManager, which declares check itself and forwards to the driver.",
+            "from": {
+                "file": "src/Illuminate/Auth/SessionGuard.php",
+                "needle": "if (! Hash::check($password, $user->getAuthPassword())) {",
+                "symbol": "check"
+            },
+            "expect": {
+                "kind": "facade",
+                "file": "src/Illuminate/Hashing/HashManager.php",
+                "needle": "public function check(#[\\SensitiveParameter] $value, $hashedValue, array $options = [])",
+                "must_not_include": [
+                    "Hashing/AbstractHasher.php",
+                    "Hashing/BcryptHasher.php",
+                    "Contracts/Hashing/Hasher.php"
+                ]
+            }
+        },
+        {
+            "id": "def-facade-gate-policy",
+            "surface": "definition",
+            "note": "The Gate facade's accessor is the gate contract, which the auth provider binds to Auth\\Access\\Gate.",
+            "from": {
+                "file": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+                "needle": "$policy = Gate::getPolicyFor($model::class);",
+                "symbol": "getPolicyFor"
+            },
+            "expect": {
+                "kind": "facade",
+                "file": "src/Illuminate/Auth/Access/Gate.php",
+                "needle": "public function getPolicyFor($class)",
+                "must_not_include": [
+                    "Contracts/Auth/Access/Gate.php"
+                ]
+            }
+        },
+        {
+            "id": "def-facade-route-has",
+            "surface": "definition",
+            "from": {
+                "file": "src/Illuminate/Auth/Middleware/RedirectIfAuthenticated.php",
+                "needle": "if (Route::has($uri)) {",
+                "symbol": "has"
+            },
+            "expect": {
+                "kind": "facade",
+                "file": "src/Illuminate/Routing/Router.php",
+                "needle": "public function has($name)",
+                "must_not_include": [
+                    "Auth/Access/Gate.php",
+                    "Session/Store.php"
+                ]
+            }
+        },
+        {
+            "id": "def-facade-crypt-decrypt-string",
+            "surface": "definition",
+            "from": {
+                "file": "src/Illuminate/Database/Eloquent/Casts/AsEncryptedCollection.php",
+                "needle": "$instance = new $collectionClass(Json::decode(Crypt::decryptString($attributes[$key])));",
+                "symbol": "decryptString"
+            },
+            "expect": {
+                "kind": "facade",
+                "file": "src/Illuminate/Encryption/Encrypter.php",
+                "needle": "public function decryptString($payload)",
+                "must_not_include": [
+                    "Contracts/Encryption/StringEncrypter.php"
+                ]
+            }
+        },
+        {
+            "id": "def-facade-chain-serve",
+            "surface": "definition",
+            "note": "Two steps: the Storage facade reaches FilesystemManager::disk, and the disk it returns is a FilesystemAdapter.",
+            "from": {
+                "file": "src/Illuminate/Filesystem/ServeFile.php",
+                "needle": "Storage::disk($this->disk)->serve($request, $path, headers: $headers),",
+                "symbol": "serve"
+            },
+            "expect": {
+                "kind": "facade",
+                "file": "src/Illuminate/Filesystem/FilesystemAdapter.php",
+                "needle": "public function serve(Request $request, $path, $name = null, array $headers = [])"
+            }
+        },
+        {
+            "id": "def-scope-unread",
+            "surface": "definition",
+            "note": "Called on the morphMany relation, so the model's local scope runs. The model also declares unread(), an instance predicate this call never reaches.",
+            "from": {
+                "file": "src/Illuminate/Notifications/HasDatabaseNotifications.php",
+                "needle": "return $this->notifications()->unread();",
+                "symbol": "unread"
+            },
+            "expect": {
+                "kind": "scope",
+                "file": "src/Illuminate/Notifications/DatabaseNotification.php",
+                "needle": "public function scopeUnread(Builder $query)",
+                "must_not_include": [
+                    "public function unread()"
+                ]
+            }
+        },
+        {
+            "id": "def-string-key-cache-binding",
+            "surface": "definition",
+            "note": "Container key: the answer is the registration line in the cache provider.",
+            "from": {
+                "file": "src/Illuminate/Queue/Jobs/SqsJob.php",
+                "needle": "return $this->container->make('cache')->store(",
+                "symbol": "cache"
+            },
+            "expect": {
+                "kind": "string_key",
+                "file": "src/Illuminate/Cache/CacheServiceProvider.php",
+                "needle": "$this->app->singleton('cache', function ($app) {",
+                "must_not_include": [
+                    "singleton('cache.store'"
+                ]
+            }
+        },
+        {
+            "id": "def-trait-create-user-provider",
+            "surface": "definition",
+            "note": "The method comes from a trait the manager uses.",
+            "from": {
+                "file": "src/Illuminate/Auth/AuthManager.php",
+                "needle": "$guard = new RequestGuard($callback, $this->app['request'], $this->createUserProvider());",
+                "symbol": "createUserProvider"
+            },
+            "expect": {
+                "file": "src/Illuminate/Auth/CreatesUserProviders.php",
+                "needle": "public function createUserProvider($provider = null)"
+            }
+        },
+        {
+            "id": "def-macroable-has-macro",
+            "surface": "definition",
+            "note": "Event here is the scheduling event of the same namespace, not the facade; hasMacro comes from its Macroable trait.",
+            "from": {
+                "file": "src/Illuminate/Console/Scheduling/Schedule.php",
+                "needle": "|| Event::hasMacro($method)) {",
+                "symbol": "hasMacro"
+            },
+            "expect": {
+                "file": "src/Illuminate/Macroable/Traits/Macroable.php",
+                "needle": "public static function hasMacro($name)",
+                "must_not_include": [
+                    "Eloquent/Builder.php"
+                ]
+            }
+        },
+        {
+            "id": "def-parent-constructor-redis-lock",
+            "surface": "definition",
+            "note": "A parent:: call names the nearest ancestor's constructor, never the one the call sits in.",
+            "from": {
+                "file": "src/Illuminate/Cache/PhpRedisLock.php",
+                "needle": "parent::__construct($redis, $name, $seconds, $owner);",
+                "symbol": "__construct"
+            },
+            "expect": {
+                "file": "src/Illuminate/Cache/RedisLock.php",
+                "needle": "public function __construct($redis, $name, $seconds, $owner = null)",
+                "must_not_include": [
+                    "PhpRedisLock.php"
+                ]
+            }
+        },
+        {
+            "id": "def-global-helper-tap",
+            "surface": "definition",
+            "note": "The global helper, called unqualified from a namespaced class.",
+            "from": {
+                "file": "src/Illuminate/Routing/Router.php",
+                "needle": "return tap(static::toResponse($request, $response), function ($response) use ($request) {",
+                "symbol": "tap"
+            },
+            "expect": {
+                "file": "src/Illuminate/Support/helpers.php",
+                "needle": "function tap($value, $callback = null)",
+                "must_not_include": [
+                    "Traits/Tappable.php",
+                    "Traits/EnumeratesValues.php"
+                ]
+            }
+        },
+        {
+            "id": "def-provider-contract-rehash",
+            "surface": "definition",
+            "note": "The receiver is the injected UserProvider. The guard's own protected method of the same name encloses the call and is not the answer.",
+            "from": {
+                "file": "src/Illuminate/Auth/SessionGuard.php",
+                "needle": "$this->provider->rehashPasswordIfRequired($user, $credentials);",
+                "symbol": "rehashPasswordIfRequired"
+            },
+            "expect": {
+                "file": "src/Illuminate/Contracts/Auth/UserProvider.php",
+                "needle": "public function rehashPasswordIfRequired(Authenticatable $user, #[\\SensitiveParameter] array $credentials, bool $force = false);",
+                "must_not_include": [
+                    "protected function rehashPasswordIfRequired"
+                ]
+            }
+        },
+        {
+            "id": "def-router-property-gather",
+            "surface": "definition",
+            "note": "The kernel's own method of the same name encloses the call; the receiver is the router.",
+            "from": {
+                "file": "src/Illuminate/Foundation/Http/Kernel.php",
+                "needle": "return $this->router->gatherRouteMiddleware($route);",
+                "symbol": "gatherRouteMiddleware"
+            },
+            "expect": {
+                "file": "src/Illuminate/Routing/Router.php",
+                "needle": "public function gatherRouteMiddleware(Route $route)",
+                "must_not_include": [
+                    "protected function gatherRouteMiddleware"
+                ]
+            }
+        },
+        {
+            "id": "resolution-gate-contract-alias",
+            "surface": "resolution",
+            "from": {
+                "file": "src/Illuminate/Auth/AuthServiceProvider.php",
+                "needle": "$this->app->singleton(GateContract::class, function ($app) {",
+                "symbol": "GateContract"
+            },
+            "expect": {
+                "kind": "alias",
+                "candidate": {
+                    "file": "src/Illuminate/Contracts/Auth/Access/Gate.php",
+                    "needle": "interface Gate"
+                },
+                "must_not_include": [
+                    "class Gate implements"
+                ]
+            }
+        },
+        {
+            "id": "resolution-gate-concrete",
+            "surface": "resolution",
+            "from": {
+                "file": "src/Illuminate/Auth/AuthServiceProvider.php",
+                "needle": "return new Gate($app, fn () => call_user_func($app['auth']->userResolver()));",
+                "symbol": "Gate"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "src/Illuminate/Auth/Access/Gate.php",
+                    "needle": "class Gate implements GateContract"
+                },
+                "must_not_include": [
+                    "interface Gate",
+                    "class Gate extends Facade"
+                ]
+            }
+        },
+        {
+            "id": "resolution-scheduling-event",
+            "surface": "resolution",
+            "note": "No import: the name resolves in the file's own namespace.",
+            "from": {
+                "file": "src/Illuminate/Console/Scheduling/Schedule.php",
+                "needle": "|| Event::hasMacro($method)) {",
+                "symbol": "Event"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "src/Illuminate/Console/Scheduling/Event.php",
+                    "needle": "class Event"
+                },
+                "must_not_include": [
+                    "Support/Facades/Event.php"
+                ]
+            }
+        },
+        {
+            "id": "refs-gather-route-middleware",
+            "surface": "references",
+            "note": "Search: whole word gatherRouteMiddleware. The HTTP kernel declares and calls its own method of the same name (2 lines, excluded); the facade's @method line is a comment.",
+            "from": {
+                "file": "src/Illuminate/Routing/Router.php",
+                "needle": "public function gatherRouteMiddleware(Route $route)",
+                "symbol": "gatherRouteMiddleware"
+            },
+            "expect": {
+                "exact_count": 4,
+                "known_sites": [
+                    {
+                        "file": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+                        "needle": "return (new Collection($this->router->gatherRouteMiddleware($route)))"
+                    },
+                    {
+                        "file": "src/Illuminate/Foundation/Http/Kernel.php",
+                        "needle": "return $this->router->gatherRouteMiddleware($route);"
+                    },
+                    {
+                        "file": "src/Illuminate/Routing/Router.php",
+                        "needle": "$middleware = $shouldSkipMiddleware ? [] : $this->gatherRouteMiddleware($route);"
+                    },
+                    {
+                        "file": "tests/Routing/RoutingRouteTest.php",
+                        "needle": "], $router->gatherRouteMiddleware($route));"
+                    }
+                ],
+                "must_not_include": [
+                    "$this->gatherRouteMiddleware($request)"
+                ]
+            }
+        },
+        {
+            "id": "refs-cookie-value-prefix",
+            "surface": "references",
+            "note": "Search: whole word CookieValuePrefix.",
+            "from": {
+                "file": "src/Illuminate/Cookie/CookieValuePrefix.php",
+                "needle": "class CookieValuePrefix",
+                "symbol": "CookieValuePrefix"
+            },
+            "expect": {
+                "exact_count": 14,
+                "known_sites": [
+                    {
+                        "file": "src/Illuminate/Cookie/Middleware/EncryptCookies.php",
+                        "needle": "use Illuminate\\Cookie\\CookieValuePrefix;"
+                    },
+                    {
+                        "file": "src/Illuminate/Cookie/Middleware/EncryptCookies.php",
+                        "needle": ": CookieValuePrefix::validate($key, $value, $this->encrypter->getAllKeys());"
+                    },
+                    {
+                        "file": "src/Illuminate/Cookie/Middleware/EncryptCookies.php",
+                        "needle": "CookieValuePrefix::create($cookie->getName(), $this->encrypter->getKey()).$cookie->getValue(),"
+                    },
+                    {
+                        "file": "src/Illuminate/Foundation/Http/Middleware/PreventRequestForgery.php",
+                        "needle": "use Illuminate\\Cookie\\CookieValuePrefix;"
+                    },
+                    {
+                        "file": "src/Illuminate/Foundation/Http/Middleware/PreventRequestForgery.php",
+                        "needle": "$token = CookieValuePrefix::remove($this->encrypter->decrypt($header, static::serialized()));"
+                    },
+                    {
+                        "file": "src/Illuminate/Foundation/Testing/Concerns/MakesHttpRequests.php",
+                        "needle": "use Illuminate\\Cookie\\CookieValuePrefix;"
+                    },
+                    {
+                        "file": "src/Illuminate/Foundation/Testing/Concerns/MakesHttpRequests.php",
+                        "needle": "->map(fn ($value, $key) => encrypt(CookieValuePrefix::create($key, app('encrypter')->getKey()).$value, false))"
+                    },
+                    {
+                        "file": "src/Illuminate/Testing/TestResponse.php",
+                        "needle": "use Illuminate\\Cookie\\CookieValuePrefix;"
+                    },
+                    {
+                        "file": "src/Illuminate/Testing/TestResponse.php",
+                        "needle": "$decryptedValue = CookieValuePrefix::remove("
+                    },
+                    {
+                        "file": "tests/Cookie/Middleware/EncryptCookiesTest.php",
+                        "needle": "use Illuminate\\Cookie\\CookieValuePrefix;"
+                    },
+                    {
+                        "file": "tests/Cookie/Middleware/EncryptCookiesTest.php",
+                        "needle": "CookieValuePrefix::create($key, $encrypter->getKey()).$value,"
+                    },
+                    {
+                        "file": "tests/Testing/TestResponseTest.php",
+                        "needle": "use Illuminate\\Cookie\\CookieValuePrefix;"
+                    },
+                    {
+                        "file": "tests/Testing/TestResponseTest.php",
+                        "needle": "$encryptedValue = $encrypter->encrypt(CookieValuePrefix::create($cookieName, $encrypter->getKey()).$cookieValue, false);"
+                    },
+                    {
+                        "file": "tests/Testing/TestResponseTest.php",
+                        "needle": "            CookieValuePrefix::create($cookieName, $encrypter->getKey()).$cookieValue, false"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-array-maintenance-mode",
+            "surface": "references",
+            "note": "Search: whole word ArrayMaintenanceMode. The manager's @return line is a docblock.",
+            "from": {
+                "file": "src/Illuminate/Foundation/ArrayMaintenanceMode.php",
+                "needle": "class ArrayMaintenanceMode implements MaintenanceMode",
+                "symbol": "ArrayMaintenanceMode"
+            },
+            "expect": {
+                "exact_count": 7,
+                "known_sites": [
+                    {
+                        "file": "src/Illuminate/Foundation/MaintenanceModeManager.php",
+                        "needle": "protected function createArrayDriver(): ArrayMaintenanceMode"
+                    },
+                    {
+                        "file": "src/Illuminate/Foundation/MaintenanceModeManager.php",
+                        "needle": "return new ArrayMaintenanceMode();"
+                    },
+                    {
+                        "file": "tests/Foundation/FoundationArrayMaintenanceModeTest.php",
+                        "needle": "use Illuminate\\Foundation\\ArrayMaintenanceMode;"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "tests/Foundation/FoundationArrayMaintenanceModeTest.php",
+                        "needle": "$manager = new ArrayMaintenanceMode();",
+                        "lines": 4
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-resolves-route-dependencies",
+            "surface": "references",
+            "note": "Search: whole word ResolvesRouteDependencies. Every site is a trait use line in the trait's own namespace.",
+            "from": {
+                "file": "src/Illuminate/Routing/ResolvesRouteDependencies.php",
+                "needle": "trait ResolvesRouteDependencies",
+                "symbol": "ResolvesRouteDependencies"
+            },
+            "expect": {
+                "exact_count": 4,
+                "known_sites": [
+                    {
+                        "file": "src/Illuminate/Routing/CallableDispatcher.php",
+                        "needle": "use ResolvesRouteDependencies;"
+                    },
+                    {
+                        "file": "src/Illuminate/Routing/ControllerDispatcher.php",
+                        "needle": "use FiltersControllerMiddleware, ResolvesRouteDependencies;"
+                    },
+                    {
+                        "file": "src/Illuminate/Routing/Route.php",
+                        "needle": "use Conditionable, CreatesRegularExpressionRouteConstraints, FiltersControllerMiddleware, Macroable, ResolvesRouteDependencies;"
+                    },
+                    {
+                        "file": "src/Illuminate/Routing/RouteDependencyResolverTrait.php",
+                        "needle": "use ResolvesRouteDependencies;"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-session-guard-rehash",
+            "surface": "references",
+            "note": "Search: whole word rehashPasswordIfRequired. The user provider contract declares the same name; calls on a provider, and the strings that mock it in the tests, belong to that one.",
+            "from": {
+                "file": "src/Illuminate/Auth/SessionGuard.php",
+                "needle": "protected function rehashPasswordIfRequired(AuthenticatableContract $user, #[\\SensitiveParameter] array $credentials)",
+                "symbol": "rehashPasswordIfRequired"
+            },
+            "expect": {
+                "exact_count": 3,
+                "known_sites": [
+                    {
+                        "file": "src/Illuminate/Auth/SessionGuard.php",
+                        "needle": "$this->rehashPasswordIfRequired($this->lastAttempted, $credentials);"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "src/Illuminate/Auth/SessionGuard.php",
+                        "needle": "$this->rehashPasswordIfRequired($user, $credentials);",
+                        "lines": 2
+                    }
+                ],
+                "must_not_include": [
+                    "$this->provider->rehashPasswordIfRequired"
+                ]
+            }
+        },
+        {
+            "id": "impl-maintenance-mode",
+            "surface": "implementation",
+            "note": "Two of the four name the contract through an import alias.",
+            "from": {
+                "file": "src/Illuminate/Contracts/Foundation/MaintenanceMode.php",
+                "needle": "interface MaintenanceMode",
+                "symbol": "MaintenanceMode"
+            },
+            "expect": {
+                "exact_count": 4,
+                "implementations": [
+                    {
+                        "file": "src/Illuminate/Foundation/ArrayMaintenanceMode.php",
+                        "needle": "class ArrayMaintenanceMode implements MaintenanceMode"
+                    },
+                    {
+                        "file": "src/Illuminate/Foundation/CacheBasedMaintenanceMode.php",
+                        "needle": "class CacheBasedMaintenanceMode implements MaintenanceMode"
+                    },
+                    {
+                        "file": "src/Illuminate/Foundation/FileBasedMaintenanceMode.php",
+                        "needle": "class FileBasedMaintenanceMode implements MaintenanceModeContract"
+                    },
+                    {
+                        "file": "tests/Integration/Support/SupportMaintenanceModeTest.php",
+                        "needle": "class TestMaintenanceMode implements MaintenanceModeContract"
+                    }
+                ],
+                "must_not_include": [
+                    "Support/Facades/MaintenanceMode.php"
+                ]
+            }
+        },
+        {
+            "id": "impl-auth-guard",
+            "surface": "implementation",
+            "note": "SessionGuard reaches the contract through StatefulGuard, which extends it.",
+            "from": {
+                "file": "src/Illuminate/Contracts/Auth/Guard.php",
+                "needle": "interface Guard",
+                "symbol": "Guard"
+            },
+            "expect": {
+                "exact_count": 3,
+                "implementations": [
+                    {
+                        "file": "src/Illuminate/Auth/RequestGuard.php",
+                        "needle": "class RequestGuard implements Guard"
+                    },
+                    {
+                        "file": "src/Illuminate/Auth/SessionGuard.php",
+                        "needle": "class SessionGuard implements StatefulGuard, SupportsBasicAuth"
+                    },
+                    {
+                        "file": "src/Illuminate/Auth/TokenGuard.php",
+                        "needle": "class TokenGuard implements Guard"
+                    }
+                ],
+                "optional_sites": [
+                    {
+                        "file": "src/Illuminate/Contracts/Auth/StatefulGuard.php",
+                        "needle": "interface StatefulGuard extends Guard"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-failed-job-provider",
+            "surface": "implementation",
+            "from": {
+                "file": "src/Illuminate/Queue/Failed/FailedJobProviderInterface.php",
+                "needle": "interface FailedJobProviderInterface",
+                "symbol": "FailedJobProviderInterface"
+            },
+            "expect": {
+                "exact_count": 6,
+                "implementations": [
+                    {
+                        "file": "src/Illuminate/Foundation/Cloud/FailedJobProvider.php",
+                        "needle": "class FailedJobProvider implements FailedJobProviderInterface, CountableFailedJobProvider, PrunableFailedJobProvider"
+                    },
+                    {
+                        "file": "src/Illuminate/Queue/Failed/DatabaseFailedJobProvider.php",
+                        "needle": "class DatabaseFailedJobProvider implements CountableFailedJobProvider, FailedJobProviderInterface, PrunableFailedJobProvider"
+                    },
+                    {
+                        "file": "src/Illuminate/Queue/Failed/DatabaseUuidFailedJobProvider.php",
+                        "needle": "class DatabaseUuidFailedJobProvider implements CountableFailedJobProvider, FailedJobProviderInterface, PrunableFailedJobProvider"
+                    },
+                    {
+                        "file": "src/Illuminate/Queue/Failed/DynamoDbFailedJobProvider.php",
+                        "needle": "class DynamoDbFailedJobProvider implements FailedJobProviderInterface"
+                    },
+                    {
+                        "file": "src/Illuminate/Queue/Failed/FileFailedJobProvider.php",
+                        "needle": "class FileFailedJobProvider implements CountableFailedJobProvider, FailedJobProviderInterface, PrunableFailedJobProvider"
+                    },
+                    {
+                        "file": "src/Illuminate/Queue/Failed/NullFailedJobProvider.php",
+                        "needle": "class NullFailedJobProvider implements CountableFailedJobProvider, FailedJobProviderInterface"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-cache-lock-contract",
+            "surface": "implementation",
+            "note": "Every implementor inherits the contract from the abstract Lock, two of them through a further parent.",
+            "from": {
+                "file": "src/Illuminate/Contracts/Cache/Lock.php",
+                "needle": "interface Lock",
+                "symbol": "Lock"
+            },
+            "expect": {
+                "exact_count": 9,
+                "implementations": [
+                    {
+                        "file": "src/Illuminate/Cache/ArrayLock.php",
+                        "needle": "class ArrayLock extends Lock"
+                    },
+                    {
+                        "file": "src/Illuminate/Cache/CacheLock.php",
+                        "needle": "class CacheLock extends Lock"
+                    },
+                    {
+                        "file": "src/Illuminate/Cache/DatabaseLock.php",
+                        "needle": "class DatabaseLock extends Lock"
+                    },
+                    {
+                        "file": "src/Illuminate/Cache/DynamoDbLock.php",
+                        "needle": "class DynamoDbLock extends Lock"
+                    },
+                    {
+                        "file": "src/Illuminate/Cache/FileLock.php",
+                        "needle": "class FileLock extends CacheLock"
+                    },
+                    {
+                        "file": "src/Illuminate/Cache/MemcachedLock.php",
+                        "needle": "class MemcachedLock extends Lock"
+                    },
+                    {
+                        "file": "src/Illuminate/Cache/NoLock.php",
+                        "needle": "class NoLock extends Lock"
+                    },
+                    {
+                        "file": "src/Illuminate/Cache/PhpRedisLock.php",
+                        "needle": "class PhpRedisLock extends RedisLock"
+                    },
+                    {
+                        "file": "src/Illuminate/Cache/RedisLock.php",
+                        "needle": "class RedisLock extends Lock"
+                    }
+                ],
+                "optional_sites": [
+                    {
+                        "file": "src/Illuminate/Cache/Lock.php",
+                        "needle": "abstract class Lock implements LockContract"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "parents-session-guard",
+            "surface": "multi-parent",
+            "from": {
+                "file": "src/Illuminate/Auth/SessionGuard.php",
+                "needle": "class SessionGuard implements StatefulGuard, SupportsBasicAuth",
+                "symbol": "SessionGuard"
+            },
+            "expect": {
+                "exact_count": 2,
+                "extends_count": 0,
+                "implements_count": 2,
+                "implementations": [
+                    {
+                        "file": "src/Illuminate/Contracts/Auth/StatefulGuard.php",
+                        "needle": "interface StatefulGuard extends Guard"
+                    },
+                    {
+                        "file": "src/Illuminate/Contracts/Auth/SupportsBasicAuth.php",
+                        "needle": "interface SupportsBasicAuth"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "parents-hash-manager",
+            "surface": "multi-parent",
+            "from": {
+                "file": "src/Illuminate/Hashing/HashManager.php",
+                "needle": "class HashManager extends Manager implements Hasher",
+                "symbol": "HashManager"
+            },
+            "expect": {
+                "exact_count": 2,
+                "extends_count": 1,
+                "implements_count": 1,
+                "implementations": [
+                    {
+                        "file": "src/Illuminate/Support/Manager.php",
+                        "needle": "abstract class Manager"
+                    },
+                    {
+                        "file": "src/Illuminate/Contracts/Hashing/Hasher.php",
+                        "needle": "interface Hasher"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-run-route",
+            "surface": "call_hierarchy",
+            "from": {
+                "file": "src/Illuminate/Routing/Router.php",
+                "needle": "protected function runRoute(Request $request, Route $route)",
+                "symbol": "runRoute"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "src/Illuminate/Routing/Router.php",
+                        "needle": "protected function runRouteWithinStack(Route $route, Request $request)"
+                    },
+                    {
+                        "file": "src/Illuminate/Routing/Router.php",
+                        "needle": "public function prepareResponse($request, $response)"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-gate-raw",
+            "surface": "call_hierarchy",
+            "note": "The authorization pipeline: before callbacks, the ability or policy, after callbacks.",
+            "from": {
+                "file": "src/Illuminate/Auth/Access/Gate.php",
+                "needle": "public function raw($ability, $arguments = [])",
+                "symbol": "raw"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "src/Illuminate/Auth/Access/Gate.php",
+                        "needle": "protected function resolveUser()"
+                    },
+                    {
+                        "file": "src/Illuminate/Auth/Access/Gate.php",
+                        "needle": "protected function callBeforeCallbacks($user, $ability, array $arguments)"
+                    },
+                    {
+                        "file": "src/Illuminate/Auth/Access/Gate.php",
+                        "needle": "protected function callAuthCallback($user, $ability, array $arguments)"
+                    },
+                    {
+                        "file": "src/Illuminate/Auth/Access/Gate.php",
+                        "needle": "protected function callAfterCallbacks($user, $ability, array $arguments, $result)"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-incoming-gather-middleware",
+            "surface": "call_hierarchy",
+            "from": {
+                "file": "src/Illuminate/Routing/Router.php",
+                "needle": "public function gatherRouteMiddleware(Route $route)",
+                "symbol": "gatherRouteMiddleware"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+                        "needle": "return (new Collection($this->router->gatherRouteMiddleware($route)))"
+                    },
+                    {
+                        "file": "src/Illuminate/Foundation/Http/Kernel.php",
+                        "needle": "return $this->router->gatherRouteMiddleware($route);"
+                    },
+                    {
+                        "file": "src/Illuminate/Routing/Router.php",
+                        "needle": "$middleware = $shouldSkipMiddleware ? [] : $this->gatherRouteMiddleware($route);"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-incoming-policy-facade",
+            "surface": "call_hierarchy",
+            "note": "One caller sits in the gate itself, the other reaches it through the facade.",
+            "from": {
+                "file": "src/Illuminate/Auth/Access/Gate.php",
+                "needle": "public function getPolicyFor($class)",
+                "symbol": "getPolicyFor"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "src/Illuminate/Auth/Access/Gate.php",
+                        "needle": "! is_null($policy = $this->getPolicyFor($arguments[0])) &&"
+                    },
+                    {
+                        "file": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+                        "needle": "$policy = Gate::getPolicyFor($model::class);"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hover-gather-route-middleware",
+            "surface": "hover",
+            "from": {
+                "file": "src/Illuminate/Routing/Router.php",
+                "needle": "$middleware = $shouldSkipMiddleware ? [] : $this->gatherRouteMiddleware($route);",
+                "symbol": "gatherRouteMiddleware"
+            },
+            "expect": {
+                "contains": "Gather the middleware for the given route with resolved class names"
+            }
+        },
+        {
+            "id": "hover-resolve-auth-callback",
+            "surface": "hover",
+            "from": {
+                "file": "src/Illuminate/Auth/Access/Gate.php",
+                "needle": "$callback = $this->resolveAuthCallback($user, $ability, $arguments);",
+                "symbol": "resolveAuthCallback"
+            },
+            "expect": {
+                "contains": "Resolve the callable for the given ability and arguments"
+            }
+        },
+        {
+            "id": "hover-trait-create-user-provider",
+            "surface": "hover",
+            "from": {
+                "file": "src/Illuminate/Auth/AuthManager.php",
+                "needle": "$guard = new RequestGuard($callback, $this->app['request'], $this->createUserProvider());",
+                "symbol": "createUserProvider"
+            },
+            "expect": {
+                "contains": "Create the user provider implementation for the driver"
+            }
+        },
+        {
+            "id": "hover-facade-is-hashed",
+            "surface": "hover",
+            "note": "The text is the docblock of HashManager's method, reached through the facade; it stands nowhere else in the repository.",
+            "from": {
+                "file": "src/Illuminate/Database/Eloquent/Concerns/HasAttributes.php",
+                "needle": "if (! Hash::isHashed($value)) {",
+                "symbol": "isHashed"
+            },
+            "expect": {
+                "contains": "Determine if a given string is already hashed"
+            }
+        }
+    ]
+}
