@@ -86,10 +86,12 @@ test("a run that cannot be made exits 2 with a message, and writes nothing", (t)
     };
     const same = (args) => args;
     refused({ version: "1.2.4" }, same, /does not report 1\.2\.4: fake-server v1\.2\.3/);
+    refused({ beside: { version: "1.2.4", version_command: [process.execPath, FAKE, "--version"], command: process.execPath, args: [FAKE, "helper"], languages: {} } }, same, /does not report 1\.2\.4: fake-server v1\.2\.3/);
     refused({ version_command: ["/absent/server"] }, same, /does not report 1\.2\.3: .*ENOENT/);
     refused({ components: { engine: "{root}/absent.json" } }, same, /components\.engine: .*ENOENT/);
     refused({ components: { engine: "{root}/bench/tasks.json" } }, same, /components\.engine: .*states no version/);
     refused({ args: undefined }, same, /args must be a list of strings/);
+    refused({ args: ["{env:ATELIER_NOT_SET}"] }, same, /needs ATELIER_NOT_SET, which is not set/);
     refused({}, (args) => args.slice(0, 4), /usage/);
     refused({}, (args) => [...args, "--lane", "go"], /exactly one of --lane and --root/);
     refused({}, (args, { root }) => [...args.slice(0, 5), join(root, "answers.json")], /--out .* is inside/);

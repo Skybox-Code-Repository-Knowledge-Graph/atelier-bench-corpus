@@ -78,8 +78,8 @@ between them.
 
 A server gets the dependencies the repository's own lock file pins, installed without install scripts.
 Where there is no lock file nothing is installed, since that would fetch other versions from one day to
-the next. The job stops when an install has changed a tracked file. The repositories of issue #271 have no
-language-server column yet.
+the next. The job stops when an install has changed a tracked file. No lane covers Vue or Java, so the
+servers of `koel` and `mybatis` run in this job alone.
 
 | Repository | Server | Installed for it | Job |
 | --- | --- | --- | --- |
@@ -90,7 +90,15 @@ language-server column yet.
 | `nest` | typescript-language-server | `npm ci --legacy-peer-deps --ignore-scripts` (`package-lock.json`), the command its `CONTRIBUTING.md` gives, with its own TypeScript 5.9.3. The projects under `sample/` have their own manifests and are not installed | 5 min |
 | `actix-web` | rust-analyzer | `cargo fetch --locked` (`Cargo.lock`), Rust 1.96.0 | 2 min |
 | `laravel-rust-demo` | rust-analyzer | `cargo fetch --locked` (`Cargo.lock`), Rust 1.100.1, which its `rust-toolchain.toml` names. The server is still the 1.96.0 one | 2 min |
+| `koel` | vue-language-server, [with typescript-language-server](../adapters/README.md#two-servers-for-vue) | `pnpm install --frozen-lockfile --ignore-scripts` (`pnpm-lock.yaml`), with the pnpm its `package.json` names and its own TypeScript 5.8.3. The front end only: no Composer packages | 3 min |
+| `mybatis` | jdtls | Nothing by the job. The server imports `pom.xml` itself and downloads what that needs, on Java 25, which the server requires and the repository's own CI uses. It works on the adapter's copy, so the check for changed files above says nothing about it | 2 min |
 
+- **What jdtls downloads.** 191 jars in December 2026, all from Maven Central: the dependencies of
+  `pom.xml`, and the build plugins the import resolves with theirs. The server is asked once it has sent
+  `ServiceReady`, which it does when the import has ended, well or not. Two failures make every question an
+  `error`: the server says `Error` (its start failed), or `ProjectStatus` `WARNING` (a project or its build
+  file has an error marker when the import ends). An import that fails without such a marker is only in the
+  server's own log and would not be seen here: the questions would be asked without the project.
 - **The missing dependencies change no verdict.** express, django and laravel were also asked with their
   dependencies installed, at the versions of that day (December 2026). Every answer was the same but
   one: a django callee list gained a line inside `asgiref`, and still passed.
@@ -108,10 +116,19 @@ language-server column yet.
   them, since a site names the asked symbol. Five reference tasks fail for that alone:
   `refs-app-init-service-state` and `refs-app-routing` in actix-web, `refs-avatar-error`,
   `refs-post-abilities` and `refs-post-summary` in laravel-rust-demo.
+- **Known limit: jdtls counts a call of an override as a reference to the interface method**, and leaves
+  anonymous classes out of an implementation list. That is `refs-executor-create-cache-key` and
+  `impl-sql-session` in mybatis. It also returns nothing for the method reference
+  `configuration::isNullableOnForEach`.
+- **Known limit: names a Vue application registers by string.** koel declares no types for its global
+  components and directives, and the server returns nothing for `Icon` and `v-koel-tooltip`. Calls through a
+  template ref are missing from its call hierarchy (`callers-of-exposed-method`,
+  `calls-from-apply-selection`).
 - **typescript-language-server may use 12 GB of memory.** Its own default runs out on nest once all 1,904
   files are open, and without the setting all 39 answers are `error`.
 - **The servers were ready when asked.** The warm-up waits for 10 seconds of silence. With 90 seconds the
-  answers of all seven were byte-identical.
+  answers of the first seven were byte-identical. `koel` and `mybatis` were not asked that way: there no
+  answer differed between the two passes.
 
 ## The keys
 
