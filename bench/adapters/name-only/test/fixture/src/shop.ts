@@ -54,3 +54,6 @@ class Documented {
     * total: the sum of the lines
     */
 }
+
+const later = await import("./later");
+const pending = import("./later");

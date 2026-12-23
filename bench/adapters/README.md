@@ -85,8 +85,10 @@ column.
 
 [`name-only/`](name-only/) is a floor, not a competitor. It is a tags-style matcher: no install, no
 parser, no index, only line patterns. Asked `from.symbol`, it answers every line of the lane that
-declares that bare name. What it passes, a name alone is enough for; a tool's score on the same
-surfaces is worth what it adds to that.
+declares that bare name. What it passes, a name alone is enough for. Compare it with a
+tool task by task, within one lane and under `raw` only, the protocol that withholds the `from` line
+from both. Neither a total nor the difference of two totals ranks a tool: each can pass tasks the
+other fails, and the matcher answers none of the surfaces listed below as `unsupported`.
 
 **Asked**, under `raw`: `definition`, `resolution`, `import-precision`, and `direction` of kind
 `declaration_merge`. Every such question with a symbol is asked, whatever its kind, a segment of an
@@ -108,13 +110,13 @@ after that changed no verdict.
 | Files | A line declares a name when it starts with (after its modifiers and attributes) |
 | --- | --- |
 | `.go` | `func NAME` or `func (receiver) NAME`; `type NAME`; `const` or `var` and a name list at top level. In a top-level `type (`, `const (` or `var (` group, the name or name list that starts the line. Owner ends in `struct {`: the field names, or the type name of an embedded field. Owner ends in `interface {`: `NAME(` |
-| `.rs` | `fn`, `struct`, `enum`, `union`, `trait`, `type`, `mod`, `const`, `static` or `macro_rules!` and the name. Owner is a `struct` or `union`: `NAME:`. Owner is an `enum`: the variant name |
+| `.rs` | `fn`, `struct`, `enum`, `union`, `trait`, `type`, `mod`, `const`, `static` or `macro_rules!` and the name. Owner is a `struct` or `union`: `NAME:`. Owner is an `enum`: the variant name. The `r#` of a raw identifier is not part of the name |
 | `.php` | `class`, `interface`, `trait`, `enum`, `function` or `const` and the name; `define('NAME'`; a visibility, `var` or `readonly` and `$NAME` (a property, or a promoted parameter on its own line). Owner is an `enum`: `case NAME`. The `$` is not part of the name, on either side |
-| `.py`, `.pyi` | `def`, `async def`, `class` or `type` and the name. At top level, or owner is a `class`: an assignment or annotation, `NAME =`, `NAME: T`, `A, B =` |
+| `.py`, `.pyi` | `def` or `async def` and the name; `class` and the name, when `(`, `:` or `[` follows it; `type` and the name, when `=` or `[` follows it. At top level, or owner is a `class`: an assignment or annotation, `NAME =`, `NAME: T`, `A, B =` |
 | `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs` | `function`, `class`, `interface`, `type`, `enum`, `namespace` or `module` and the name; `const`, `let` or `var` and the first name, at top level or in a `namespace`, `module` or `declare global`; `exports.NAME =` and `X.prototype.NAME =`. Owner is a `class`: a method, accessor or field, a `#` kept as part of the name. Owner ends in `constructor(`: a parameter property (a modifier and the name). Owner is an `interface` or a `type` that opens a brace: a member. Owner is an `enum`: a member. Owner opens an object literal (ends in `= {`, `({` or `return {`): `NAME(...) {` |
 
 **What it leaves out on purpose:** locals, parameters, imports and their aliases (`const NAME = require(...)`
-included), object-literal keys, destructured names, type parameters, doc-comment declarations (`@typedef`, `@template`),
+and `const NAME = await import(...)` included), object-literal keys, destructured names, type parameters, doc-comment declarations (`@typedef`, `@template`),
 a second declaration on a line, and a member whose owner's heading spans several lines (the owner is
 then its last line). It does not know when a line is inside a multi-line string.
 

@@ -36,3 +36,9 @@ impl Price for Order<'_> {
 }
 
 mod inner;
+
+fn r#match() {}
+
+struct Raw {
+    r#type: u8,
+}

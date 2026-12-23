@@ -15,6 +15,8 @@ export const VERSION = "1";
 const ID = "[\\p{ID_Start}_$][\\p{ID_Continue}$]*";
 const LIST = `${ID}(?:\\s*,\\s*${ID})*`;
 const RUST = "(?:#\\[[^\\]]*\\]\\s*)*(?:pub(?:\\([^)]*\\))?\\s+)?";
+// A raw identifier: `r#match` declares `match`.
+const RAW = "(?:r#)?";
 const PHP_MODIFIERS = "(?:(?:abstract|final|static|readonly|var|(?:public|protected|private)(?:\\(set\\))?)\\s+)";
 const PHP = `(?:#\\[[^\\]]*\\]\\s*)*${PHP_MODIFIERS}*`;
 const JS = "(?:(?:export|default|declare|abstract|async)\\s+)*";
@@ -52,12 +54,12 @@ const LANGUAGES = [
         comment: C_COMMENT,
         trailing: /\s+\/\/.*$/,
         rules: [
-            { line: re(`^${RUST}(?:(?:default|const|async|unsafe|extern(?:\\s+"[^"]*")?)\\s+)*fn\\s+(${ID})`) },
-            { line: re(`^${RUST}(?:(?:unsafe|auto)\\s+)*(?:struct|enum|union|trait|type|mod)\\s+(${ID})`) },
-            { line: re(`^${RUST}(?:const|static)\\s+(?:mut\\s+)?(${ID})\\s*:`) },
-            { line: re(`^macro_rules!\\s*(${ID})`) },
-            { owner: re(`^${RUST}(?:struct|union)\\b.*\\{$`), line: re(`^${RUST}(${ID})\\s*:(?!:)`) },
-            { owner: re(`^${RUST}enum\\b.*\\{$`), line: re(`^${RUST}(${ID})\\s*(?:[,({=]|$)`) },
+            { line: re(`^${RUST}(?:(?:default|const|async|unsafe|extern(?:\\s+"[^"]*")?)\\s+)*fn\\s+${RAW}(${ID})`) },
+            { line: re(`^${RUST}(?:(?:unsafe|auto)\\s+)*(?:struct|enum|union|trait|type|mod)\\s+${RAW}(${ID})`) },
+            { line: re(`^${RUST}(?:const|static)\\s+(?:mut\\s+)?${RAW}(${ID})\\s*:`) },
+            { line: re(`^macro_rules!\\s*${RAW}(${ID})`) },
+            { owner: re(`^${RUST}(?:struct|union)\\b.*\\{$`), line: re(`^${RUST}${RAW}(${ID})\\s*:(?!:)`) },
+            { owner: re(`^${RUST}enum\\b.*\\{$`), line: re(`^${RUST}${RAW}(${ID})\\s*(?:[,({=]|$)`) },
         ],
     },
     {
@@ -96,7 +98,7 @@ const LANGUAGES = [
             { line: re(`^${JS}type\\s+(${ID})\\s*(?:[<=]|$)`) },
             { line: re(`^${JS}(?:const\\s+)?enum\\s+(${ID})`) },
             { line: re(`^${JS}(?:namespace|module)\\s+(${ID})`) },
-            { top: true, owner: re(`^(?:${JS}(?:namespace|module)\\b.*|(?:declare\\s+)?global\\s*)\\{$`), line: re(`^${JS}(?:const|let|var)\\s+(?!enum\\b)(${ID})(?![\\p{ID_Continue}$]|\\s*=\\s*require\\()`) },
+            { top: true, owner: re(`^(?:${JS}(?:namespace|module)\\b.*|(?:declare\\s+)?global\\s*)\\{$`), line: re(`^${JS}(?:const|let|var)\\s+(?!enum\\b)(${ID})(?![\\p{ID_Continue}$]|\\s*=\\s*(?:require|await\\s+import)\\s*\\()`) },
             { line: re(`^(?:module\\.)?exports\\.(${ID})\\s*=(?!=)`) },
             { line: re(`^(?:${ID}\\.)+prototype\\.(${ID})\\s*=(?!=)`) },
             { owner: re(`(?:^${JS}|[=(>]\\s*|\\breturn\\s+)class(?:\\s.*)?\\{$`), line: re(`^${JS_MEMBER}(#?${ID})\\s*(?:[(<:;=?!]|$)`) },
