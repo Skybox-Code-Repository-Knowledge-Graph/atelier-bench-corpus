@@ -76,7 +76,7 @@ function groupsOf(report) {
 function row(entry, maxReason = Infinity) {
     const reason = String(entry.detail ?? "").replace(/\s+/g, " ").trim();
     const shown = reason.length > maxReason ? `${reason.slice(0, maxReason)}...` : reason;
-    return `  ${entry.id} [${lineLabel(entry)}]${shown === "" ? "" : `: ${shown}`}`;
+    return `  ${`${entry.id} [${lineLabel(entry)}]`.replace(/\s+/g, " ")}${shown === "" ? "" : `: ${shown}`}`;
 }
 
 function renderText(report) {
