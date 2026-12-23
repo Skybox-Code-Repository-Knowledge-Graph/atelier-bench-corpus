@@ -65,8 +65,8 @@ artifact; those of the language servers are called `real-lsp-stock-<name>`.
 
 Server, version, configuration and protocol are those of the lane jobs
 ([`position`](../adapters/README.md#the-position-protocol)). Both jobs install the server with
-[`language-server`](../../.github/actions/language-server/action.yml), the only place its version is
-written besides its configuration file and the lanes' own lock files.
+[`language-server`](../../.github/actions/language-server/action.yml), so its version cannot differ
+between them.
 
 A server gets the dependencies the repository's own lock file pins, installed without install scripts.
 Where there is no lock file nothing is installed, since that would fetch other versions from one day to
