@@ -14,5 +14,8 @@
   },
   "dependencies": [
     "vendor"
-  ]
+  ],
+  "initialization_options": {
+    "indexer.parallel_workers": 1
+  }
 }
