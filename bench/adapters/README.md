@@ -35,7 +35,8 @@ never be used to filter or reorder what the tool returned.
 - **`unsupported` only when it is true of the tool**: the tool has no way to be asked this. A
   question the adapter does not implement yet is left out, which the scorer reports as
   `UNANSWERED`.
-- **Nothing time-dependent** in the answer file. Timings go to stderr.
+- **Nothing time-dependent** in the answer file. Timings go to stderr. Speed, freshness and scale are
+  measured in a run of their own and written to another file: [MEASUREMENT.md](MEASUREMENT.md).
 
 ## Protocols
 
