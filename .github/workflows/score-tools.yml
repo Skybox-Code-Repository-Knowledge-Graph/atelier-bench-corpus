@@ -350,11 +350,12 @@ jobs:
           node bench/score/score.mjs --lane "$LANE" --answers "lsp-stock-$LANE.json" > "lsp-stock-$LANE.report.txt"
           node bench/score/score.mjs --lane "$LANE" --answers "lsp-stock-$LANE.json" --format json > "lsp-stock-$LANE.report.json"
           counts=$(node -e 'const cs=require(process.argv[1]).summary.columns;console.log(cs.map((k)=>`${k.class==="recall"?"recall-only":k.class}, ${k.protocol}: ${k.pass} passed, ${k.asked} asked (${k.unsupported} unsupported, ${k.errors} errors), of ${k.scorable} scorable`).join("; "))' "$PWD/lsp-stock-$LANE.report.json")
-          version=$(node -p 'require(process.argv[1]).tool.version' "$PWD/lsp-stock-$LANE.json")
+          version=$(node -p 'const t=require(process.argv[1]).tool;[t.version,...Object.entries(t.components??{}).map(([name,version])=>`with ${name} ${version}`)].join(" ")' "$PWD/lsp-stock-$LANE.json")
+          unsupported=$(node bench/adapters/lsp/unsupported.mjs "lsp-stock-$LANE.json" "lsp-stock-$LANE.report.json")
           {
             echo "### ${SERVER} ${version}, lane ${LANE}, scope lane, corpus ${GITHUB_SHA::7}"
             echo
-            echo "Protocol position: every question is asked at its own file, line and column, so the server sees where the symbol stands, which the tools asked by name do not. Protocol file (document_symbol, parse-negative, diagnostics): asked about the file. The server has the lane's installed dependencies; the other tools do not. Unsupported: the server does not advertise the request. Each line is one rule class and one protocol; the lines are separate measures and are never added up. ${counts}."
+            echo "Protocol position: every question is asked at its own file, line and column, so the server sees where the symbol stands, which the tools asked by name do not. Protocol file (document_symbol, parse-negative, diagnostics): asked about the file. The server has the lane's installed dependencies; the other tools do not. ${unsupported} Each line is one rule class and one protocol; the lines are separate measures and are never added up. ${counts}."
             echo
             echo '```'
             sed -n '/^surface /,$p' "lsp-stock-$LANE.report.txt"
