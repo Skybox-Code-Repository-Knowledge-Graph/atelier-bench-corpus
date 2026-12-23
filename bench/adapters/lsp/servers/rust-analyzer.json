@@ -1,0 +1,16 @@
+{
+  "name": "rust-analyzer",
+  "version": "1.96.0",
+  "version_command": [
+    "rust-analyzer",
+    "--version"
+  ],
+  "command": "rust-analyzer",
+  "args": [],
+  "languages": {
+    ".rs": "rust"
+  },
+  "initialization_options": {
+    "checkOnSave": false
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "gopls",
+  "version": "0.24.0",
+  "version_command": [
+    "gopls",
+    "version"
+  ],
+  "command": "gopls",
+  "args": [],
+  "languages": {
+    ".go": "go"
+  },
+  "initialization_options": {
+    "env": {
+      "GOOS": "linux"
+    }
+  }
+}
