@@ -14,7 +14,7 @@ and badly here has a gap the lanes do not show.
 | `nest` | typescript | [nestjs/nest](https://github.com/nestjs/nest) | `61b035108adfd216ac9e23c3a6689fa867b30aa6` | MIT | `LICENSE` | no |
 | `actix-web` | rust | [actix/actix-web](https://github.com/actix/actix-web) | `1ab8d6ac32c7001f65da9f6ce7aea0a86c16b653` | MIT OR Apache-2.0 | `LICENSE-MIT`, `LICENSE-APACHE` | no |
 | `laravel-rust-demo` | rust | [jonasvanderhaegen/laravel-rust-demo-app-with-spatie-crates](https://github.com/jonasvanderhaegen/laravel-rust-demo-app-with-spatie-crates) | `038046628667b8173a3fe71f1c0f2581ab76adb0` | MIT | `LICENSE.md` | no |
-| `koel` | vue | [koel/koel](https://github.com/koel/koel) | `1cd9caa89911ddf6d781d5bed38111158c590b45` | MIT | `LICENSE.md` | no |
+| `koel` | vue | [koel/koel](https://github.com/koel/koel) | `1cd9caa89911ddf6d781d5bed38111158c590b45` | MIT | `LICENSE.md` | yes |
 
 `repos.json` holds the same table for the scripts. No source of these repositories is kept here: a
 task file quotes the lines its needles need, and nothing more.
@@ -25,6 +25,9 @@ task file quotes the lines its needles need, and nothing more.
 - **Not held out for skybox, unless the table says so.** `held_out_for_skybox` in `repos.json` states it per
   repository, and the job prints the label from there. It is `false` for the seven of issue #242. From the
   decision on that issue: "Every repository on the list was already indexed in an earlier skybox query-quality audit. skybox scores here are reported with that label. The stock language servers and codebase-memory-mcp are unaffected. Questions where skybox must be measured blind belong to #241."
+- **Held out only up to a version.** Where the table says yes, there is no record of the repository's use in
+  developing skybox up to 0.10.0 (checked 2026-12-23). From publication on the tasks are public, so a later
+  version is not measured blind here.
 - **Not a seventh lane.** The files are not in `bench/matrix.json` and have no grade.
 
 ## Layout
