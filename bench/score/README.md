@@ -433,6 +433,19 @@ lane-shaped fixture.
 The number of scorable tasks is computed at run time and printed by the tests and by every report.
 It is not written down here, because the lanes change.
 
+### Known limit: a construction is keyed two ways
+
+A definition question asked at a construction (`new X()`, python `X()`) has one of two targets. Most
+such tasks name the class statement and accept no constructor beside it (`def-error-subclass`, and
+`def-container-binding` in javascript, typescript and python). `def-new-in-initializer` names the
+constructor, because the constructor's parameter default is what it asks about; python `def-dunder-new`
+and `def-metaclass-call` name the method the construction runs in the same way. All of these accept the
+class statement beside the target, and the class alone fails (python `def-post-init` goes further and
+excludes the class). So where a class declares its constructor, no single behaviour passes both
+groups: a tool that always answers the class fails the second, and a tool that always answers the
+constructor fails the first. The scorer has no rule for this. Read a failure on these tasks against
+the task's note.
+
 ## Comparing two reports
 
 `compare.mjs` shows what changed between two `score.mjs --format json` reports of the same tool on

@@ -3752,7 +3752,7 @@
         {
             "id": "def-new-in-initializer",
             "surface": "definition",
-            "note": "Carried from the php lane (issue #223). The construction passes no argument, so the constructor's parameter default runs: `inner` is a parameter property whose initializer is itself a `new` expression.",
+            "note": "Carried from the php lane (issue #223). The construction passes no argument, so the constructor's parameter default runs: `inner` is a parameter property whose initializer is itself a `new` expression. The class statement is accepted beside it (known_sites); the class alone is not the answer.",
             "from": {
                 "file": "packages/core/src/container.ts",
                 "needle": "return new Container(new RushInvoiceCalculator());",
@@ -3760,7 +3760,13 @@
             },
             "expect": {
                 "file": "packages/core/src/services/rushInvoiceCalculator.ts",
-                "needle": "constructor(private readonly inner: StandardInvoiceCalculator = new StandardInvoiceCalculator()) {}"
+                "needle": "constructor(private readonly inner: StandardInvoiceCalculator = new StandardInvoiceCalculator()) {}",
+                "known_sites": [
+                    {
+                        "file": "packages/core/src/services/rushInvoiceCalculator.ts",
+                        "needle": "export class RushInvoiceCalculator implements InvoiceCalculator {"
+                    }
+                ]
             }
         },
         {

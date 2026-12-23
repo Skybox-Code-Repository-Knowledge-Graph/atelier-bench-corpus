@@ -555,9 +555,15 @@
         {
             "id": "def-new-in-initializer",
             "surface": "definition",
-            "note": "Also exercises a `never` return type on reject() in the same class.",
+            "note": "The construction passes no argument, so the constructor's parameter default runs, and that default is itself a `new` expression: the constructor line is the answer. The class statement is accepted beside it (known_sites); the class alone is not the answer.",
             "from": { "file": "app/Support/Edge/ClockAware.php", "needle": "return (new ClockAware())->currentTimestamp();", "symbol": "ClockAware" },
-            "expect": { "file": "app/Support/Edge/ClockAware.php", "needle": "public function __construct(private Clock $clock = new SystemClock())" }
+            "expect": {
+                "file": "app/Support/Edge/ClockAware.php",
+                "needle": "public function __construct(private Clock $clock = new SystemClock())",
+                "known_sites": [
+                    { "file": "app/Support/Edge/ClockAware.php", "needle": "final class ClockAware" }
+                ]
+            }
         },
         {
             "id": "def-static-closure",
