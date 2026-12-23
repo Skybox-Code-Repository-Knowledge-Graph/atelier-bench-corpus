@@ -1,0 +1,917 @@
+{
+    "version": 1,
+    "corpus": "atelier-bench-corpus",
+    "lane": "gin",
+    "notes": "Known-answer navigation tasks on gin-gonic/gin at the commit repos.json pins. Paths are relative to the repository root, and a needle is text that stands on exactly one line of its file. Every key was read from the source. WHAT COUNTS. The files searched are every .go file of the repository, the _test.go files included; the code blocks of docs/ and README.md are not. Nothing is keyed into testdata/. Dependencies are not in the tree, and no answer lies in one or in the standard library. BUILD TAGS. The default build is meant: no tag set, so render/msgpack.go is part of it and codec/json/json.go is the codec. binding/binding.go and binding/binding_nomsgpack.go declare the same names under opposite tags, so no task asks about a name they both declare. DEFINITION. The answer is the line that declares the identifier: the func, type or field line. A method reached through an embedded struct is answered by the method of the embedded type, and a method the outer type declares itself hides it. A method called on a value of an interface type is answered by the interface's own method line; known_sites then lists the concrete methods the tree has for it, tests and tagged files included, which may be returned beside the answer and never instead of it. REFERENCES. exact_count counts lines, not uses: every line on which an identifier resolves to the asked declaration, as a call, a selector, a constant, a receiver or a type in a composite literal or assertion. Comments, strings and the declaration line itself are not counted. repeated_sites is a needle that stands on several lines of one file, each of them a site; exact_count is known_sites plus those lines. IMPLEMENTATION. exact_count counts the named types whose value or pointer method set satisfies the interface, directly or by embedding, in the default build, types declared in tests included. Each is listed on its type declaration line; the var _ assertions are evidence and not the answer. CALL HIERARCHY. outgoing_includes lists functions the body calls directly; incoming_includes lists one call line per calling function. Both are partial lists. HOVER. contains is text of the declaration's own doc comment. MUST_NOT_INCLUDE. A namesake that is really in the tree: a text on its line, or the path of its file.",
+    "tasks": [
+        {
+            "id": "def-engine-get-promoted",
+            "surface": "definition",
+            "note": "Engine declares no GET; it is promoted from the embedded RouterGroup.",
+            "from": {
+                "file": "ginS/gins.go",
+                "needle": "return engine().GET(relativePath, handlers...)",
+                "symbol": "GET"
+            },
+            "expect": {
+                "file": "routergroup.go",
+                "needle": "func (group *RouterGroup) GET(",
+                "must_not_include": [
+                    "GET(string, ...HandlerFunc) IRoutes",
+                    "func GET(relativePath string"
+                ]
+            }
+        },
+        {
+            "id": "def-engine-use-override",
+            "surface": "definition",
+            "note": "Engine embeds RouterGroup and declares Use itself, so the outer method is called.",
+            "from": {
+                "file": "ginS/gins.go",
+                "needle": "return engine().Use(middlewares...)",
+                "symbol": "Use"
+            },
+            "expect": {
+                "file": "gin.go",
+                "needle": "func (engine *Engine) Use(",
+                "must_not_include": [
+                    "func (group *RouterGroup) Use("
+                ]
+            }
+        },
+        {
+            "id": "def-group-use-qualified",
+            "surface": "definition",
+            "note": "The embedded struct is named, so its method is called and not the one this line stands in.",
+            "from": {
+                "file": "gin.go",
+                "needle": "engine.RouterGroup.Use(middleware...)",
+                "symbol": "Use"
+            },
+            "expect": {
+                "file": "routergroup.go",
+                "needle": "func (group *RouterGroup) Use(",
+                "must_not_include": [
+                    "func (engine *Engine) Use("
+                ]
+            }
+        },
+        {
+            "id": "def-engine-add-route",
+            "surface": "definition",
+            "note": "Two methods are called addRoute: the engine registers, the tree node inserts.",
+            "from": {
+                "file": "routergroup.go",
+                "needle": "group.engine.addRoute(httpMethod, absolutePath, handlers)",
+                "symbol": "addRoute"
+            },
+            "expect": {
+                "file": "gin.go",
+                "needle": "func (engine *Engine) addRoute(",
+                "must_not_include": [
+                    "func (n *node) addRoute("
+                ]
+            }
+        },
+        {
+            "id": "def-node-add-route",
+            "surface": "definition",
+            "note": "The other addRoute, called from inside the first.",
+            "from": {
+                "file": "gin.go",
+                "needle": "root.addRoute(path, handlers)",
+                "symbol": "addRoute"
+            },
+            "expect": {
+                "file": "tree.go",
+                "needle": "func (n *node) addRoute(",
+                "must_not_include": [
+                    "func (engine *Engine) addRoute("
+                ]
+            }
+        },
+        {
+            "id": "def-method-trees-get",
+            "surface": "definition",
+            "note": "A method on a slice type.",
+            "from": {
+                "file": "gin.go",
+                "needle": "root := engine.trees.get(method)",
+                "symbol": "get"
+            },
+            "expect": {
+                "file": "tree.go",
+                "needle": "func (trees methodTrees) get(method string) *node {"
+            }
+        },
+        {
+            "id": "def-combine-handlers-promoted",
+            "surface": "definition",
+            "from": {
+                "file": "gin.go",
+                "needle": "engine.allNoRoute = engine.combineHandlers(engine.noRoute)",
+                "symbol": "combineHandlers"
+            },
+            "expect": {
+                "file": "routergroup.go",
+                "needle": "func (group *RouterGroup) combineHandlers("
+            }
+        },
+        {
+            "id": "def-writer-reset",
+            "surface": "definition",
+            "note": "Two lines below, the context is reset by a method of the same name.",
+            "from": {
+                "file": "gin.go",
+                "needle": "c.writermem.reset(w)",
+                "symbol": "reset"
+            },
+            "expect": {
+                "file": "response_writer.go",
+                "needle": "func (w *responseWriter) reset(",
+                "must_not_include": [
+                    "func (c *Context) reset()"
+                ]
+            }
+        },
+        {
+            "id": "def-html-render-instance",
+            "surface": "definition",
+            "note": "Called through the interface the HTMLRender field holds.",
+            "from": {
+                "file": "context.go",
+                "needle": "instance := c.engine.HTMLRender.Instance(name, obj)",
+                "symbol": "Instance"
+            },
+            "expect": {
+                "file": "render/html.go",
+                "needle": "Instance(string, any) Render",
+                "known_sites": [
+                    {
+                        "file": "render/html.go",
+                        "needle": "func (r HTMLProduction) Instance("
+                    },
+                    {
+                        "file": "render/html.go",
+                        "needle": "func (r HTMLDebug) Instance("
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-writer-status-interface",
+            "surface": "definition",
+            "note": "c.Writer has the interface type ResponseWriter.",
+            "from": {
+                "file": "logger.go",
+                "needle": "param.StatusCode = c.Writer.Status()",
+                "symbol": "Status"
+            },
+            "expect": {
+                "file": "response_writer.go",
+                "needle": "\tStatus() int",
+                "known_sites": [
+                    {
+                        "file": "response_writer.go",
+                        "needle": "func (w *responseWriter) Status() int {"
+                    }
+                ],
+                "must_not_include": [
+                    "func (c *Context) Status("
+                ]
+            }
+        },
+        {
+            "id": "def-writer-status-concrete",
+            "surface": "definition",
+            "note": "c.writermem is the concrete writer, so the method itself is the answer.",
+            "from": {
+                "file": "gin.go",
+                "needle": "if c.writermem.Status() == code {",
+                "symbol": "Status"
+            },
+            "expect": {
+                "file": "response_writer.go",
+                "needle": "func (w *responseWriter) Status() int {",
+                "must_not_include": [
+                    "func (c *Context) Status("
+                ]
+            }
+        },
+        {
+            "id": "def-errors-last",
+            "surface": "definition",
+            "note": "Last of the error list, not of the handler chain.",
+            "from": {
+                "file": "errors.go",
+                "needle": "return a.Last().JSON()",
+                "symbol": "Last"
+            },
+            "expect": {
+                "file": "errors.go",
+                "needle": "func (a errorMsgs) Last() *Error {",
+                "must_not_include": [
+                    "func (c HandlersChain) Last()"
+                ]
+            }
+        },
+        {
+            "id": "def-error-json",
+            "surface": "definition",
+            "note": "JSON of the single error Last returned. The list this method belongs to has a JSON too, and so has the context.",
+            "from": {
+                "file": "errors.go",
+                "needle": "return a.Last().JSON()",
+                "symbol": "JSON"
+            },
+            "expect": {
+                "file": "errors.go",
+                "needle": "func (msg *Error) JSON() any {",
+                "must_not_include": [
+                    "func (a errorMsgs) JSON()",
+                    "func (c *Context) JSON("
+                ]
+            }
+        },
+        {
+            "id": "def-handlers-last",
+            "surface": "definition",
+            "from": {
+                "file": "debug.go",
+                "needle": "handlerName := nameOfFunction(handlers.Last())",
+                "symbol": "Last"
+            },
+            "expect": {
+                "file": "gin.go",
+                "needle": "func (c HandlersChain) Last() HandlerFunc {",
+                "must_not_include": [
+                    "func (a errorMsgs) Last()"
+                ]
+            }
+        },
+        {
+            "id": "def-codec-marshal",
+            "surface": "definition",
+            "note": "json is the repository's own codec package here. API is a variable of an interface type that one of four tagged files fills.",
+            "from": {
+                "file": "errors.go",
+                "needle": "return json.API.Marshal(msg.JSON())",
+                "symbol": "Marshal"
+            },
+            "expect": {
+                "file": "codec/json/api.go",
+                "needle": "Marshal(v any) ([]byte, error)",
+                "known_sites": [
+                    {
+                        "file": "codec/json/json.go",
+                        "needle": "func (j jsonApi) Marshal("
+                    },
+                    {
+                        "file": "codec/json/go_json.go",
+                        "needle": "func (j gojsonApi) Marshal("
+                    },
+                    {
+                        "file": "codec/json/jsoniter.go",
+                        "needle": "func (j jsoniterApi) Marshal("
+                    },
+                    {
+                        "file": "codec/json/sonic.go",
+                        "needle": "func (j sonicApi) Marshal("
+                    },
+                    {
+                        "file": "binding/json_test.go",
+                        "needle": "func (j customJsonApi) Marshal("
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-aliased-filesystem",
+            "surface": "definition",
+            "note": "filesystem is an import alias of internal/fs. The first FileSystem on the line is the type, the second its embedded field.",
+            "from": {
+                "file": "gin.go",
+                "needle": "filesystem.FileSystem{FileSystem: fs}, patterns...))",
+                "symbol": "FileSystem",
+                "occurrence": 1
+            },
+            "expect": {
+                "file": "internal/fs/fs.go",
+                "needle": "type FileSystem struct {",
+                "must_not_include": [
+                    "type OnlyFilesFS struct"
+                ]
+            }
+        },
+        {
+            "id": "def-generic-get-typed",
+            "surface": "definition",
+            "note": "A generic function with its type argument written out.",
+            "from": {
+                "file": "context.go",
+                "needle": "return getTyped[string](c, key)",
+                "symbol": "getTyped"
+            },
+            "expect": {
+                "file": "context.go",
+                "needle": "func getTyped[T any]("
+            }
+        },
+        {
+            "id": "def-field-no-route",
+            "surface": "definition",
+            "note": "An unexported field, one letter's case from an exported method.",
+            "from": {
+                "file": "routergroup.go",
+                "needle": "c.handlers = group.engine.noRoute",
+                "symbol": "noRoute"
+            },
+            "expect": {
+                "file": "gin.go",
+                "needle": "\tnoRoute          HandlersChain",
+                "must_not_include": [
+                    "func (engine *Engine) NoRoute(",
+                    "allNoRoute       HandlersChain"
+                ]
+            }
+        },
+        {
+            "id": "refs-errors-last",
+            "surface": "references",
+            "note": "Search: git grep -nw Last. 19 lines, each read for its receiver: 4 on an errorMsgs, 8 on a HandlersChain, the 2 declarations, 3 comments and 2 strings.",
+            "from": {
+                "file": "errors.go",
+                "needle": "func (a errorMsgs) Last() *Error {",
+                "symbol": "Last"
+            },
+            "expect": {
+                "exact_count": 4,
+                "known_sites": [
+                    {
+                        "file": "errors.go",
+                        "needle": "return a.Last().JSON()"
+                    },
+                    {
+                        "file": "context_test.go",
+                        "needle": "c.Errors.Last()"
+                    },
+                    {
+                        "file": "errors_test.go",
+                        "needle": "errs.Last().Error()"
+                    },
+                    {
+                        "file": "errors_test.go",
+                        "needle": "assert.Nil(t, errs.Last())"
+                    }
+                ],
+                "must_not_include": [
+                    "handlers.Last()"
+                ]
+            }
+        },
+        {
+            "id": "refs-handlers-last",
+            "surface": "references",
+            "note": "The other Last; the same search.",
+            "from": {
+                "file": "gin.go",
+                "needle": "func (c HandlersChain) Last() HandlerFunc {",
+                "symbol": "Last"
+            },
+            "expect": {
+                "exact_count": 8,
+                "known_sites": [
+                    {
+                        "file": "context.go",
+                        "needle": "return nameOfFunction(c.handlers.Last())"
+                    },
+                    {
+                        "file": "context.go",
+                        "needle": "return c.handlers.Last()"
+                    },
+                    {
+                        "file": "context_test.go",
+                        "needle": "compareFunc(t, f, c.handlers.Last())"
+                    },
+                    {
+                        "file": "context_test.go",
+                        "needle": "compareFunc(t, g, c.handlers.Last())"
+                    },
+                    {
+                        "file": "debug.go",
+                        "needle": "nameOfFunction(handlers.Last())"
+                    },
+                    {
+                        "file": "gin.go",
+                        "needle": "handlerFunc := root.handlers.Last()"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "context_test.go",
+                        "needle": "assert.Nil(t, c.handlers.Last())",
+                        "lines": 2
+                    }
+                ],
+                "must_not_include": [
+                    "a.Last().JSON()",
+                    "errs.Last()"
+                ]
+            }
+        },
+        {
+            "id": "refs-combine-handlers",
+            "surface": "references",
+            "note": "Called on groups, and on the engine through the embedded group. Search: git grep -nw combineHandlers. 7 lines, less the declaration.",
+            "from": {
+                "file": "routergroup.go",
+                "needle": "func (group *RouterGroup) combineHandlers(",
+                "symbol": "combineHandlers"
+            },
+            "expect": {
+                "exact_count": 6,
+                "known_sites": [
+                    {
+                        "file": "gin.go",
+                        "needle": "engine.combineHandlers(engine.noRoute)"
+                    },
+                    {
+                        "file": "gin.go",
+                        "needle": "engine.combineHandlers(engine.noMethod)"
+                    },
+                    {
+                        "file": "routergroup.go",
+                        "needle": "Handlers: group.combineHandlers(handlers),"
+                    },
+                    {
+                        "file": "routergroup.go",
+                        "needle": "handlers = group.combineHandlers(handlers)"
+                    },
+                    {
+                        "file": "routergroup_test.go",
+                        "needle": "group.combineHandlers(tooManyHandlers)"
+                    },
+                    {
+                        "file": "routergroup_test.go",
+                        "needle": "group.combineHandlers(HandlersChain{})"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-request-header",
+            "surface": "references",
+            "note": "Search: git grep -nw requestHeader. 14 lines, less the declaration.",
+            "from": {
+                "file": "context.go",
+                "needle": "func (c *Context) requestHeader(key string) string {",
+                "symbol": "requestHeader"
+            },
+            "expect": {
+                "exact_count": 13,
+                "known_sites": [
+                    {
+                        "file": "auth.go",
+                        "needle": "c.requestHeader(\"Authorization\")"
+                    },
+                    {
+                        "file": "auth.go",
+                        "needle": "c.requestHeader(\"Proxy-Authorization\")"
+                    },
+                    {
+                        "file": "context.go",
+                        "needle": "c.requestHeader(c.engine.TrustedPlatform)"
+                    },
+                    {
+                        "file": "context.go",
+                        "needle": "c.requestHeader(\"X-Appengine-Remote-Addr\")"
+                    },
+                    {
+                        "file": "context.go",
+                        "needle": "c.requestHeader(\"Content-Type\")"
+                    },
+                    {
+                        "file": "context.go",
+                        "needle": "c.requestHeader(\"Connection\")"
+                    },
+                    {
+                        "file": "context.go",
+                        "needle": "c.requestHeader(\"Upgrade\")"
+                    },
+                    {
+                        "file": "context.go",
+                        "needle": "c.requestHeader(\"X-Forwarded-Proto\")"
+                    },
+                    {
+                        "file": "context.go",
+                        "needle": "c.requestHeader(\"X-Forwarded-Protocol\")"
+                    },
+                    {
+                        "file": "context.go",
+                        "needle": "c.requestHeader(\"X-Forwarded-Ssl\")"
+                    },
+                    {
+                        "file": "context.go",
+                        "needle": "c.requestHeader(\"X-Url-Scheme\")"
+                    },
+                    {
+                        "file": "context.go",
+                        "needle": "c.requestHeader(\"Accept\")"
+                    },
+                    {
+                        "file": "context.go",
+                        "needle": "return c.requestHeader(key)"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-error-type-bind",
+            "surface": "references",
+            "note": "A constant. Search: git grep -nw ErrorTypeBind. 7 lines, less the declaration and its comment.",
+            "from": {
+                "file": "errors.go",
+                "needle": "ErrorTypeBind ErrorType = 1 << 63",
+                "symbol": "ErrorTypeBind"
+            },
+            "expect": {
+                "exact_count": 5,
+                "known_sites": [
+                    {
+                        "file": "context.go",
+                        "needle": "c.AbortWithError(http.StatusRequestEntityTooLarge, err).SetType(ErrorTypeBind)"
+                    },
+                    {
+                        "file": "errors_test.go",
+                        "needle": "errs.ByType(ErrorTypeBind))"
+                    },
+                    {
+                        "file": "errors_test.go",
+                        "needle": "errs.ByType(ErrorTypeBind).String())"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "context.go",
+                        "needle": "c.AbortWithError(http.StatusBadRequest, err).SetType(ErrorTypeBind)",
+                        "lines": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-only-files-fs",
+            "surface": "references",
+            "note": "A type: its receiver, literals and a type assertion. Search: git grep -nw OnlyFilesFS. 8 lines, less the declaration and its comment.",
+            "from": {
+                "file": "fs.go",
+                "needle": "type OnlyFilesFS struct {",
+                "symbol": "OnlyFilesFS"
+            },
+            "expect": {
+                "exact_count": 6,
+                "known_sites": [
+                    {
+                        "file": "fs.go",
+                        "needle": "func (o OnlyFilesFS) Open("
+                    },
+                    {
+                        "file": "fs.go",
+                        "needle": "return &OnlyFilesFS{FileSystem: fs}"
+                    },
+                    {
+                        "file": "fs_test.go",
+                        "needle": "&OnlyFilesFS{FileSystem: http.Dir(testRoot)}"
+                    },
+                    {
+                        "file": "routergroup.go",
+                        "needle": "fs.(*OnlyFilesFS); noListing"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "fs_test.go",
+                        "needle": "fs := &OnlyFilesFS{FileSystem: mockFS}",
+                        "lines": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-render",
+            "surface": "implementation",
+            "note": "Search: git grep for methods named Render and WriteContentType; every type that has both with these signatures. BSON, PureJSON and MsgPack are missing from the assertions in render.go.",
+            "from": {
+                "file": "render/render.go",
+                "needle": "type Render interface {",
+                "symbol": "Render"
+            },
+            "expect": {
+                "exact_count": 19,
+                "implementations": [
+                    {
+                        "file": "render/bson.go",
+                        "needle": "type BSON struct {"
+                    },
+                    {
+                        "file": "render/data.go",
+                        "needle": "type Data struct {"
+                    },
+                    {
+                        "file": "render/html.go",
+                        "needle": "type HTML struct {"
+                    },
+                    {
+                        "file": "render/json.go",
+                        "needle": "type JSON struct {"
+                    },
+                    {
+                        "file": "render/json.go",
+                        "needle": "type IndentedJSON struct {"
+                    },
+                    {
+                        "file": "render/json.go",
+                        "needle": "type SecureJSON struct {"
+                    },
+                    {
+                        "file": "render/json.go",
+                        "needle": "type JsonpJSON struct {"
+                    },
+                    {
+                        "file": "render/json.go",
+                        "needle": "type AsciiJSON struct {"
+                    },
+                    {
+                        "file": "render/json.go",
+                        "needle": "type PureJSON struct {"
+                    },
+                    {
+                        "file": "render/msgpack.go",
+                        "needle": "type MsgPack struct {"
+                    },
+                    {
+                        "file": "render/pdf.go",
+                        "needle": "type PDF struct {"
+                    },
+                    {
+                        "file": "render/protobuf.go",
+                        "needle": "type ProtoBuf struct {"
+                    },
+                    {
+                        "file": "render/reader.go",
+                        "needle": "type Reader struct {"
+                    },
+                    {
+                        "file": "render/redirect.go",
+                        "needle": "type Redirect struct {"
+                    },
+                    {
+                        "file": "render/text.go",
+                        "needle": "type String struct {"
+                    },
+                    {
+                        "file": "render/toml.go",
+                        "needle": "type TOML struct {"
+                    },
+                    {
+                        "file": "render/xml.go",
+                        "needle": "type XML struct {"
+                    },
+                    {
+                        "file": "render/yaml.go",
+                        "needle": "type YAML struct {"
+                    },
+                    {
+                        "file": "context_test.go",
+                        "needle": "type TestRender struct{}"
+                    }
+                ],
+                "must_not_include": [
+                    "type HTMLRender interface",
+                    "type HTMLProduction struct"
+                ]
+            }
+        },
+        {
+            "id": "impl-html-render",
+            "surface": "implementation",
+            "from": {
+                "file": "render/html.go",
+                "needle": "type HTMLRender interface {",
+                "symbol": "HTMLRender"
+            },
+            "expect": {
+                "exact_count": 2,
+                "implementations": [
+                    {
+                        "file": "render/html.go",
+                        "needle": "type HTMLProduction struct {"
+                    },
+                    {
+                        "file": "render/html.go",
+                        "needle": "type HTMLDebug struct {"
+                    }
+                ],
+                "must_not_include": [
+                    "type HTML struct {"
+                ]
+            }
+        },
+        {
+            "id": "impl-form-setter",
+            "surface": "implementation",
+            "note": "An unexported interface; two map types and a type made from http.Request.",
+            "from": {
+                "file": "binding/form_mapping.go",
+                "needle": "type setter interface {",
+                "symbol": "setter"
+            },
+            "expect": {
+                "exact_count": 3,
+                "implementations": [
+                    {
+                        "file": "binding/form_mapping.go",
+                        "needle": "type formSource map[string][]string"
+                    },
+                    {
+                        "file": "binding/header.go",
+                        "needle": "type headerSource map[string][]string"
+                    },
+                    {
+                        "file": "binding/multipart_form_mapping.go",
+                        "needle": "type multipartRequest http.Request"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-router-interface",
+            "surface": "implementation",
+            "note": "Engine has the interface's methods by embedding RouterGroup; it declares only Use itself.",
+            "from": {
+                "file": "routergroup.go",
+                "needle": "type IRouter interface {",
+                "symbol": "IRouter"
+            },
+            "expect": {
+                "exact_count": 2,
+                "implementations": [
+                    {
+                        "file": "routergroup.go",
+                        "needle": "type RouterGroup struct {"
+                    },
+                    {
+                        "file": "gin.go",
+                        "needle": "type Engine struct {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "calls-from-serve-http",
+            "surface": "call_hierarchy",
+            "note": "Two different reset methods, then the dispatch.",
+            "from": {
+                "file": "gin.go",
+                "needle": "func (engine *Engine) ServeHTTP(",
+                "symbol": "ServeHTTP"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "response_writer.go",
+                        "needle": "func (w *responseWriter) reset("
+                    },
+                    {
+                        "file": "context.go",
+                        "needle": "func (c *Context) reset() {"
+                    },
+                    {
+                        "file": "gin.go",
+                        "needle": "func (engine *Engine) handleHTTPRequest("
+                    }
+                ]
+            }
+        },
+        {
+            "id": "calls-from-abort-with-error",
+            "surface": "call_hierarchy",
+            "from": {
+                "file": "context.go",
+                "needle": "func (c *Context) AbortWithError(",
+                "symbol": "AbortWithError"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "context.go",
+                        "needle": "func (c *Context) AbortWithStatus(code int) {"
+                    },
+                    {
+                        "file": "context.go",
+                        "needle": "func (c *Context) Error(err error) *Error {"
+                    }
+                ],
+                "must_not_include": [
+                    "func (msg Error) Error()"
+                ]
+            }
+        },
+        {
+            "id": "callers-of-engine-add-route",
+            "surface": "call_hierarchy",
+            "note": "RouterGroup.handle is the only caller outside tests. The tests of tree.go call the node's method of the same name.",
+            "from": {
+                "file": "gin.go",
+                "needle": "func (engine *Engine) addRoute(",
+                "symbol": "addRoute"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "routergroup.go",
+                        "needle": "group.engine.addRoute(httpMethod, absolutePath, handlers)"
+                    }
+                ],
+                "must_not_include": [
+                    "tree_test.go"
+                ]
+            }
+        },
+        {
+            "id": "callers-of-is-trusted-proxy",
+            "surface": "call_hierarchy",
+            "from": {
+                "file": "gin.go",
+                "needle": "func (engine *Engine) isTrustedProxy(",
+                "symbol": "isTrustedProxy"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "gin.go",
+                        "needle": "return engine.isTrustedProxy(net.ParseIP(\"0.0.0.0\"))"
+                    },
+                    {
+                        "file": "gin.go",
+                        "needle": "(!engine.isTrustedProxy(ip))"
+                    },
+                    {
+                        "file": "context.go",
+                        "needle": "trusted = c.engine.isTrustedProxy(remoteIP)"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hover-engine-use",
+            "surface": "hover",
+            "note": "The comment of Engine.Use, not of RouterGroup.Use.",
+            "from": {
+                "file": "ginS/gins.go",
+                "needle": "return engine().Use(middlewares...)",
+                "symbol": "Use"
+            },
+            "expect": {
+                "contains": "Use attaches a global middleware to the router"
+            }
+        },
+        {
+            "id": "hover-context-next",
+            "surface": "hover",
+            "from": {
+                "file": "recovery.go",
+                "needle": "c.Next()",
+                "symbol": "Next"
+            },
+            "expect": {
+                "contains": "Next should be used only inside middleware."
+            }
+        },
+        {
+            "id": "hover-client-ip",
+            "surface": "hover",
+            "from": {
+                "file": "logger.go",
+                "needle": "param.ClientIP = c.ClientIP()",
+                "symbol": "ClientIP",
+                "occurrence": 2
+            },
+            "expect": {
+                "contains": "ClientIP implements one best effort algorithm to return the real client IP."
+            }
+        },
+        {
+            "id": "hover-clean-path",
+            "surface": "hover",
+            "from": {
+                "file": "gin.go",
+                "needle": "rPath = cleanPath(rPath)",
+                "symbol": "cleanPath"
+            },
+            "expect": {
+                "contains": "cleanPath is the URL version of path.Clean"
+            }
+        }
+    ]
+}
