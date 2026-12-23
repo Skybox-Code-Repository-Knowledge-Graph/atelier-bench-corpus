@@ -26,6 +26,9 @@ const DECLARED = {
     "src/shop.py": "4:RATE 5:low 5:high 9:Order 10:reference 11:total 14:price 19:total 22:Pair",
     "src/shop.ts": "4:rate 7:Order 8:#count 9:reference 10:total 11:price 17:lines 19:constructor 20:clock 27:Priced 28:total 29:price 32:Shape 33:kind 36:Status 37:Open 38:Closed 42:shopReady 45:Shop 46:open 47:door 50:Alias 52:Documented 59:pending",
     "src/shop.cjs": "5:walk 9:Order 10:total 15:helpers 17:price 22:walk 23:rate 24:reset 26:$menu 28:requireLater",
+    "src/shop.vue": "9:TILL 20:props 21:amount 22:kind 27:emit 28:paid 29:closed 34:footer 37:isOpen 39:doubled 41:unlock 46:pay 50:Receipt 51:printed",
+    "src/till.vue": "2:props 3:coins 4:notes 10:emit 11:counted 12:emptied 17:label",
+    "src/shop.java": "7:Ledger 8:LIMIT 9:low 9:high 10:pages 11:names 17:Ledger 23:entries 28:audit 30:closer 31:run 36:Entry 37:id 41:Book 42:PAGES 43:page 44:close 47:Color 48:RED 48:GREEN 49:BLUE 53:code 55:Color 59:code 62:Page 63:count 65:Page 70:Old 71:since 74:Spread",
     "src/notes.txt": "",
 };
 

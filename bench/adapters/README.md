@@ -237,11 +237,20 @@ after that changed no verdict.
 | `.php` | `class`, `interface`, `trait`, `enum`, `function` or `const` and the name; `define('NAME'`; a visibility, `var` or `readonly` and `$NAME` (a property, or a promoted parameter on its own line). Owner is an `enum`: `case NAME`. The `$` is not part of the name, on either side |
 | `.py`, `.pyi` | `def` or `async def` and the name; `class` and the name, when `(`, `:` or `[` follows it; `type` and the name, when `=` or `[` follows it. At top level, or owner is a `class`: an assignment or annotation, `NAME =`, `NAME: T`, `A, B =` |
 | `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs` | `function`, `class`, `interface`, `type`, `enum`, `namespace` or `module` and the name; `const`, `let` or `var` and the first name, at top level or in a `namespace`, `module` or `declare global`; `exports.NAME =` and `X.prototype.NAME =`. Owner is a `class`: a method, accessor or field, a `#` kept as part of the name. Owner ends in `constructor(`: a parameter property (a modifier and the name). Owner is an `interface` or a `type` that opens a brace: a member. Owner is an `enum`: a member. Owner opens an object literal (ends in `= {`, `({` or `return {`): `NAME(...) {` |
+| `.vue` | Only the lines inside `<script>` blocks, by the row above; the template and the styles declare nothing, and nor does the file itself, so a component has no declaration line. Owner ends in `defineProps<{`, `defineEmits<{` or `defineSlots<{`: a member (`NAME:`, `NAME?:`, `NAME(`). Owner ends in `defineEmits<{`: `(e: 'NAME'`. Owner ends in `defineProps({` or `defineEmits({`: a key |
+| `.java` | `class`, `interface`, `@interface`, `enum` or `record` and the name. Owner is one of these or an anonymous class (ends in `new T(...) {`): a method, a constructor, or a field (a type and the name or name list, then `=`, `;` or the line's end). Owner is an `enum`: the constants that start the line. Owner is a `record`: its compact constructor |
+
+A row for a new language raises the version only when it changes an answer that was already given: the
+rows for `.vue` and `.java` were added at version 1, when no lane and no repository scored so far held
+such a file.
 
 **What it leaves out on purpose:** locals, parameters, imports and their aliases (`const NAME = require(...)`
 and `const NAME = await import(...)` included), object-literal keys, destructured names, type parameters, doc-comment declarations (`@typedef`, `@template`),
 a second declaration on a line, and a member whose owner's heading spans several lines (the owner is
-then its last line). It does not know when a line is inside a multi-line string.
+then its last line). In a `.vue` file also: a macro's members written on the macro's own line, a list of
+strings (`defineEmits(['close'])`), the members of an Options API component, and a name whose spelling
+differs (`kebab-case` for `kebabCase`). In a `.java` file also: a record's components and the body of an
+enum constant. It does not know when a line is inside a multi-line string.
 
 ## Tests
 
