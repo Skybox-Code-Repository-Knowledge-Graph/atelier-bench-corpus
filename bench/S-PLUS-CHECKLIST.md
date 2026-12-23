@@ -135,3 +135,16 @@ committed test, not a habit, prevents the repeat.
 | A | one or two boxes unticked in B |
 | B | verifier green, a whole surface missing |
 | C | verifier green only |
+
+## Freeze
+
+The php, rust, typescript, javascript, python and go lanes are frozen on 2026-12-22 at commit c2a0315e69e3bcf0b57cd7ce98ad877e514cfa4b (the merge of the last B.1 wave). The grade of record is the one taken at c2a0315 and stored under bench/grades/. It is not retaken when tasks are added.
+
+1. **B.1 is judged against the frozen list**: the ids that three or more lanes carry in bench/matrix.json at c2a0315 (`git show c2a0315e69e3bcf0b57cd7ce98ad877e514cfa4b:bench/matrix.json`). A lane ticks B.1 while it carries every id of that list, or its README maps or explains each one it lacks. An id added after c2a0315, and an id that reaches a third lane after c2a0315, is not on the list and opens no box in any lane. This replaces ruling R27. B.1 was closed in PRs #254, #255 and #256.
+2. **Removing or renaming an id of the frozen list in a lane** opens B.1 in that lane. It needs an operator decision on an issue.
+3. **A task added after c2a0315 still passes every gate that protects a key**: the lane verifier and lint (section A), one surface and one counting rule per id across lanes (B.2, B.3), a notes entry for every kind (B.4), no tool named in a key (B.6) and the guards of section F. These stay required checks.
+4. **No lane code is written so that a lane can carry an id.** A new id is carried by another lane only where the construct already exists there. The exception of 2026-12-02 ends at c2a0315.
+5. **Correcting a wrong key is not checklist work** and stays open at all times: the tree is the oracle, the fix names the line it was read from.
+6. **The checklist's words change only by an operator decision recorded on an issue.** Rulings R1 to R36 are closed. A new question about the wording is reported, not ruled.
+7. D.2 stays reported open (decision D1, 2026-11-30). The floors of D.1 are minimums; the sentence that calls them "the best current lane" described 2026-11-17.
+8. **Types in doc comments.** A type written in a doc comment is a construct of a lane wherever the lane's source already writes that tag as a type; a row about it then describes the lane's code and cannot say the language lacks it. A tag the lane does not write, and that only a tool outside its lockfile reads, is not a construct of its language, and no lane adds such a tag or such a tool to carry an id.
