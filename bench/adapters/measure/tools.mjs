@@ -44,7 +44,7 @@ export const TOOLS = {
         ...cbm,
         reported: ({ status, stdout, stderr }) => {
             const reply = JSON.parse(parseEnvelope(stdout, "index_repository", status, stderr).text);
-            return { files: null, nodes: reply.nodes ?? null, left_out: reply.not_indexed_files_count ?? null, reply };
+            return { files: null, nodes: reply.nodes ?? null, left_out: { files: reply.not_indexed_files_count ?? 0, directories: reply.excluded?.count ?? 0 }, reply };
         },
         session: async (client, project) => (tool, args) => client.callTool(tool, { ...args, project }),
         ask: (question, call) => askCbm(question, call),

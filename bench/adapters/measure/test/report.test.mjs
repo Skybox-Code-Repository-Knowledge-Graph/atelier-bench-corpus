@@ -59,12 +59,12 @@ const lane = {
 const scale = (name, files, index) => ({ type: "scale", tool: lane.tool, runner, repository: { name, commit: "c0ffee", files }, index: [index] });
 
 test("speed, freshness and scale each have a table, and a shared runner is called indicative", () => {
-    const text = render([scale("nestjs/nest", 10, { seconds: 4, memory: memory(50, 1), files: 9, nodes: 70, left_out: null }), lane, scale("vercel/next.js", 2000, { seconds: 100.4, memory: memory(14000, 3), error: "killed" })]);
+    const text = render([scale("nestjs/nest", 10, { seconds: 4, memory: memory(50, 1), files: 9, nodes: 70, left_out: { files: 3, directories: 1 } }), lane, scale("vercel/next.js", 2000, { seconds: 100.4, memory: memory(14000, 3), error: "killed" })]);
     assert.match(text, /Runner: github-hosted, ubuntu24 1\. Machines: 4 x A CPU, 16 GiB\. \*\*Shared runners: every figure is indicative\.\*\*/);
     assert.ok(text.includes("| tool 1.0.0 | go | 2.50 s (1.00 s to 3.00 s) | 300 MiB (3) | n/a | 1.3 / 20 (90, 1 errors) | 11 / max 12 (2) | not asked |"), text);
     assert.ok(text.includes("| tool 1.0.0 | go | yes, 1.2 s | no (update took 0.8 s) | not measurable | error | n/a |"), text);
     const large = text.indexOf("| vercel/next.js | `c0ffee` | 2000 | tool 1.0.0 | failed after 100 s | 14000 MiB (3), near the machine's 16 GiB | A CPU | not reported | not reported | not reported |");
-    const small = text.indexOf("| nestjs/nest | `c0ffee` | 10 | tool 1.0.0 | 4.00 s | 50 MiB (1) | A CPU | 9 | 70 | not reported |");
+    const small = text.indexOf("| nestjs/nest | `c0ffee` | 10 | tool 1.0.0 | 4.00 s | 50 MiB (1) | A CPU | 9 | 70 | 3 files, 1 directories |");
     assert.ok(large > 0 && large < small, text);
 });
 

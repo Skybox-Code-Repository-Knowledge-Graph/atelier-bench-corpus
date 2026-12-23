@@ -129,7 +129,7 @@ The entry also holds `update_ms`, the update command's own time from start to ex
 the `reply` it reported. The table rounds to 0.1 s. The times of codebase-memory-mcp come in steps of about
 0.25 s, so two of its cells that differ by one step do not differ.
 
-On php, codebase-memory-mcp updates two to three times faster after the `deleted` edit than after the other
+On php, codebase-memory-mcp updates two to four times faster after the `deleted` edit than after the other
 four. Its reply shows a whole graph, one node smaller than before, and the second function is still found,
 so the index is not emptied. Why this update is faster is not explained.
 
@@ -151,8 +151,11 @@ embeddings, codebase-memory-mcp includes its semantic analysis. They also choose
 reply of its index command, and "not reported" where the reply has none:
 
 - skybox reports the file nodes and all nodes of its graph. It does not say what it left out.
-- codebase-memory-mcp reports its nodes and how many files it left out, with a few examples and the reason
-  for each. It gives no count of the files it indexed.
+- codebase-memory-mcp reports its nodes, and how many files and directories it left out, with a few examples
+  of each. It gives no count of the files it indexed, and its count of files left out does not include
+  those inside a directory it left out. By its examples these are files with an ignored suffix (`.svg`,
+  `.ico`, `.jpg`, `.woff2`), files that `.gitignore` names, symbolic links, and directories by name
+  (`.git`, `.vscode`, `.claude`, `dist`, `vendor`).
 
 A node is not the same thing in both graphs, so the counts show whether a tool skipped most of a
 repository, and not which graph is the richer.

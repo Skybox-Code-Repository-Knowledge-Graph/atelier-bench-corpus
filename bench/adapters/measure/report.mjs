@@ -95,7 +95,7 @@ export function render(files, { complete = false } = {}) {
     }
     const speedCells = (file) => [indexTime(file.index), megabytes(highest(file.index)), megabytes(file.server_memory), ...PROTOCOLS.map((protocol) => latency(file.latency[protocol]))];
     const freshnessCells = (file) => KINDS.map((kind) => freshness(file.freshness.find((entry) => entry.kind === kind)));
-    const scaleCells = ({ index: [run], runner }) => [`${run.error ? "failed after " : ""}${seconds(run.seconds)}`, scaleMemory(run, runner), runner.cpu, reported(run.files), reported(run.nodes), reported(run.left_out)];
+    const scaleCells = ({ index: [run], runner }) => [`${run.error ? "failed after " : ""}${seconds(run.seconds)}`, scaleMemory(run, runner), runner.cpu, reported(run.files), reported(run.nodes), run.left_out ? `${run.left_out.files} files, ${run.left_out.directories} directories` : "not reported"];
     if (lanes.length > 0) {
         out.push("### Speed", "", "Index: median (range) of three runs from nothing. Memory: peak of the process tree, with the most processes alive at once. Latency: p50 / p95 in ms per question (questions); with fewer than 20 questions the maximum stands in place of p95. Compare it within one protocol only.", "");
         out.push(table(

@@ -12,7 +12,10 @@ test("skybox reports files and nodes, and nothing it left out", () => {
 });
 
 test("codebase-memory-mcp reports nodes and the files it left out, and no file count", () => {
-    const reply = { status: "indexed", nodes: 1638, edges: 6794, not_indexed_files_count: 9 };
+    const reply = { status: "indexed", nodes: 1638, edges: 6794, not_indexed_files_count: 9, excluded: { dirs: ["dist"], count: 1 } };
     const stdout = JSON.stringify({ content: [{ type: "text", text: JSON.stringify(reply) }], isError: false });
-    assert.deepEqual(TOOLS["codebase-memory-mcp"].reported({ status: 0, stdout, stderr: "" }), { files: null, nodes: 1638, left_out: 9, reply });
+    assert.deepEqual(TOOLS["codebase-memory-mcp"].reported({ status: 0, stdout, stderr: "" }), { files: null, nodes: 1638, left_out: { files: 9, directories: 1 }, reply });
+    // Both entries are missing from a reply that has nothing to put there.
+    const bare = JSON.stringify({ content: [{ type: "text", text: JSON.stringify({ nodes: 5 }) }], isError: false });
+    assert.deepEqual(TOOLS["codebase-memory-mcp"].reported({ status: 0, stdout: bare, stderr: "" }).left_out, { files: 0, directories: 0 });
 });
