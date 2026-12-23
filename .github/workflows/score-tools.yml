@@ -36,6 +36,12 @@ defaults:
   run:
     shell: bash
 
+# One version per tool for the whole run: the lane jobs and the real-repository jobs score the same.
+env:
+  # An input reaches the scripts only through env. Empty on a schedule: 0.9.0.
+  SKYBOX_VERSION: ${{ inputs.skybox_version || '0.9.0' }}
+  CBM_VERSION: "0.12.1"
+
 jobs:
   skybox:
     name: skybox (${{ matrix.lane }})
@@ -46,8 +52,7 @@ jobs:
       matrix:
         lane: [php, rust, typescript, javascript, python, go]
     env:
-      # Inputs reach the scripts only through env. Empty on a schedule: 0.9.0, no baseline.
-      SKYBOX_VERSION: ${{ inputs.skybox_version || '0.9.0' }}
+      # Empty on a schedule: no baseline.
       BASELINE_VERSION: ${{ inputs.baseline_version }}
       LANE: ${{ matrix.lane }}
     steps:
@@ -179,7 +184,6 @@ jobs:
       matrix:
         lane: [go, typescript, javascript, python, rust, php]
     env:
-      CBM_VERSION: "0.12.1"
       LANE: ${{ matrix.lane }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -444,4 +448,106 @@ jobs:
             name-only-${{ matrix.lane }}.report.txt
             name-only-${{ matrix.lane }}.report.json
             name-only-${{ matrix.lane }}.failing.txt
+          if-no-files-found: ignore
+
+  # The same tools on the pinned repositories of bench/real (issue #242): one job, and so one summary,
+  # per tool and repository. No number here is added to another repository's or to a lane's.
+  # The repository is fetched at its commit and its dependencies are not installed: no key needs them.
+  real:
+    name: real (${{ matrix.tool }}, ${{ matrix.repo }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [skybox, codebase-memory-mcp, name-only]
+        repo: [express, gin, django, laravel, nest, actix-web, laravel-rust-demo]
+    env:
+      TOOL: ${{ matrix.tool }}
+      REPO: ${{ matrix.repo }}
+    steps:
+      - name: The skybox version is exact x.y.z
+        if: matrix.tool == 'skybox'
+        run: |
+          if ! [[ "$SKYBOX_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::skybox_version must be an exact x.y.z"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7.0.1
+
+      - name: Node 22
+        uses: actions/setup-node@v7.0.0
+        with:
+          node-version: "22"
+
+      - name: Fetch the repository at its pinned commit
+        run: node bench/real/fetch.mjs --name "$REPO" --out "$RUNNER_TEMP/real/$REPO"
+
+      # Before a tool is asked: a key that does not resolve in this tree would score the key, not the tool.
+      - name: Every needle resolves and every task can be scored
+        run: node bench/real/check.mjs --name "$REPO" --root "$RUNNER_TEMP/real/$REPO"
+
+      - name: Install skybox ${{ env.SKYBOX_VERSION }} (pinned)
+        if: matrix.tool == 'skybox'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/skybox" --no-save --no-audit --no-fund "@skylence-ai/skybox@${SKYBOX_VERSION}"
+          "$RUNNER_TEMP/skybox/node_modules/.bin/skybox" --version
+
+      - name: Install codebase-memory-mcp ${{ env.CBM_VERSION }} (pinned)
+        if: matrix.tool == 'codebase-memory-mcp'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cbm" --no-save --no-audit --no-fund "codebase-memory-mcp@${CBM_VERSION}"
+          "$RUNNER_TEMP/cbm/node_modules/.bin/codebase-memory-mcp" --version
+
+      - name: Ask (the protocols of the lane jobs above)
+        run: |
+          case "$TOOL" in
+            skybox) args=(--skybox "$RUNNER_TEMP/skybox/node_modules/.bin/skybox" --version "$SKYBOX_VERSION") ;;
+            codebase-memory-mcp) args=(--cbm "$RUNNER_TEMP/cbm/node_modules/.bin/codebase-memory-mcp" --version "$CBM_VERSION") ;;
+            name-only) args=() ;;
+          esac
+          node "bench/adapters/$TOOL/run.mjs" --root "$RUNNER_TEMP/real/$REPO" "${args[@]}" --out "real-$TOOL-$REPO.json"
+
+      - name: Score
+        run: |
+          root="$RUNNER_TEMP/real/$REPO"
+          out="real-$TOOL-$REPO"
+          node bench/score/score.mjs --root "$root" --answers "$out.json" > "$out.report.txt"
+          node bench/score/score.mjs --root "$root" --answers "$out.json" --format json > "$out.report.json"
+          node bench/score/failing.mjs --report "$out.report.json" > "$out.failing.txt"
+          commit=$(git -C "$root" rev-parse --short=7 HEAD)
+          case "$TOOL" in
+            skybox) title="skybox $SKYBOX_VERSION" ;;
+            codebase-memory-mcp) title="codebase-memory-mcp $CBM_VERSION" ;;
+            name-only) title="name-only baseline" ;;
+          esac
+          {
+            echo "### $title, repository $REPO at $commit, corpus ${GITHUB_SHA::7}"
+            echo
+            if [[ "$TOOL" == skybox ]]; then
+              echo "**Not held out for skybox:** this repository was already indexed in an earlier skybox query-quality audit (decision on issue #242)."
+              echo
+            fi
+            echo "Hand-keyed tasks on a pinned open-source repository (bench/real/README.md). The protocols are those of the tool's lane jobs. Each line is one rule class and one protocol; the lines are separate measures and are never added up, nor added to a lane's or another repository's."
+            echo
+            echo '```'
+            sed -n '/^surface /,$p' "$out.report.txt"
+            echo '```'
+            echo
+            node bench/score/failing.mjs --report "$out.report.json" --format markdown
+            echo
+            echo "Per-task verdicts are in the artifact $out."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the answers and the report
+        if: always()
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: real-${{ matrix.tool }}-${{ matrix.repo }}
+          path: |
+            real-${{ matrix.tool }}-${{ matrix.repo }}.json
+            real-${{ matrix.tool }}-${{ matrix.repo }}.report.txt
+            real-${{ matrix.tool }}-${{ matrix.repo }}.report.json
+            real-${{ matrix.tool }}-${{ matrix.repo }}.failing.txt
           if-no-files-found: ignore

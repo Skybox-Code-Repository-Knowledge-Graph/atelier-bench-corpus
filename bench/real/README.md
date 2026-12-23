@@ -53,6 +53,10 @@ Each repository has its own column. A column is never added to another repositor
 and the exact and recall-only lines inside it stay apart, as in every score report. A skybox column
 carries the label above.
 
+The `real` job of the `score-tools` workflow (manual runs and the weekly schedule) runs `check.mjs`,
+then scores skybox, codebase-memory-mcp and the name-only baseline on each repository. Every tool and
+repository has its own summary and its own artifact.
+
 ## The keys
 
 - The tree at the pinned commit is the only source of a key: files read, and text searched for whole
