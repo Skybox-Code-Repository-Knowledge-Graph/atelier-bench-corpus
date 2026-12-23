@@ -12,6 +12,7 @@ if (mode === "--version") {
 
 const asked = new Map();
 let app = null;
+let latest = null;
 let configuration = null;
 let buffer = Buffer.alloc(0);
 
@@ -45,12 +46,16 @@ function receive({ id, method, params, result }) {
             setTimeout(() => send({ method: "$/progress", params: { token: 1, value: { kind: "end" } } }), 150);
         }
     } else if (method === "textDocument/didOpen") {
-        if (params.textDocument.uri.endsWith("src/app.txt")) {
-            app = params.textDocument.uri;
-            const range = place(4).range;
-            send({ method: "textDocument/publishDiagnostics", params: { uri: app, diagnostics: [{ range, severity: 1, message: "first version" }] } });
-            send({ method: "textDocument/publishDiagnostics", params: { uri: app, diagnostics: [{ range, severity: 1, message: "unclosed" }, { range, severity: 2, message: "unused" }] } });
-        }
+        // Checks the document opened last and no other, a little later, as phpactor does.
+        latest = params.textDocument.uri;
+        app = latest.endsWith("src/app.txt") ? latest : app;
+        setTimeout((uri) => {
+            if (uri === latest) {
+                const range = place(4).range;
+                send({ method: "textDocument/publishDiagnostics", params: { uri, diagnostics: [{ range, severity: 1, message: "first version" }] } });
+                send({ method: "textDocument/publishDiagnostics", params: { uri, diagnostics: [{ range, severity: 1, message: "unclosed" }, { range, severity: 2, message: "unused" }] } });
+            }
+        }, 30, latest);
     } else if (method === "textDocument/definition") {
         const count = asked.get(method);
         if (mode === "crash" && count === 25) {

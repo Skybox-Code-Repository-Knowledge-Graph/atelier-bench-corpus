@@ -73,8 +73,9 @@ export function laneCopy(root) {
 
 /**
  * Ask one question. `server` is `{ capabilities, request(method, params), diagnosticsFor(uri) }`;
- * `request` resolves to the result or throws, with a `code` for an error reply. Returns the answer,
- * or undefined for a question that is not asked.
+ * `request` resolves to the result or throws, with a `code` for an error reply; `diagnosticsFor`
+ * resolves to what the server publishes for the file when it is opened, or null when it was never
+ * shown the file. Returns the answer, or undefined for a question that is not asked.
  */
 export async function askLsp(question, server, lane) {
     if (question.surface === "direction" && UNSCORED_DIRECTIONS.has(question.kind)) {
@@ -104,7 +105,11 @@ async function answer(question, server, lane) {
     const textDocument = { uri: lane.uriOf(from.file) };
 
     if (surface === "parse-negative" || surface === "diagnostics") {
-        const parseErrors = server.diagnosticsFor(textDocument.uri)
+        const diagnostics = await server.diagnosticsFor(textDocument.uri);
+        if (diagnostics === null) {
+            throw new Unsupported("the configuration gives this file no language id, so the server is not shown it");
+        }
+        const parseErrors = diagnostics
             .filter(({ severity }) => severity === undefined || severity === SEVERITY_ERROR)
             .map(({ range, message }) => ({ file: from.file, line: range.start.line + 1, message: lane.scrub(message) }));
         return { parse_errors: sorted(parseErrors) };

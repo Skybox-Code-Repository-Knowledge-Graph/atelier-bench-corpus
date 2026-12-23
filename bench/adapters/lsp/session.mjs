@@ -27,13 +27,25 @@ export async function askAll(config, lane, questions, { env, limits = {} }) {
         const server = {
             capabilities: initialized?.capabilities ?? {},
             request: (method, params) => client.request(method, params),
-            diagnosticsFor: (uri) => client.diagnostics.get(uri) ?? [],
+            async diagnosticsFor(uri) {
+                const textDocument = documents.get(uri);
+                if (textDocument === undefined) {
+                    return null;
+                }
+                client.notify("textDocument/didClose", { textDocument: { uri } });
+                client.diagnostics.delete(uri);
+                client.notify("textDocument/didOpen", { textDocument });
+                await client.quiet();
+                return client.diagnostics.get(uri) ?? [];
+            },
         };
         client.notify("initialized", {});
-        for (const { file, languageId } of sourceFiles(lane.root, config)) {
-            client.notify("textDocument/didOpen", {
-                textDocument: { uri: lane.uriOf(file), languageId, version: 1, text: readFileSync(join(lane.root, file), "utf8") },
-            });
+        const documents = new Map(sourceFiles(lane.root, config).map(({ file, languageId }) => {
+            const uri = lane.uriOf(file);
+            return [uri, { uri, languageId, version: 1, text: readFileSync(join(lane.root, file), "utf8") }];
+        }));
+        for (const textDocument of documents.values()) {
+            client.notify("textDocument/didOpen", { textDocument });
         }
         await client.quiet();
         for (const question of questions) {
