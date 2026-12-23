@@ -7,18 +7,30 @@ const isString = (value) => typeof value === "string" && value !== "";
 const isStrings = (value) => Array.isArray(value) && value.every((item) => typeof item === "string");
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** Field to [required, check, what it must be]. */
+/** How a server is started and spoken to. Field to [required, check, what it must be]. */
+const SERVER_FIELDS = {
+    command: [true, isString, "a non-empty string"],
+    args: [true, isStrings, "a list of strings"],
+    languages: [true, (value) => isObject(value) && Object.entries(value).every(([ext, id]) => ext.startsWith(".") && isString(id)), "an object from extension (\".ts\") to language id"],
+    initialization_options: [false, isObject, "an object"],
+    settings: [false, isObject, "an object"],
+    ready: [false, (value) => isObject(value) && isString(value.method) && isObject(value.params) && (value.failed === undefined || isObject(value.failed)), "an object with a method, its params and, if there is one, the params of a failure"],
+};
+
 const FIELDS = {
     name: [true, isString, "a non-empty string"],
     version: [true, isString, "a non-empty string"],
     version_command: [true, (value) => isStrings(value) && value.length > 0, "a non-empty list of strings"],
-    command: [true, isString, "a non-empty string"],
-    args: [true, isStrings, "a list of strings"],
-    languages: [true, (value) => isObject(value) && Object.entries(value).every(([ext, id]) => ext.startsWith(".") && isString(id)), "an object from extension (\".ts\") to language id"],
+    ...SERVER_FIELDS,
     dependencies: [false, isStrings, "a list of strings"],
     components: [false, (value) => isObject(value) && Object.values(value).every(isString), "an object from name to the path of a JSON file"],
-    initialization_options: [false, isObject, "an object"],
-    settings: [false, isObject, "an object"],
+    beside: [false, isObject, "an object"],
+};
+
+/** The second server of a pair, and how the first one's requests reach it. */
+const BESIDE_FIELDS = {
+    ...SERVER_FIELDS,
+    forward: [false, (value) => isObject(value) && ["notification", "command", "reply"].every((key) => isString(value[key])), "an object with a notification, a command and a reply"],
 };
 
 /** Read and check a configuration file. Returns `{ config }` or `{ problem }`. */
@@ -32,27 +44,38 @@ export function readConfig(path) {
     if (!isObject(config)) {
         return { problem: `${path} is not a JSON object` };
     }
-    const unknown = Object.keys(config).filter((key) => !Object.hasOwn(FIELDS, key));
-    if (unknown.length > 0) {
-        return { problem: `${path}: unknown field ${unknown.join(", ")}` };
-    }
-    for (const [key, [required, check, what]] of Object.entries(FIELDS)) {
-        if (config[key] === undefined ? required : !check(config[key])) {
-            return { problem: `${path}: ${key} must be ${what}` };
-        }
-    }
-    return { config };
+    const problem = problemIn(config, FIELDS) ?? (config.beside && problemIn(config.beside, BESIDE_FIELDS, "beside."));
+    return problem ? { problem: `${path}: ${problem}` } : { config };
 }
 
-/** `value` with `{root}` in every string, at any depth, replaced by the lane copy's path. */
-export function withRoot(value, root) {
+function problemIn(value, fields, prefix = "") {
+    const unknown = Object.keys(value).filter((key) => !Object.hasOwn(fields, key));
+    if (unknown.length > 0) {
+        return `unknown field ${unknown.map((key) => prefix + key).join(", ")}`;
+    }
+    const wrong = Object.entries(fields).find(([key, [required, check]]) => (value[key] === undefined ? required : !check(value[key])));
+    return wrong && `${prefix}${wrong[0]} must be ${wrong[1][2]}`;
+}
+
+/**
+ * `value` with the placeholders in every string, at any depth, filled in: `{root}` is the lane copy's
+ * path, `{state}` a directory outside it that is the server's own for this run, `{env:NAME}` a variable
+ * of `env`. Throws when that variable is not set.
+ */
+export function fillIn(value, places) {
     if (typeof value === "string") {
-        return value.replaceAll("{root}", () => root);
+        return value.replace(/\{(?:(root|state)|env:(\w+))\}/g, (_, place, name) => {
+            const text = place ? places[place] : places.env[name];
+            if (!text) {
+                throw new Error(`the configuration needs ${name ?? place}, which is not set`);
+            }
+            return text;
+        });
     }
     if (Array.isArray(value)) {
-        return value.map((item) => withRoot(item, root));
+        return value.map((item) => fillIn(item, places));
     }
-    return isObject(value) ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, withRoot(item, root)])) : value;
+    return isObject(value) ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, fillIn(item, places)])) : value;
 }
 
 /**

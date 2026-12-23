@@ -1,0 +1,28 @@
+{
+  "name": "jdtls",
+  "version": "1.64.0",
+  "version_command": [
+    "sh",
+    "-c",
+    "ls \"$(dirname \"$(command -v jdtls)\")/../plugins\" | sed -n 's/^org\\.eclipse\\.jdt\\.ls\\.core_\\([0-9]*\\.[0-9]*\\.[0-9]*\\)\\..*/\\1/p'"
+  ],
+  "command": "jdtls",
+  "args": [
+    "-configuration",
+    "{state}/jdtls-configuration",
+    "-data",
+    "{state}/jdtls-data"
+  ],
+  "languages": {
+    ".java": "java"
+  },
+  "ready": {
+    "method": "language/status",
+    "params": {
+      "type": "ServiceReady"
+    },
+    "failed": {
+      "type": "Error"
+    }
+  }
+}

@@ -35,9 +35,10 @@ export class LspClient {
      * `settings` answers workspace/configuration by section. `requestMs` bounds one request,
      * `silenceMs` is how long a server says nothing before it counts as quiet, `quietMs` bounds the
      * wait for that. `runMs` bounds the server's whole life, so that one that hangs now and then still
-     * leaves an answer file.
+     * leaves an answer file. `ready` is the notification without which the server is not quiet
+     * (config.mjs), `onNotification` is given every notification the client has no use for itself.
      */
-    constructor(command, args, { cwd, env = process.env, settings = {}, requestMs = 120_000, silenceMs = 10_000, quietMs = 900_000, retryMs = 1_000, runMs = 2_400_000 }) {
+    constructor(command, args, { cwd, env = process.env, settings = {}, requestMs = 120_000, silenceMs = 10_000, quietMs = 900_000, retryMs = 1_000, runMs = 2_400_000, ready = null, onNotification = () => {} }) {
         this.settings = settings;
         this.limits = { requestMs, silenceMs, quietMs, retryMs };
         this.pending = new Map();
@@ -48,6 +49,9 @@ export class LspClient {
         this.timeouts = 0;
         this.progress = new Set();
         this.quiescent = true;
+        /** The `ready` notification while it has not come; null when it has, or none is configured. */
+        this.awaited = ready;
+        this.onNotification = onNotification;
         /** Why the server cannot answer, by its own `health`; null when it does not say "error". */
         this.unhealthy = null;
         this.warned = new Set();
@@ -152,6 +156,22 @@ export class LspClient {
             } else {
                 resolve(message.result ?? null);
             }
+        } else if (message.method !== undefined) {
+            this.#signal(message);
+            this.onNotification(message);
+        }
+    }
+
+    /** Is this the notification that says the server is ready, or the one that says it never will be? */
+    #signal({ method, params }) {
+        const says = (expected) => expected !== undefined && Object.entries(expected).every(([key, value]) => params?.[key] === value);
+        if (method !== this.awaited?.method) {
+            return;
+        }
+        if (says(this.awaited.failed)) {
+            this.unhealthy = `the server sent ${method} ${JSON.stringify(params)}`;
+        } else if (says(this.awaited.params)) {
+            this.awaited = null;
         }
     }
 
@@ -220,11 +240,16 @@ export class LspClient {
         });
     }
 
+    /** Has the server been quiet for long enough, counted from `from` at the earliest? */
+    isQuiet(from = 0) {
+        return this.progress.size === 0 && this.quiescent && this.awaited === null && Date.now() - Math.max(from, this.lastHeard) >= this.limits.silenceMs;
+    }
+
     /** Wait until the server is quiet (bench/adapters/README.md, Warm-up). Throws when it never is, or says it is broken. */
     async quiet() {
         const { silenceMs, quietMs } = this.limits;
         const from = Date.now();
-        while (this.progress.size > 0 || !this.quiescent || Date.now() - Math.max(from, this.lastHeard) < silenceMs) {
+        while (!this.isQuiet(from)) {
             if (this.exited !== null) {
                 throw new Error(this.exited);
             }

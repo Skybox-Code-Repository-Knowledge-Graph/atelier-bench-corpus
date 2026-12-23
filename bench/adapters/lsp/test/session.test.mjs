@@ -18,12 +18,13 @@ const from = { file: "src/app.txt", needle: "gamma uses alpha", symbol: "alpha",
 const question = (id, surface, more = {}) => ({ id, surface, kind: null, direction: null, from, ...more });
 const definitions = (count) => Array.from({ length: count }, (_, index) => question(`def-${index + 1}`, "definition"));
 
-function session(mode, questions, limits = {}) {
+function session(mode, questions, limits = {}, more = {}) {
     const config = {
         command: process.execPath,
         args: [join(HERE, "fake-server.mjs"), mode],
         languages: { ".txt": "plaintext" },
         settings: { fake: { nested: { key: 7 } } },
+        ...more,
     };
     return askAll(config, laneCopy(FIXTURE), questions, { env: process.env, limits: { ...LIMITS, ...limits } });
 }
@@ -138,6 +139,50 @@ test("a warning is told once per message and does not stop the run", async (t) =
         "lsp adapter: warning: the server reports health \"warning\": proc macros are off\n",
         "lsp adapter: warning: the server reports health \"warning\": no build scripts\n",
     ]);
+});
+
+test("a server with a ready signal is not asked before it, and not at all when it says it failed", async () => {
+    const ready = { method: "fake/status", params: { type: "Ready" }, failed: { type: "Error" } };
+    const { answers } = await session("signal", definitions(2), {}, { ready });
+    assert.deepEqual(answers["def-2"], { locations: [{ file: "src/app.txt", line: 1 }] });
+    const failed = await session("signal-failed", definitions(1), {}, { ready });
+    assert.deepEqual(failed.answers["def-1"], { status: "error", detail: 'the server sent fake/status {"type":"Error","message":"import failed"}' });
+    const never = await session("signal-never", definitions(1), { quietMs: 1_500 }, { ready });
+    assert.deepEqual(never.answers["def-1"], { status: "error", detail: "not ready: still busy after 1.5s" });
+});
+
+test("two servers beside each other are both asked, and the requests of the first reach the second", async () => {
+    const beside = {
+        command: process.execPath,
+        args: [join(HERE, "fake-server.mjs"), "helper"],
+        languages: { ".txt": "plaintext" },
+        forward: { notification: "fake/ask", command: "fake.run", reply: "fake/told" },
+    };
+    const questions = [...definitions(2), question("hover", "hover"), question("callers", "call_hierarchy", { direction: "callers" }), question("impl", "implementation"), question("broken", "diagnostics")];
+    const { answers, problem } = await session("asker", questions, {}, { beside });
+    assert.equal(problem, undefined);
+    const alpha = { file: "src/app.txt", line: 1 };
+    const unclosed = { file: "src/app.txt", line: 4, message: "unclosed" };
+    assert.deepEqual(answers, {
+        "def-1": { locations: [alpha, alpha] },
+        "def-2": { locations: [alpha, alpha] },
+        // The one beside comes first; the other was told what the command answered.
+        hover: { text: 'helper\nasker\n[[7,"fake.run kind-of"]]' },
+        // Only the one beside has a call hierarchy.
+        callers: { locations: [{ file: "src/app.txt", line: 3 }] },
+        impl: { status: "unsupported", note: "implementationProvider is not advertised" },
+        broken: { parse_errors: [unclosed, unclosed] },
+    });
+    // A file only one of them is shown is asked of that one alone.
+    const apart = await session("asker", definitions(2), {}, { beside: { ...beside, languages: { ".none": "none" } } });
+    assert.deepEqual(apart.answers["def-2"], { locations: [alpha] });
+});
+
+test("a pair whose second server ends has no answers from then on", async () => {
+    const beside = { command: process.execPath, args: [join(HERE, "fake-server.mjs"), "crash"], languages: { ".txt": "plaintext" } };
+    const { answers, problem } = await session("normal", definitions(20), {}, { beside });
+    assert.deepEqual(answers["def-5"], { status: "error", detail: "server exited (code 3, signal null)" });
+    assert.match(problem, /server exited[^]*out of memory/);
 });
 
 test("a server that cannot be started is an error on every question", async () => {

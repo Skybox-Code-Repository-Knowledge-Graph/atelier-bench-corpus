@@ -25,7 +25,7 @@ export const PROTOCOL = {
 };
 
 /** Request to the field of the `initialize` reply that advertises it. */
-const PROVIDERS = {
+export const PROVIDERS = {
     "textDocument/definition": "definitionProvider",
     "textDocument/references": "referencesProvider",
     "textDocument/implementation": "implementationProvider",
@@ -35,7 +35,7 @@ const PROVIDERS = {
     "textDocument/prepareTypeHierarchy": "typeHierarchyProvider",
 };
 
-const METHOD_NOT_FOUND = -32601;
+export const METHOD_NOT_FOUND = -32601;
 const SEVERITY_ERROR = 1;
 
 /** Kinds of the `direction` surface no rule scores: not asked. */

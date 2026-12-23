@@ -1,7 +1,8 @@
 // Stands in for a language server in session.test.mjs and run.test.mjs: `node fake-server.mjs <mode>`.
 // It speaks LSP over stdio and answers for the scorer fixture (bench/score/test/fixture/lane), where
 // `alpha` is declared on line 1 of src/app.txt. Each mode but "normal" misbehaves in one way. The
-// "health-" modes send what rust-analyzer says of itself in `experimental/serverStatus`.
+// "health-" modes send what rust-analyzer says of itself in `experimental/serverStatus`, the "signal" modes
+// a notification of their own when they are ready. "asker" and "helper" are the two servers of a pair.
 
 import process from "node:process";
 
@@ -19,6 +20,7 @@ let app = null;
 let latest = null;
 let configuration = null;
 let quiescent = true;
+let told = null;
 let buffer = Buffer.alloc(0);
 
 function send(message, { split = false } = {}) {
@@ -49,12 +51,25 @@ function receive({ id, method, params, result }) {
     }
     asked.set(method, (asked.get(method) ?? 0) + 1);
     if (method === "initialize") {
-        send({ id, result: { capabilities: { definitionProvider: true, hoverProvider: true, documentSymbolProvider: mode !== "lazy", referencesProvider: {} } } });
+        send({ id, result: { capabilities: { definitionProvider: true, hoverProvider: true, documentSymbolProvider: mode !== "lazy", referencesProvider: {}, ...(mode === "helper" ? { callHierarchyProvider: true } : {}) } } });
     } else if (method === "initialized") {
         send({ id: "settings", method: "workspace/configuration", params: { items: [{ section: "fake" }, { section: "fake.nested.key" }, { section: "absent" }] } });
         send({ method: "$/progress", params: { token: 1, value: { kind: "begin", title: "indexing" } } });
         if (mode !== "never-ready") {
             setTimeout(() => send({ method: "$/progress", params: { token: 1, value: { kind: "end" } } }), 150);
+        }
+        if (mode.startsWith("signal")) {
+            // Silent for longer than a quiet server is, then ready. "signal-failed" says before it that it failed.
+            quiescent = false;
+            setTimeout(() => {
+                quiescent = true;
+                if (mode === "signal-failed") {
+                    send({ method: "fake/status", params: { type: "Error", message: "import failed" } });
+                }
+                if (mode !== "signal-never") {
+                    send({ method: "fake/status", params: { type: "Ready", message: "x" } });
+                }
+            }, 1_000);
         }
         if (mode === "status") {
             // Loads for a second and says so once, with no progress open and nothing else sent.
@@ -88,6 +103,9 @@ function receive({ id, method, params, result }) {
         // Checks the document opened last and no other, a little later, as phpactor does.
         latest = params.textDocument.uri;
         app = latest.endsWith("src/app.txt") ? latest : app;
+        if (mode === "asker") {
+            send({ method: "fake/ask", params: [[7, "kind-of", { uri: latest }]] });
+        }
         setTimeout((uri) => {
             if (uri === latest && mode !== "silent") {
                 const range = place(4).range;
@@ -113,6 +131,18 @@ function receive({ id, method, params, result }) {
             // Nothing on the first request: a server still loading. Only the second pass may count.
             send({ id, result: count === 1 || !quiescent ? null : place(1) });
         }
+    } else if (method === "fake/told") {
+        told = params;
+    } else if (method === "workspace/executeCommand") {
+        send({ id, result: { body: `${params.command} ${params.arguments[0]}` } });
+    } else if (method === "textDocument/prepareCallHierarchy") {
+        send({ id, result: [{ name: "alpha", uri: app, range: place(1).range, selectionRange: place(1).range }] });
+    } else if (method === "callHierarchy/incomingCalls") {
+        send({ id, result: [{ from: params.item, fromRanges: [place(3).range] }] });
+    } else if (mode === "asker" && method === "textDocument/hover") {
+        send({ id, result: { contents: ["asker", JSON.stringify(told)] } });
+    } else if (mode === "helper" && method === "textDocument/hover") {
+        send({ id, result: { contents: "helper" } });
     } else if (method === "textDocument/hover") {
         send({ id, result: { contents: { kind: "markdown", value: `alpha declaration, é, ${JSON.stringify(configuration)}` } } }, { split: true });
     } else if (method === "textDocument/references") {

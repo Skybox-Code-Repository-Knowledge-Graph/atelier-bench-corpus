@@ -5,62 +5,90 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 
-import { askLsp } from "./ask.mjs";
+import { askLsp, METHOD_NOT_FOUND, PROVIDERS } from "./ask.mjs";
 import { CAPABILITIES, LspClient, pathOf } from "./client.mjs";
 
 /**
- * Start the server on the lane's copy, warm it up, and ask every question. Returns `{ answers }` by
+ * Start the server on the lane's copy, with the one `beside` it if the configuration has one, warm up,
+ * and ask every question. Returns `{ answers }` by
  * task id; a server that did not start, crashed or never got ready is an error on every question it
  * did not answer, and `problem` says what happened. `differing` counts the answers that are not
  * what the first pass got: a warm-up that is long enough leaves few. `limits` are the client's, for
  * tests.
  */
 export async function askAll(config, lane, questions, { env, limits = {} }) {
-    const client = new LspClient(config.command, config.args, { cwd: lane.root, env, settings: config.settings, ...limits });
+    const { beside } = config;
+    // The second server of a pair comes first: it has a file open before the other one asks it about it.
+    const servers = [...(beside ? [beside] : []), config].map((part) => ({ part, client: new LspClient(part.command, part.args, {
+        cwd: lane.root,
+        env,
+        settings: part.settings,
+        ready: part.ready,
+        ...(part === config && beside?.forward ? { onNotification: (message) => forward(message) } : {}),
+        ...limits,
+    }) }));
+    const clients = servers.map(({ client }) => client);
+
+    /** Hand a request the first server makes by notification to the second, as an editor does. */
+    async function forward({ method, params }) {
+        if (method !== beside.forward.notification) {
+            return;
+        }
+        const [[id, command, argument]] = params;
+        const reply = await clients[0].request("workspace/executeCommand", { command: beside.forward.command, arguments: [command, argument] }).catch(() => null);
+        clients[1].notify(beside.forward.reply, [[id, reply?.body ?? null]]);
+    }
+
     try {
-        const initialized = await client.request("initialize", {
-            processId: process.pid,
-            clientInfo: { name: "atelier-bench-adapter", version: "1" },
-            rootUri: lane.rootUri,
-            workspaceFolders: [{ uri: lane.rootUri, name: "lane" }],
-            capabilities: CAPABILITIES,
-            initializationOptions: config.initialization_options ?? {},
-        });
+        await Promise.all(servers.map(async (server) => {
+            const initialized = await server.client.request("initialize", {
+                processId: process.pid,
+                clientInfo: { name: "atelier-bench-adapter", version: "1" },
+                rootUri: lane.rootUri,
+                workspaceFolders: [{ uri: lane.rootUri, name: "lane" }],
+                capabilities: CAPABILITIES,
+                initializationOptions: server.part.initialization_options ?? {},
+            });
+            server.capabilities = initialized?.capabilities ?? {};
+        }));
         const server = {
-            capabilities: initialized?.capabilities ?? {},
-            request: (method, params) => client.request(method, params),
+            ...(servers.length === 1 ? { capabilities: servers[0].capabilities, request: (method, params) => clients[0].request(method, params) } : pair(servers)),
             async diagnosticsFor(uri) {
-                const textDocument = documents.get(uri);
-                if (textDocument === undefined) {
+                const shown = servers.filter(({ documents }) => documents.has(uri));
+                if (shown.length === 0) {
                     return null;
                 }
                 // A server may clear the list when the file is closed. That is not about the open file.
-                client.notify("textDocument/didClose", { textDocument: { uri } });
-                await client.quiet();
-                client.diagnostics.delete(pathOf(uri));
-                client.notify("textDocument/didOpen", { textDocument });
-                await client.quiet();
-                const diagnostics = client.diagnostics.get(pathOf(uri));
-                if (diagnostics === undefined) {
+                shown.forEach(({ client }) => client.notify("textDocument/didClose", { textDocument: { uri } }));
+                await quiet(clients);
+                shown.forEach(({ client }) => client.diagnostics.delete(pathOf(uri)));
+                shown.forEach(({ client, documents }) => client.notify("textDocument/didOpen", { textDocument: documents.get(uri) }));
+                await quiet(clients);
+                const published = shown.map(({ client }) => client.diagnostics.get(pathOf(uri))).filter((diagnostics) => diagnostics !== undefined);
+                if (published.length === 0) {
                     throw new Error("the server published no diagnostics for the file");
                 }
-                return diagnostics;
+                return published.flat();
             },
         };
-        client.notify("initialized", {});
-        const documents = new Map(sourceFiles(lane.root, config).map(({ file, languageId }) => {
-            const uri = lane.uriOf(file);
-            return [uri, { uri, languageId, version: 1, text: readFileSync(join(lane.root, file), "utf8") }];
-        }));
-        for (const textDocument of documents.values()) {
-            client.notify("textDocument/didOpen", { textDocument });
+        for (const { client } of servers) {
+            client.notify("initialized", {});
         }
-        await client.quiet();
+        for (const entry of servers) {
+            entry.documents = new Map(sourceFiles(lane.root, { ...entry.part, dependencies: config.dependencies }).map(({ file, languageId }) => {
+                const uri = lane.uriOf(file);
+                return [uri, { uri, languageId, version: 1, text: readFileSync(join(lane.root, file), "utf8") }];
+            }));
+            for (const textDocument of entry.documents.values()) {
+                entry.client.notify("textDocument/didOpen", { textDocument });
+            }
+        }
+        await quiet(clients);
         const first = {};
         for (const question of questions) {
             first[question.id] = JSON.stringify(await askLsp(question, server, lane));
         }
-        await client.quiet();
+        await quiet(clients);
 
         const answers = {};
         for (const question of questions) {
@@ -70,16 +98,56 @@ export async function askAll(config, lane, questions, { env, limits = {} }) {
             }
         }
         const differing = Object.keys(answers).filter((id) => JSON.stringify(answers[id]) !== first[id]).length;
-        return { answers, differing, problem: client.exited === null ? undefined : `${client.exited}\n${client.stderr.trim()}` };
+        const gone = clients.find(({ exited }) => exited !== null);
+        return { answers, differing, problem: gone && `${gone.exited}\n${gone.stderr.trim()}` };
     } catch (error) {
         const detail = lane.scrub(error.message.split("\n")[0]).slice(0, 300);
         return {
             answers: Object.fromEntries(questions.map(({ id }) => [id, { status: "error", detail }])),
-            problem: `${detail}\n${client.stderr.trim()}`,
+            problem: `${detail}\n${clients.map(({ stderr }) => stderr.trim()).join("\n")}`,
         };
     } finally {
-        await client.close();
+        await Promise.all(clients.map((client) => client.close()));
     }
+}
+
+/** Wait until every server is quiet at the same time: one of a pair can wake the other. */
+async function quiet(clients) {
+    do {
+        await Promise.all(clients.map((client) => client.quiet()));
+    } while (clients.length > 1 && !clients.every((client) => client.isQuiet()));
+}
+
+/**
+ * Two servers asked as one, the way an editor with both attached to a file does: every server that has
+ * the file and advertises the request is asked, and their replies are put together, none chosen or
+ * dropped. A hierarchy item goes back to the server it came from.
+ */
+function pair(servers) {
+    const owners = new WeakMap();
+    return {
+        capabilities: Object.assign({}, ...servers.map(({ capabilities }) => Object.fromEntries(Object.entries(capabilities).filter(([, value]) => value)))),
+        async request(method, params) {
+            if (params.item !== undefined) {
+                return owners.get(params.item).request(method, params);
+            }
+            const asked = servers.filter(({ capabilities, documents }) => capabilities[PROVIDERS[method]] && documents.has(params.textDocument.uri));
+            if (asked.length === 0) {
+                throw Object.assign(new Error("no server for this file has the request"), { code: METHOD_NOT_FOUND });
+            }
+            const replies = await Promise.all(asked.map(async ({ client }) => {
+                const reply = await client.request(method, params);
+                if (method.startsWith("textDocument/prepare")) {
+                    (reply ?? []).forEach((item) => owners.set(item, client));
+                }
+                return reply;
+            }));
+            if (method === "textDocument/hover") {
+                return { contents: replies.flatMap((reply) => reply?.contents ?? []) };
+            }
+            return replies.flatMap((reply) => reply ?? []);
+        },
+    };
 }
 
 /** The lane's source files with their language id, sorted by path. */

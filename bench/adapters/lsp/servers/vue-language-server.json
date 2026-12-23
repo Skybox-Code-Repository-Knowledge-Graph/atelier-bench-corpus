@@ -1,0 +1,61 @@
+{
+  "name": "vue-language-server",
+  "version": "3.4.4",
+  "version_command": [
+    "vue-language-server",
+    "--version"
+  ],
+  "command": "vue-language-server",
+  "args": [
+    "--stdio",
+    "--tsdk={root}/node_modules/typescript/lib"
+  ],
+  "languages": {
+    ".vue": "vue"
+  },
+  "dependencies": [
+    "node_modules"
+  ],
+  "components": {
+    "typescript-language-server": "{env:VUE_LSP_PREFIX}/node_modules/typescript-language-server/package.json",
+    "@vue/typescript-plugin": "{env:VUE_LSP_PREFIX}/node_modules/@vue/typescript-plugin/package.json",
+    "typescript": "{root}/node_modules/typescript/package.json"
+  },
+  "beside": {
+    "command": "typescript-language-server",
+    "args": [
+      "--stdio"
+    ],
+    "languages": {
+      ".ts": "typescript",
+      ".mts": "typescript",
+      ".cts": "typescript",
+      ".tsx": "typescriptreact",
+      ".js": "javascript",
+      ".mjs": "javascript",
+      ".cjs": "javascript",
+      ".jsx": "javascriptreact",
+      ".vue": "vue"
+    },
+    "initialization_options": {
+      "maxTsServerMemory": 12288,
+      "tsserver": {
+        "path": "{root}/node_modules/typescript/lib/tsserver.js"
+      },
+      "plugins": [
+        {
+          "name": "@vue/typescript-plugin",
+          "location": "{env:VUE_LSP_PREFIX}/node_modules/@vue/language-server",
+          "languages": [
+            "vue"
+          ]
+        }
+      ]
+    },
+    "forward": {
+      "notification": "tsserver/request",
+      "command": "typescript.tsserverRequest",
+      "reply": "tsserver/response"
+    }
+  }
+}

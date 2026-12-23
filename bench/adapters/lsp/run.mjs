@@ -9,8 +9,8 @@
 //
 // Exit 0 when an answer file was written, whatever the server did: a server that crashes, hangs or
 // never gets ready is recorded as an error per question. Exit 2 when the run could not be made: bad
-// arguments or configuration, a server that is not the pinned version or does not state it within 30
-// seconds, or a component whose version cannot be read.
+// arguments or configuration, a variable the configuration names that is not set, a server that is not
+// the pinned version or does not state it within 30 seconds, or a component whose version cannot be read.
 
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,7 +21,7 @@ import process from "node:process";
 import { questionOf } from "../lib/question.mjs";
 import { copyTarget, resolveTarget, uncopiedWarning } from "../lib/target.mjs";
 import { laneCopy, PROTOCOL } from "./ask.mjs";
-import { componentVersions, readConfig, statesVersion, withRoot } from "./config.mjs";
+import { componentVersions, fillIn, readConfig, statesVersion } from "./config.mjs";
 import { askAll } from "./session.mjs";
 
 const VERSION_MS = 30_000;
@@ -60,7 +60,12 @@ async function main(args) {
         }
         // The real path: a server may answer with it, and it must be recognised as the lane.
         const root = realpathSync(join(work, target.copyName));
-        const config = withRoot(read.config, root);
+        let config;
+        try {
+            config = fillIn(read.config, { root, state, env: process.env });
+        } catch (error) {
+            return fail(`${options.server}: ${error.message}`);
+        }
         warn(uncopiedWarning(target, root));
         const missing = dependencies.filter((name) => !existsSync(join(root, name)));
         warn(missing.length === 0 ? null : `warning: ${missing.join(", ")} not installed in ${target.laneRoot}; the server runs without the lane's dependencies`);
