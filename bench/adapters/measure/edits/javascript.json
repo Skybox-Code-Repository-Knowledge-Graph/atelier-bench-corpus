@@ -1,0 +1,232 @@
+{
+  "lane": "javascript",
+  "edits": [
+    {
+      "id": "filename-for-moved",
+      "kind": "moved",
+      "changes": [
+        {
+          "file": "packages/bench/src/contracts/exporterContract.cjs",
+          "replace": [
+            "/**",
+            " * Download filename for a report slug.",
+            " *",
+            " * @param {string} slug",
+            " * @param {string} extension",
+            " * @returns {string}",
+            " */",
+            "function filenameFor(slug, extension) {",
+            "    return `${slug}.${extension}`;",
+            "}",
+            "",
+            "module.exports = { filenameFor };"
+          ],
+          "with": [
+            "module.exports = { filenameFor };",
+            "",
+            "/**",
+            " * Download filename for a report slug.",
+            " *",
+            " * @param {string} slug",
+            " * @param {string} extension",
+            " * @returns {string}",
+            " */",
+            "function filenameFor(slug, extension) {",
+            "    return `${slug}.${extension}`;",
+            "}"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "definition": "filenameFor",
+          "before": [
+            {
+              "file": "packages/bench/src/contracts/exporterContract.cjs",
+              "needle": "function filenameFor("
+            }
+          ],
+          "after": [
+            {
+              "file": "packages/bench/src/contracts/exporterContract.cjs",
+              "needle": "function filenameFor("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "metric-lines-renamed",
+      "kind": "renamed",
+      "changes": [
+        {
+          "file": "packages/app/src/seed.js",
+          "replace": [
+            "export function metricLines(state) {"
+          ],
+          "with": [
+            "export function metricRows(state) {"
+          ]
+        },
+        {
+          "file": "packages/app/src/main.js",
+          "replace": [
+            "import { metricLines, ruleLine, summarize } from \"./seed.js\";"
+          ],
+          "with": [
+            "import { metricRows, ruleLine, summarize } from \"./seed.js\";"
+          ]
+        },
+        {
+          "file": "packages/app/src/main.js",
+          "replace": [
+            "        for (const line of metricLines(state)) {"
+          ],
+          "with": [
+            "        for (const line of metricRows(state)) {"
+          ]
+        },
+        {
+          "file": "packages/app/tests/console.test.js",
+          "replace": [
+            "import { metricLines, ruleLine, summarize } from \"@atelier/app/seed.js\";"
+          ],
+          "with": [
+            "import { metricRows, ruleLine, summarize } from \"@atelier/app/seed.js\";"
+          ]
+        },
+        {
+          "file": "packages/app/tests/console.test.js",
+          "replace": [
+            "        assert.equal(metricLines(state).length, 16);"
+          ],
+          "with": [
+            "        assert.equal(metricRows(state).length, 16);"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "definition": "metricLines",
+          "before": [
+            {
+              "file": "packages/app/src/seed.js",
+              "needle": "export function metricLines("
+            }
+          ],
+          "after": []
+        },
+        {
+          "definition": "metricRows",
+          "before": [],
+          "after": [
+            {
+              "file": "packages/app/src/seed.js",
+              "needle": "export function metricRows("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rule-line-deleted",
+      "kind": "deleted",
+      "changes": [
+        {
+          "file": "packages/app/src/seed.js",
+          "replace": [
+            "/**",
+            " * How many of the 48 rules hold on the seed.",
+            " *",
+            " * @param {import(\"./state.js\").AppState} state",
+            " * @returns {string}",
+            " */",
+            "export function ruleLine(state) {",
+            "    return `rules: ${RuleRegistry.satisfied(state.data).length}/${RuleRegistry.RULES.length} satisfied`;",
+            "}"
+          ],
+          "with": []
+        }
+      ],
+      "questions": [
+        {
+          "definition": "ruleLine",
+          "before": [
+            {
+              "file": "packages/app/src/seed.js",
+              "needle": "export function ruleLine("
+            }
+          ],
+          "after": []
+        }
+      ]
+    },
+    {
+      "id": "filename-for-new-caller",
+      "kind": "caller_added",
+      "changes": [
+        {
+          "file": "packages/bench/src/support/abstractExporter.cjs",
+          "replace": [
+            "class AbstractExporter {"
+          ],
+          "with": [
+            "/**",
+            " * @param {string} slug",
+            " * @returns {string}",
+            " */",
+            "function archiveName(slug) {",
+            "    return filenameFor(slug, \"zip\");",
+            "}",
+            "",
+            "class AbstractExporter {"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "callers": "filenameFor",
+          "before": [
+            "filename"
+          ],
+          "after": [
+            "filename",
+            "archiveName"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "closing-note-added",
+      "kind": "file_added",
+      "changes": [
+        {
+          "file": "packages/app/src/closingNote.js",
+          "create": [
+            "/**",
+            " * The last line of a printed report.",
+            " *",
+            " * @param {string} title",
+            " * @returns {string}",
+            " */",
+            "export function endOfReport(title) {",
+            "    return `end of ${title}`;",
+            "}"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "definition": "endOfReport",
+          "before": [],
+          "after": [
+            {
+              "file": "packages/app/src/closingNote.js",
+              "needle": "export function endOfReport("
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

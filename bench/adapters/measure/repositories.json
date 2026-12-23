@@ -1,0 +1,29 @@
+[
+  {
+    "name": "vercel/next.js",
+    "commit": "975316f40fa35190800c810527eeeeba42f09310",
+    "tag": "v16.5.3"
+  },
+  {
+    "name": "symfony/symfony",
+    "commit": "cd1c1bf30d174f7c2c469e864a119d9fb51e9b4e",
+    "tag": "v8.2.2"
+  },
+  {
+    "name": "filamentphp/filament",
+    "commit": "67aa040376826cb34ff627a16a54352d95050eee",
+    "tag": "v5.12.7"
+  },
+  {
+    "name": "django/django",
+    "commit": "1a001208b0b9d79b15b27ca04d94f31f3d55d5ea"
+  },
+  {
+    "name": "laravel/framework",
+    "commit": "a659f095965b7afc2608217f16d7cd213169a24f"
+  },
+  {
+    "name": "nestjs/nest",
+    "commit": "61b035108adfd216ac9e23c3a6689fa867b30aa6"
+  }
+]

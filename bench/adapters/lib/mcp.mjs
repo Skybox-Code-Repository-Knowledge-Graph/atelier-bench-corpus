@@ -1,12 +1,13 @@
 // A minimal MCP client over stdio: newline-delimited JSON-RPC 2.0. Node built-ins only.
 
 import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { createInterface } from "node:readline";
 
 export class McpStdioClient {
-    /** Spawn `command args` with `env` and complete the MCP handshake. */
-    static async start(command, args, { env = process.env, clientName = "atelier-bench-adapter", timeoutMs = 60000 } = {}) {
-        const client = new McpStdioClient(command, args, env, timeoutMs);
+    /** Spawn `command args` with `env`, in `cwd`, and complete the MCP handshake. */
+    static async start(command, args, { env = process.env, cwd, clientName = "atelier-bench-adapter", timeoutMs = 60000 } = {}) {
+        const client = new McpStdioClient(command, args, env, timeoutMs, cwd);
         await client.request("initialize", {
             protocolVersion: "2025-06-18",
             capabilities: {},
@@ -16,14 +17,14 @@ export class McpStdioClient {
         return client;
     }
 
-    constructor(command, args, env, timeoutMs) {
+    constructor(command, args, env, timeoutMs, cwd) {
         this.timeoutMs = timeoutMs;
         this.pending = new Map();
         this.nextId = 1;
         this.stderr = "";
         this.exited = null;
 
-        this.child = spawn(command, args, { env, stdio: ["pipe", "pipe", "pipe"] });
+        this.child = spawn(command, args, { env, cwd, stdio: ["pipe", "pipe", "pipe"] });
         this.child.stderr.on("data", (chunk) => {
             this.stderr = (this.stderr + chunk).slice(-4000);
         });
@@ -92,5 +93,12 @@ export class McpStdioClient {
             this.child.stdin.end();
             this.child.kill();
         }
+    }
+
+    /** Close, and wait until the server's process has ended. */
+    async end() {
+        const ended = this.exited ? null : once(this.child, "exit");
+        this.close();
+        await ended;
     }
 }

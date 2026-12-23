@@ -22,18 +22,25 @@ import process from "node:process";
 import { questionOf } from "../lib/question.mjs";
 import { copyTarget, resolveTarget, uncopiedWarning } from "../lib/target.mjs";
 import { askCbm, parseEnvelope } from "./ask.mjs";
+import { PROTOCOL, STATE_DIRS, environment, indexCommand, indexReport, versionOf } from "./tool.mjs";
 
 const USAGE = "usage: run.mjs (--lane <lane> | --root <dir>) --cbm <binary> --version <x.y.z> --out <file> [--keep-work <dir>]";
 
 process.exit(await main(process.argv.slice(2)));
 
+/** Run the cbm command line; what it printed and its exit code or signal. */
+function runCbm(binary, env, { args, input }) {
+    const result = spawnSync(binary, args, { env, input, encoding: "utf8", maxBuffer: 1 << 28, timeout: 120000 });
+    if (result.error) {
+        throw new Error(`${args.at(-1)} failed: ${result.error.message}`);
+    }
+    return { status: result.status ?? result.signal, stdout: result.stdout, stderr: result.stderr };
+}
+
 /** Run one cbm tool; the envelope's text and error flag, as `{ text, isError }`. */
 function callTool(binary, env, tool, args) {
-    const result = spawnSync(binary, ["cli", "--json", tool], { env, input: JSON.stringify(args), encoding: "utf8", maxBuffer: 1 << 28, timeout: 120000 });
-    if (result.error) {
-        throw new Error(`${tool} failed: ${result.error.message}`);
-    }
-    return parseEnvelope(result.stdout, tool, result.status ?? result.signal, result.stderr);
+    const { status, stdout, stderr } = runCbm(binary, env, { args: ["cli", "--json", tool], input: JSON.stringify(args) });
+    return parseEnvelope(stdout, tool, status, stderr);
 }
 
 async function main(args) {
@@ -55,8 +62,7 @@ async function main(args) {
     const { laneRoot, tasks } = target;
 
     const binary = resolve(options.cbm);
-    const reported = spawnSync(binary, ["--version"], { encoding: "utf8" });
-    const version = (reported.stdout ?? "").match(/^codebase-memory-mcp (\S+)/m)?.[1];
+    const version = versionOf(binary);
     if (version !== options.version) {
         return fail(`${binary} reports version ${version ?? "(none)"}, pinned ${options.version}`);
     }
@@ -65,10 +71,10 @@ async function main(args) {
     const copy = join(work, target.copyName);
     const home = join(work, "home");
     const project = target.repoName;
-    const env = { ...process.env, HOME: home, XDG_CACHE_HOME: join(home, ".cache"), XDG_CONFIG_HOME: join(home, ".config"), NO_COLOR: "1" };
+    const env = environment(home);
 
     try {
-        const { problem } = copyTarget(laneRoot, copy, [".codebase-memory"], [home]);
+        const { problem } = copyTarget(laneRoot, copy, STATE_DIRS, [home]);
         if (problem) {
             return fail(problem);
         }
@@ -79,20 +85,11 @@ async function main(args) {
         mkdirSync(home, { recursive: true });
 
         const started = Date.now();
-        let indexed;
-        try {
-            indexed = callTool(binary, env, "index_repository", { repo_path: copy, name: project });
-        } catch (error) {
-            return fail(`index_repository: ${error.message}`);
-        }
         let report;
         try {
-            report = JSON.parse(indexed.text);
-        } catch {
-            return fail(`index_repository reply is not JSON: ${indexed.text.slice(0, 300)}`);
-        }
-        if (indexed.isError || report.status !== "indexed" || report.project !== project) {
-            return fail(`index_repository: ${indexed.text.slice(0, 300)}`);
+            report = indexReport(runCbm(binary, env, indexCommand(copy, project)), project);
+        } catch (error) {
+            return fail(error.message);
         }
         const indexSeconds = Math.round((Date.now() - started) / 1000);
 
@@ -120,7 +117,7 @@ async function main(args) {
             tool: { name: "codebase-memory-mcp", version },
             lane: target.lane,
             scope: "lane",
-            protocol: { definition: "raw", resolution: "raw", "import-precision": "raw", document_symbol: "file", "parse-negative": "file", diagnostics: "file" },
+            protocol: PROTOCOL,
             run: { tool_calls: calls },
             answers,
         };

@@ -1,0 +1,225 @@
+{
+  "lane": "rust",
+  "edits": [
+    {
+      "id": "label-widths-moved",
+      "kind": "moved",
+      "changes": [
+        {
+          "file": "crates/atelier-core/src/support/borrowed.rs",
+          "replace": [
+            "/// Higher-ranked bound: `f` must accept a `&str` of ANY lifetime.",
+            "pub fn apply_all<F>(items: &[&str], f: F) -> Vec<usize>",
+            "where",
+            "    F: for<'x> Fn(&'x str) -> usize,",
+            "{",
+            "    items.iter().map(|item| f(item)).collect()",
+            "}",
+            "",
+            "/// Call site for both: a view over each label, then the HRTB helper.",
+            "pub fn label_widths(labels: &[&str]) -> Vec<usize> {",
+            "    let views: Vec<Borrowed<'_>> = labels.iter().map(|label| Borrowed::new(label)).collect();",
+            "    let borrowed: Vec<&str> = views.iter().map(|view| view.label()).collect();",
+            "",
+            "    apply_all(&borrowed, str::len)",
+            "}"
+          ],
+          "with": [
+            "/// Call site for both: a view over each label, then the HRTB helper.",
+            "pub fn label_widths(labels: &[&str]) -> Vec<usize> {",
+            "    let views: Vec<Borrowed<'_>> = labels.iter().map(|label| Borrowed::new(label)).collect();",
+            "    let borrowed: Vec<&str> = views.iter().map(|view| view.label()).collect();",
+            "",
+            "    apply_all(&borrowed, str::len)",
+            "}",
+            "",
+            "/// Higher-ranked bound: `f` must accept a `&str` of ANY lifetime.",
+            "pub fn apply_all<F>(items: &[&str], f: F) -> Vec<usize>",
+            "where",
+            "    F: for<'x> Fn(&'x str) -> usize,",
+            "{",
+            "    items.iter().map(|item| f(item)).collect()",
+            "}"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "definition": "label_widths",
+          "before": [
+            {
+              "file": "crates/atelier-core/src/support/borrowed.rs",
+              "needle": "pub fn label_widths("
+            }
+          ],
+          "after": [
+            {
+              "file": "crates/atelier-core/src/support/borrowed.rs",
+              "needle": "pub fn label_widths("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "metric-lines-renamed",
+      "kind": "renamed",
+      "changes": [
+        {
+          "file": "crates/atelier-app/src/seed.rs",
+          "replace": [
+            "pub fn metric_lines(state: &AppState) -> Vec<String> {"
+          ],
+          "with": [
+            "pub fn metric_rows(state: &AppState) -> Vec<String> {"
+          ]
+        },
+        {
+          "file": "crates/atelier-app/tests/console.rs",
+          "replace": [
+            "    assert_eq!(atelier_app::seed::metric_lines(&state).len(), 16);"
+          ],
+          "with": [
+            "    assert_eq!(atelier_app::seed::metric_rows(&state).len(), 16);"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "definition": "metric_lines",
+          "before": [
+            {
+              "file": "crates/atelier-app/src/seed.rs",
+              "needle": "pub fn metric_lines("
+            }
+          ],
+          "after": []
+        },
+        {
+          "definition": "metric_rows",
+          "before": [],
+          "after": [
+            {
+              "file": "crates/atelier-app/src/seed.rs",
+              "needle": "pub fn metric_rows("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "label-widths-deleted",
+      "kind": "deleted",
+      "changes": [
+        {
+          "file": "crates/atelier-core/src/support/borrowed.rs",
+          "replace": [
+            "/// Call site for both: a view over each label, then the HRTB helper.",
+            "pub fn label_widths(labels: &[&str]) -> Vec<usize> {",
+            "    let views: Vec<Borrowed<'_>> = labels.iter().map(|label| Borrowed::new(label)).collect();",
+            "    let borrowed: Vec<&str> = views.iter().map(|view| view.label()).collect();",
+            "",
+            "    apply_all(&borrowed, str::len)",
+            "}"
+          ],
+          "with": []
+        }
+      ],
+      "questions": [
+        {
+          "definition": "label_widths",
+          "before": [
+            {
+              "file": "crates/atelier-core/src/support/borrowed.rs",
+              "needle": "pub fn label_widths("
+            }
+          ],
+          "after": []
+        }
+      ]
+    },
+    {
+      "id": "apply-all-new-caller",
+      "kind": "caller_added",
+      "changes": [
+        {
+          "file": "crates/atelier-core/src/support/borrowed.rs",
+          "replace": [
+            "/// Call site for both: a view over each label, then the HRTB helper.",
+            "pub fn label_widths(labels: &[&str]) -> Vec<usize> {",
+            "    let views: Vec<Borrowed<'_>> = labels.iter().map(|label| Borrowed::new(label)).collect();",
+            "    let borrowed: Vec<&str> = views.iter().map(|view| view.label()).collect();",
+            "",
+            "    apply_all(&borrowed, str::len)",
+            "}"
+          ],
+          "with": [
+            "/// Call site for both: a view over each label, then the HRTB helper.",
+            "pub fn label_widths(labels: &[&str]) -> Vec<usize> {",
+            "    let views: Vec<Borrowed<'_>> = labels.iter().map(|label| Borrowed::new(label)).collect();",
+            "    let borrowed: Vec<&str> = views.iter().map(|view| view.label()).collect();",
+            "",
+            "    apply_all(&borrowed, str::len)",
+            "}",
+            "",
+            "/// Bytes of every label together.",
+            "pub fn label_bytes(labels: &[&str]) -> usize {",
+            "    apply_all(labels, str::len).iter().sum()",
+            "}"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "callers": "apply_all",
+          "before": [
+            "label_widths"
+          ],
+          "after": [
+            "label_widths",
+            "label_bytes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "closing-note-added",
+      "kind": "file_added",
+      "changes": [
+        {
+          "file": "crates/atelier-core/src/support/closing_note.rs",
+          "create": [
+            "//! The last line of a printed report.",
+            "",
+            "/// Names the report that ends here.",
+            "pub fn end_of_report(title: &str) -> String {",
+            "    format!(\"end of {title}\")",
+            "}"
+          ]
+        },
+        {
+          "file": "crates/atelier-core/src/support/mod.rs",
+          "replace": [
+            "pub mod borrowed;"
+          ],
+          "with": [
+            "pub mod borrowed;",
+            "pub mod closing_note;"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "definition": "end_of_report",
+          "before": [],
+          "after": [
+            {
+              "file": "crates/atelier-core/src/support/closing_note.rs",
+              "needle": "pub fn end_of_report("
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
