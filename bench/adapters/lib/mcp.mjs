@@ -106,8 +106,11 @@ export class McpStdioClient {
         const signal = (name) => {
             try {
                 return process.kill(-this.child.pid, name);
-            } catch {
-                return false;
+            } catch (error) {
+                // Only ESRCH says the group is gone. EPERM says it is there and takes no signal from us:
+                // macOS answers so while an ended process waits to be reaped, as does a live process of
+                // another user.
+                return error.code !== "ESRCH";
             }
         };
         this.close();
