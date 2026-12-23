@@ -1,0 +1,1041 @@
+{
+    "version": 1,
+    "lane": "koel",
+    "corpus": "atelier-bench-corpus",
+    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. Scope: the front end under resources/assets/js, its .vue and .ts files, specs included. The PHP back end is not asked about, and a name that the two halves share is only keyed on the front-end side. A .vue file holds up to three languages. A needle comes from the template or the script, never from a style block, and a CSS class of the asked name is no site. A component has no declaration line of its own: its file is its declaration. So no task asks for the definition of a component, and references to one are asked at an import line of it. references tasks: a site is a line. exact_count is the number of lines that name the asked symbol (from.symbol) and resolve to the declaration on the from line, or, for a component, to the component that the from line imports, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). No component asked about is imported under another name. Counted: imports, calls, type positions, a function passed on as a value, and specs. A use in a template is a site like one in the script: a tag that names a component, its closing tag when that stands on another line, a bound expression, an event handler and an interpolation. A template can write a name in PascalCase or camelCase, or in kebab-case, and both spellings name the same component, prop, model or event; both were searched. The attribute that sets a prop is a site of the prop, and the @name of a listener a site of the event. An event has no name but a string, so for an event, and only there, the string in emit('name') is a site. Not counted: the from line itself, comments, the path string of an import, any other string literal, the title of a describe block, a longer name that contains the asked one, and lines that name a different declaration of the same name. optional_sites names what a tool may return or not: the key in the object that a spec puts in place of a mocked module. definition and resolution tasks: the answer is the declaration, never the import that brings it in. known_sites of a definition holds lines that also carry the name on its way there and may be returned beside the answer: a destructuring of what a composable returns, a defineExpose list, an import that renames, and, for a name registered on the application, the other registrations of it, the test harness included, and the directive object. A prop, a model and an event are declared where defineProps, defineModel and defineEmits name them. A slot is declared at the <slot> element of the component that is given the content. Kind string_key: a component or directive registered on the application by a string; the answer is the registration in app.ts, the application that the asked component runs in. A call through playback(type) resolves by the type map of playbackManager.ts: 'radio' to RadioPlaybackService, 'current' to the abstract base class. A declaration in types.d.ts is global and is used without an import. implementation tasks: exact_count counts the classes that extend the asked class, or the methods of those classes that carry out the asked abstract method. An object that a spec casts to the class is not an implementation. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. A call through a template ref counts as a call of the exposed method. A function passed on without a call is a reference, not a call. hover tasks: the text is from the comment above the declaration and stands on no other one. must_not_include names real look-alikes, a declaration or a use of the same name elsewhere. Generated and vendored files hold no site and no answer of a task here: the built and static files under public, resources/assets/css/vendor and resources/views/vendor. The declarations that vue's compiler makes for a component (the props, emits and exposed types) are in no file and are keyed at the source line they come from.",
+    "tasks": [
+        {
+            "id": "def-template-handler",
+            "surface": "definition",
+            "note": "The handler is named only in the template; the event beside it has the kebab-case name user-change.",
+            "from": {
+                "file": "resources/assets/js/components/ui/equalizer/Equalizer.vue",
+                "needle": "@user-change=\"onUserChange\"",
+                "symbol": "onUserChange"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/ui/equalizer/Equalizer.vue",
+                "needle": "const onUserChange = () => {"
+            }
+        },
+        {
+            "id": "def-exposed-method",
+            "surface": "definition",
+            "note": "Called through a template ref on another component, which hands the method out with defineExpose.",
+            "from": {
+                "file": "resources/assets/js/components/ui/equalizer/Equalizer.vue",
+                "needle": "await bandsRef.value?.loadPreset(equalizerStore.getPresetById(id)",
+                "symbol": "loadPreset"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/ui/equalizer/EqualizerBands.vue",
+                "needle": "const loadPreset = async (preset: EqualizerPreset, audioBands: Band[]) => {",
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerBands.vue",
+                        "needle": "defineExpose({ loadPreset, getPreamp })"
+                    }
+                ],
+                "must_not_include": [
+                    "visualizers/projectm/index.ts"
+                ]
+            }
+        },
+        {
+            "id": "def-emitted-event",
+            "surface": "definition",
+            "note": "Asked at the event, the first dismiss of the line: the child declares it. Child and parent each have a function dismiss too.",
+            "from": {
+                "file": "resources/assets/js/components/ui/message-toaster/MessageToaster.vue",
+                "needle": "@dismiss=\"dismiss(message.id)\"",
+                "symbol": "dismiss",
+                "occurrence": 1
+            },
+            "expect": {
+                "file": "resources/assets/js/components/ui/message-toaster/MessageToast.vue",
+                "needle": "(e: 'dismiss', message: ToastMessage): void",
+                "must_not_include": [
+                    "const dismiss = () => {",
+                    "const dismiss = (id: string) => {"
+                ]
+            }
+        },
+        {
+            "id": "def-prop-from-attribute",
+            "surface": "definition",
+            "note": "The attribute is kebab-case, the prop camelCase. The value bound to it is a computed of the same name in the parent.",
+            "from": {
+                "file": "resources/assets/js/components/ui/equalizer/Equalizer.vue",
+                "needle": ":custom-selected=\"customSelected\"",
+                "symbol": "custom-selected"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/ui/equalizer/EqualizerHeader.vue",
+                "needle": "customSelected: boolean",
+                "must_not_include": [
+                    "const customSelected = computed("
+                ]
+            }
+        },
+        {
+            "id": "def-v-model-argument",
+            "surface": "definition",
+            "note": "The argument of v-model names a model of the child; the ref bound to it has the same name in camelCase.",
+            "from": {
+                "file": "resources/assets/js/components/playlist/smart-playlist/EditSmartPlaylistForm.vue",
+                "needle": "<SmartPlaylistFormTabs v-model:rule-groups=\"ruleGroups\">",
+                "symbol": "rule-groups"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/playlist/smart-playlist/SmartPlaylistFormTabs.vue",
+                "needle": "const ruleGroups = defineModel<SmartPlaylistRuleGroup[]>('ruleGroups', { required: true })",
+                "must_not_include": [
+                    "const ruleGroups = ref<SmartPlaylistRuleGroup[]>"
+                ]
+            }
+        },
+        {
+            "id": "def-composable-function",
+            "surface": "definition",
+            "note": "The template names a function that script setup destructures from a composable.",
+            "from": {
+                "file": "resources/assets/js/components/ui/lyrics/LyricsPane.vue",
+                "needle": "@click=\"openLyricsOverlay\"",
+                "symbol": "openLyricsOverlay"
+            },
+            "expect": {
+                "file": "resources/assets/js/composables/useLyricsOverlay.ts",
+                "needle": "openLyricsOverlay: () => (isLyricsOverlayOpen.value = true),",
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/ui/lyrics/LyricsPane.vue",
+                        "needle": "const { openLyricsOverlay, closeLyricsOverlay } = useLyricsOverlay()"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-store-method",
+            "surface": "definition",
+            "note": "The second toggleFavorite of the line, the method of the store. Four other stores have one of the same name.",
+            "from": {
+                "file": "resources/assets/js/components/radio/RadioStationCard.vue",
+                "needle": "const toggleFavorite = () => radioStationStore.toggleFavorite(station.value)",
+                "symbol": "toggleFavorite",
+                "occurrence": 2
+            },
+            "expect": {
+                "file": "resources/assets/js/stores/radioStationStore.ts",
+                "needle": "toggleFavorite: async (station: Reactive<RadioStation>) => {",
+                "must_not_include": [
+                    "resources/assets/js/stores/albumStore.ts",
+                    "resources/assets/js/stores/artistStore.ts",
+                    "resources/assets/js/stores/playableStore.ts",
+                    "resources/assets/js/stores/podcastStore.ts"
+                ]
+            }
+        },
+        {
+            "id": "def-named-slot",
+            "surface": "definition",
+            "note": "The slot is declared by the component around the template. SearchResultBlock declares one of the same name.",
+            "from": {
+                "file": "resources/assets/js/components/screens/home/PlayableShelf.vue",
+                "needle": "<template #actions>",
+                "symbol": "actions"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/ui/ShelfSection.vue",
+                "needle": "<slot name=\"actions\" />",
+                "must_not_include": [
+                    "screens/search/SearchResultBlock.vue"
+                ]
+            }
+        },
+        {
+            "id": "def-global-component",
+            "surface": "definition",
+            "note": "No import: the tag is registered on the application by name. The second application and the test harness register the same name.",
+            "from": {
+                "file": "resources/assets/js/components/ui/FavoriteButton.vue",
+                "needle": "<Icon :icon=\"favorite ? faHeart : faEmptyHeart\" :size=\"iconSize\" />",
+                "symbol": "Icon"
+            },
+            "expect": {
+                "file": "resources/assets/js/app.ts",
+                "needle": ".component('Icon', FontAwesomeIcon)",
+                "kind": "string_key",
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/remote/app.ts",
+                        "needle": "createApp(App).component('Icon', FontAwesomeIcon).mount('#app')"
+                    },
+                    {
+                        "file": "resources/assets/js/__tests__/TestHarness.ts",
+                        "needle": "Icon: this.stub('Icon'),"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-global-directive",
+            "surface": "definition",
+            "note": "Written v-koel-tooltip in a template, registered as koel-tooltip.",
+            "from": {
+                "file": "resources/assets/js/components/ui/RepeatModeSwitch.vue",
+                "needle": "v-koel-tooltip",
+                "symbol": "koel-tooltip"
+            },
+            "expect": {
+                "file": "resources/assets/js/app.ts",
+                "needle": ".directive('koel-tooltip', tooltip)",
+                "kind": "string_key",
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/directives/tooltip.ts",
+                        "needle": "export const tooltip: Directive = {"
+                    },
+                    {
+                        "file": "resources/assets/js/__tests__/TestHarness.ts",
+                        "needle": "'koel-tooltip': {},"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-abstract-method",
+            "surface": "definition",
+            "note": "playback('current') is typed as the abstract base class or null, so the answer is the abstract declaration.",
+            "from": {
+                "file": "resources/assets/js/components/layout/app-footer/AudioPlayer.vue",
+                "needle": "const seekToStart = () => playback('current')?.seekTo(0)",
+                "symbol": "seekTo"
+            },
+            "expect": {
+                "file": "resources/assets/js/services/BasePlaybackService.ts",
+                "needle": "public abstract seekTo(position: number): void",
+                "must_not_include": [
+                    "resources/assets/js/services/QueuePlaybackService.ts",
+                    "resources/assets/js/services/RadioPlaybackService.ts"
+                ]
+            }
+        },
+        {
+            "id": "def-renamed-import",
+            "surface": "definition",
+            "note": "The template names the constant as the import of this file renames it.",
+            "from": {
+                "file": "resources/assets/js/components/ui/equalizer/EqualizerHeader.vue",
+                "needle": "<option v-for=\"preset in builtInPresets\" :key=",
+                "symbol": "builtInPresets"
+            },
+            "expect": {
+                "file": "resources/assets/js/config/audio.ts",
+                "needle": "export const equalizerPresets: EqualizerPreset[] = [",
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerHeader.vue",
+                        "needle": "import { equalizerPresets as builtInPresets } from '@/config/audio'"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-type-from-component",
+            "surface": "definition",
+            "note": "The type is exported by the script of another component.",
+            "from": {
+                "file": "resources/assets/js/components/screens/settings/SettingsSectionNav.vue",
+                "needle": "sectionGroups: SettingsSectionGroup[]",
+                "symbol": "SettingsSectionGroup"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/screens/SettingsScreen.vue",
+                "needle": "export interface SettingsSectionGroup {"
+            }
+        },
+        {
+            "id": "resolution-handler-beside-event",
+            "surface": "resolution",
+            "note": "The same line as def-emitted-event, asked at the second dismiss: the function of this component.",
+            "from": {
+                "file": "resources/assets/js/components/ui/message-toaster/MessageToaster.vue",
+                "needle": "@dismiss=\"dismiss(message.id)\"",
+                "symbol": "dismiss",
+                "occurrence": 2
+            },
+            "expect": {
+                "candidate": {
+                    "file": "resources/assets/js/components/ui/message-toaster/MessageToaster.vue",
+                    "needle": "const dismiss = (id: string) => {"
+                },
+                "must_not_include": [
+                    "message-toaster/MessageToast.vue"
+                ]
+            }
+        },
+        {
+            "id": "resolution-wrapped-library-function",
+            "surface": "resolution",
+            "note": "The project wraps the function of the same name that vue exports, and this file imports the wrapper.",
+            "from": {
+                "file": "resources/assets/js/components/radio/RadioStationCard.vue",
+                "needle": "const FavoriteButton = defineAsyncComponent(() =>",
+                "symbol": "defineAsyncComponent"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "resources/assets/js/utils/helpers.ts",
+                    "needle": "export const defineAsyncComponent = (loader: AsyncComponentLoader, loadingComponent?: Component) => {"
+                },
+                "must_not_include": [
+                    "defineAsyncComponent as baseDefineAsyncComponent"
+                ]
+            }
+        },
+        {
+            "id": "resolution-ambient-type",
+            "surface": "resolution",
+            "note": "A global type without an import; the component file it is used in has the same name.",
+            "from": {
+                "file": "resources/assets/js/components/playlist/smart-playlist/SmartPlaylistRuleGroup.vue",
+                "needle": "const mutatedGroup = reactive<SmartPlaylistRuleGroup>(",
+                "symbol": "SmartPlaylistRuleGroup"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "resources/assets/js/types.d.ts",
+                    "needle": "interface SmartPlaylistRuleGroup {"
+                },
+                "must_not_include": [
+                    "smart-playlist/SmartPlaylistRuleGroup.vue"
+                ]
+            }
+        },
+        {
+            "id": "resolution-service-by-key",
+            "surface": "resolution",
+            "note": "The string picks the service through a type map: 'radio' is RadioPlaybackService.",
+            "from": {
+                "file": "resources/assets/js/composables/usePlaybackToggle.ts",
+                "needle": "await playback('radio').toggle()",
+                "symbol": "toggle"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "resources/assets/js/services/RadioPlaybackService.ts",
+                    "needle": "async toggle() {"
+                },
+                "must_not_include": [
+                    "resources/assets/js/services/QueuePlaybackService.ts",
+                    "resources/assets/js/services/BasePlaybackService.ts"
+                ]
+            }
+        },
+        {
+            "id": "refs-component-hook-slot",
+            "surface": "references",
+            "note": "A component with no declaration line, so asked at an import. Search: whole word HookSlot, and hook-slot, which has no hit.",
+            "from": {
+                "file": "resources/assets/js/App.vue",
+                "needle": "import HookSlot from '@/components/utils/HookSlot.vue'",
+                "symbol": "HookSlot",
+                "occurrence": 1
+            },
+            "expect": {
+                "exact_count": 9,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/App.vue",
+                        "needle": "<HookSlot name=\"app.top\" />"
+                    },
+                    {
+                        "file": "resources/assets/js/components/auth/Auth.vue",
+                        "needle": "<HookSlot name=\"login-form.footer\" />"
+                    },
+                    {
+                        "file": "resources/assets/js/components/auth/Auth.vue",
+                        "needle": "import HookSlot from '@/components/utils/HookSlot.vue'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/invitation/AcceptInvitation.vue",
+                        "needle": "<HookSlot :context=\"{ email: userProspect.email }\""
+                    },
+                    {
+                        "file": "resources/assets/js/components/invitation/AcceptInvitation.vue",
+                        "needle": "import HookSlot from '@/components/utils/HookSlot.vue'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/profile-preferences/ProfileSection.vue",
+                        "needle": "<HookSlot name=\"profile-tab.footer\" />"
+                    },
+                    {
+                        "file": "resources/assets/js/components/profile-preferences/ProfileSection.vue",
+                        "needle": "import HookSlot from '@/components/utils/HookSlot.vue'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/ScreenBase.vue",
+                        "needle": "<HookSlot :context=\"{ screen: getCurrentScreen() }\""
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/ScreenBase.vue",
+                        "needle": "import HookSlot from '@/components/utils/HookSlot.vue'"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-component-with-closing-tags",
+            "surface": "references",
+            "note": "Each use has a closing tag on a line of its own. Search: whole word ExcerptResultBlock, and excerpt-result-block, which has no hit.",
+            "from": {
+                "file": "resources/assets/js/components/screens/search/PlayableExcerptResultsBlock.vue",
+                "needle": "import ExcerptResultBlock from '@/components/screens/search/ExcerptResultBlock.vue'",
+                "symbol": "ExcerptResultBlock",
+                "occurrence": 1
+            },
+            "expect": {
+                "exact_count": 8,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/screens/search/PlayableExcerptResultsBlock.vue",
+                        "needle": "<ExcerptResultBlock>"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/search/PlayableExcerptResultsBlock.vue",
+                        "needle": "</ExcerptResultBlock>"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/search/PodcastExcerptResultsBlock.vue",
+                        "needle": "<ExcerptResultBlock>"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/search/PodcastExcerptResultsBlock.vue",
+                        "needle": "</ExcerptResultBlock>"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/search/PodcastExcerptResultsBlock.vue",
+                        "needle": "import ExcerptResultBlock from '@/components/screens/search/ExcerptResultBlock.vue'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/search/RadioStationExcerptResultsBlock.vue",
+                        "needle": "<ExcerptResultBlock>"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/search/RadioStationExcerptResultsBlock.vue",
+                        "needle": "</ExcerptResultBlock>"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/search/RadioStationExcerptResultsBlock.vue",
+                        "needle": "import ExcerptResultBlock from '@/components/screens/search/ExcerptResultBlock.vue'"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-composable-use-download",
+            "surface": "references",
+            "note": "Search: whole word useDownload. 19 lines, less the declaration and the title of a describe block.",
+            "from": {
+                "file": "resources/assets/js/composables/useDownload.ts",
+                "needle": "export const useDownload = () => {",
+                "symbol": "useDownload"
+            },
+            "expect": {
+                "exact_count": 17,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/album/AlbumContextMenu.vue",
+                        "needle": "import { useDownload } from '@/composables/useDownload'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/album/AlbumContextMenu.vue",
+                        "needle": "const { fromAlbum } = useDownload()"
+                    },
+                    {
+                        "file": "resources/assets/js/components/album/SelectedAlbumsContextMenu.vue",
+                        "needle": "import { useDownload } from '@/composables/useDownload'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/album/SelectedAlbumsContextMenu.vue",
+                        "needle": "const { fromAlbums } = useDownload()"
+                    },
+                    {
+                        "file": "resources/assets/js/components/artist/ArtistContextMenu.vue",
+                        "needle": "import { useDownload } from '@/composables/useDownload'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/artist/ArtistContextMenu.vue",
+                        "needle": "const { fromArtist } = useDownload()"
+                    },
+                    {
+                        "file": "resources/assets/js/components/artist/SelectedArtistsContextMenu.vue",
+                        "needle": "import { useDownload } from '@/composables/useDownload'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/artist/SelectedArtistsContextMenu.vue",
+                        "needle": "const { fromArtists } = useDownload()"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playable/FavoritesContextMenu.vue",
+                        "needle": "import { useDownload } from '@/composables/useDownload'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playable/FavoritesContextMenu.vue",
+                        "needle": "const { fromFavorites } = useDownload()"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playable/context-menu/ManageItems.vue",
+                        "needle": "import { useDownload } from '@/composables/useDownload'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playable/context-menu/ManageItems.vue",
+                        "needle": "const { fromPlayables } = useDownload()"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playlist/PlaylistContextMenu.vue",
+                        "needle": "import { useDownload } from '@/composables/useDownload'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playlist/PlaylistContextMenu.vue",
+                        "needle": "const { fromPlaylist } = useDownload()"
+                    },
+                    {
+                        "file": "resources/assets/js/composables/useDownload.spec.ts",
+                        "needle": "import { useDownload } from './useDownload'"
+                    },
+                    {
+                        "file": "resources/assets/js/composables/useDownload.spec.ts",
+                        "needle": "let download: ReturnType<typeof useDownload> | null = null"
+                    },
+                    {
+                        "file": "resources/assets/js/composables/useDownload.spec.ts",
+                        "needle": "download = useDownload()"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-force-reload-window",
+            "surface": "references",
+            "note": "One use hands the function over without calling it. Search: whole word forceReloadWindow.",
+            "from": {
+                "file": "resources/assets/js/utils/helpers.ts",
+                "needle": "export const forceReloadWindow = (): void => {",
+                "symbol": "forceReloadWindow"
+            },
+            "expect": {
+                "exact_count": 12,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/koel-plus/ActivateLicenseForm.vue",
+                        "needle": "import { forceReloadWindow } from '@/utils/helpers'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/koel-plus/ActivateLicenseForm.vue",
+                        "needle": "forceReloadWindow()"
+                    },
+                    {
+                        "file": "resources/assets/js/components/profile-preferences/LastfmIntegration.vue",
+                        "needle": "import { forceReloadWindow } from '@/utils/helpers'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/profile-preferences/LastfmIntegration.vue",
+                        "needle": "forceReloadWindow()"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/settings/BrandingSettingGroup.vue",
+                        "needle": "import { forceReloadWindow } from '@/utils/helpers'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/settings/BrandingSettingGroup.vue",
+                        "needle": "forceReloadWindow()"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/system-notices/UpdateNotification.vue",
+                        "needle": "import { forceReloadWindow } from '@/utils/helpers'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/system-notices/UpdateNotification.vue",
+                        "needle": "handler: forceReloadWindow, primary: true"
+                    },
+                    {
+                        "file": "resources/assets/js/components/utils/GlobalEventListeners.vue",
+                        "needle": "import { forceReloadWindow } from '@/utils/helpers'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/utils/GlobalEventListeners.vue",
+                        "needle": "forceReloadWindow()"
+                    },
+                    {
+                        "file": "resources/assets/js/router.ts",
+                        "needle": "import { forceReloadWindow } from '@/utils/helpers'"
+                    },
+                    {
+                        "file": "resources/assets/js/router.ts",
+                        "needle": "reload && forceReloadWindow()"
+                    }
+                ],
+                "optional_sites": [
+                    {
+                        "file": "resources/assets/js/components/ui/system-notices/UpdateNotification.spec.ts",
+                        "needle": "forceReloadWindow: () => forceReloadWindowMock(),"
+                    },
+                    {
+                        "file": "resources/assets/js/components/utils/GlobalEventListeners.spec.ts",
+                        "needle": "forceReloadWindow: vi.fn(),"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-function-from-template",
+            "surface": "references",
+            "note": "The template names the function once. The event dismiss, the CSS class and the function of the parent carry the same name. Search: whole word dismiss in the file; script setup hands the function to no other file.",
+            "from": {
+                "file": "resources/assets/js/components/ui/message-toaster/MessageToast.vue",
+                "needle": "const dismiss = () => {",
+                "symbol": "dismiss"
+            },
+            "expect": {
+                "exact_count": 3,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/ui/message-toaster/MessageToast.vue",
+                        "needle": "@click=\"dismiss\""
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/message-toaster/MessageToast.vue",
+                        "needle": "window.setTimeout(() => dismiss(), remainingTime)"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/message-toaster/MessageToast.vue",
+                        "needle": "      dismiss()"
+                    }
+                ],
+                "must_not_include": [
+                    "components/ui/message-toaster/MessageToaster.vue"
+                ]
+            }
+        },
+        {
+            "id": "refs-emitted-event",
+            "surface": "references",
+            "note": "The component emits the event, and its parent listens at two tags. On the first of them the parent also emits an event of its own with the same name. Search: whole word commit.",
+            "from": {
+                "file": "resources/assets/js/components/ui/equalizer/EqualizerBand.vue",
+                "needle": "(e: 'commit')",
+                "symbol": "commit"
+            },
+            "expect": {
+                "exact_count": 3,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerBand.vue",
+                        "needle": "noUiSlider.on('change', () => emit('commit'))"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerBands.vue",
+                        "needle": "@commit=\"emit('commit')\""
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerBands.vue",
+                        "needle": "@commit=\"onBandCommit\""
+                    }
+                ],
+                "must_not_include": [
+                    "(e: 'commit'): void",
+                    "@commit=\"save\""
+                ]
+            }
+        },
+        {
+            "id": "refs-prop-points",
+            "surface": "references",
+            "note": "Read through props, and set at one tag of the parent. Search: whole word points.",
+            "from": {
+                "file": "resources/assets/js/components/ui/equalizer/EqualizerCurve.vue",
+                "needle": "const props = defineProps<{ points: { x: number; y: number }[] }>()",
+                "symbol": "points"
+            },
+            "expect": {
+                "exact_count": 12,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerCurve.vue",
+                        "needle": "left: props.points[0].x - EXTEND,"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerCurve.vue",
+                        "needle": "firstBand: props.points[0].x,"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerCurve.vue",
+                        "needle": "lastBand: props.points["
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerCurve.vue",
+                        "needle": "right: props.points["
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerCurve.vue",
+                        "needle": "const first = props.points[0]"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerCurve.vue",
+                        "needle": "const second = props.points[1]"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerCurve.vue",
+                        "needle": "const secondLast = props.points["
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerCurve.vue",
+                        "needle": "const last = props.points["
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerCurve.vue",
+                        "needle": "...props.points,"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerBands.vue",
+                        "needle": "<EqualizerCurve :points=\"curvePoints\" />"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerCurve.vue",
+                        "needle": "if (props.points.length < 2) {",
+                        "lines": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-type-from-component",
+            "surface": "references",
+            "note": "Search: whole word SettingsSection.",
+            "from": {
+                "file": "resources/assets/js/components/screens/SettingsScreen.vue",
+                "needle": "export interface SettingsSection extends SettingsTab {",
+                "symbol": "SettingsSection"
+            },
+            "expect": {
+                "exact_count": 8,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/screens/SettingsScreen.vue",
+                        "needle": "const sectionsInAllGroups: SettingsSection[] = ["
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/settings/SettingsSectionNav.vue",
+                        "needle": "import type { SettingsSection, SettingsSectionGroup }"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/settings/SettingsSectionNav.vue",
+                        "needle": "sections: SettingsSection[]"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/settings/SettingsSectionNav.vue",
+                        "needle": "const selectAndFocus = async (section: SettingsSection) => {"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/settings/SettingsSectionNav.spec.ts",
+                        "needle": "import type { SettingsSection, SettingsSectionGroup }"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/settings/SettingsSectionNav.spec.ts",
+                        "needle": "const accountOnly: SettingsSection[] = ["
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/settings/SettingsSectionNav.spec.ts",
+                        "needle": "const withServer: SettingsSection[] = ["
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/settings/SettingsSectionNav.spec.ts",
+                        "needle": "const renderComponent = (sections: SettingsSection[]"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-store-method",
+            "surface": "references",
+            "note": "Search: whole word getPresetById.",
+            "from": {
+                "file": "resources/assets/js/stores/equalizerStore.ts",
+                "needle": "getPresetById: (id: string) =>",
+                "symbol": "getPresetById"
+            },
+            "expect": {
+                "exact_count": 7,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/Equalizer.vue",
+                        "needle": "(equalizerStore.getPresetById(selectedId.value) ?? null)"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/Equalizer.vue",
+                        "needle": "loadPreset(equalizerStore.getPresetById(id)"
+                    },
+                    {
+                        "file": "resources/assets/js/stores/equalizerStore.ts",
+                        "needle": "return this.getPresetById(current.id)"
+                    },
+                    {
+                        "file": "resources/assets/js/stores/equalizerStore.spec.ts",
+                        "needle": "const preset = equalizerStore.getPresetById("
+                    },
+                    {
+                        "file": "resources/assets/js/stores/equalizerStore.spec.ts",
+                        "needle": "expect(equalizerStore.getPresetById('01HCUSTOM'))"
+                    },
+                    {
+                        "file": "resources/assets/js/stores/equalizerStore.spec.ts",
+                        "needle": "expect(equalizerStore.getPresetById('does-not-exist'))"
+                    },
+                    {
+                        "file": "resources/assets/js/stores/equalizerStore.spec.ts",
+                        "needle": "const rock = equalizerStore.getPresetById("
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-playback-service",
+            "surface": "implementation",
+            "note": "Search: whole word BasePlaybackService; every other hit is an import or a type position.",
+            "from": {
+                "file": "resources/assets/js/services/BasePlaybackService.ts",
+                "needle": "export abstract class BasePlaybackService {",
+                "symbol": "BasePlaybackService"
+            },
+            "expect": {
+                "exact_count": 2,
+                "implementations": [
+                    {
+                        "file": "resources/assets/js/services/QueuePlaybackService.ts",
+                        "needle": "export class QueuePlaybackService extends BasePlaybackService {"
+                    },
+                    {
+                        "file": "resources/assets/js/services/RadioPlaybackService.ts",
+                        "needle": "export class RadioPlaybackService extends BasePlaybackService {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-rotate-repeat-mode",
+            "surface": "implementation",
+            "note": "Asked at the abstract declaration. Search: whole word rotateRepeatMode.",
+            "from": {
+                "file": "resources/assets/js/services/BasePlaybackService.ts",
+                "needle": "public abstract rotateRepeatMode(): void",
+                "symbol": "rotateRepeatMode"
+            },
+            "expect": {
+                "exact_count": 2,
+                "implementations": [
+                    {
+                        "file": "resources/assets/js/services/QueuePlaybackService.ts",
+                        "needle": "public rotateRepeatMode() {"
+                    },
+                    {
+                        "file": "resources/assets/js/services/RadioPlaybackService.ts",
+                        "needle": "public rotateRepeatMode(): void {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-rewind-from-component",
+            "surface": "implementation",
+            "note": "Asked at a call in a component, the second rewind of the line; the first is a function of the component. Search: whole word rewind.",
+            "from": {
+                "file": "resources/assets/js/components/mini-player/MiniPlayer.vue",
+                "needle": "const rewind = () => playback('current')?.rewind(10)",
+                "symbol": "rewind",
+                "occurrence": 2
+            },
+            "expect": {
+                "exact_count": 2,
+                "implementations": [
+                    {
+                        "file": "resources/assets/js/services/QueuePlaybackService.ts",
+                        "needle": "public rewind(seconds: number): void {"
+                    },
+                    {
+                        "file": "resources/assets/js/services/RadioPlaybackService.ts",
+                        "needle": "public rewind(): void {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "callers-of-exposed-method",
+            "surface": "call_hierarchy",
+            "note": "Both calls go through a template ref in the parent.",
+            "from": {
+                "file": "resources/assets/js/components/ui/equalizer/EqualizerBand.vue",
+                "needle": "const updateSliderValue = (val: number) => {",
+                "symbol": "updateSliderValue"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerBands.vue",
+                        "needle": "preampBandEl.value?.updateSliderValue(preset.preamp)"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerBands.vue",
+                        "needle": "filterBandEls.value?.[index]?.updateSliderValue(gain)"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "callers-of-clear-silently",
+            "surface": "call_hierarchy",
+            "note": "A store method that one screen calls.",
+            "from": {
+                "file": "resources/assets/js/stores/queueStore.ts",
+                "needle": "clearSilently() {",
+                "symbol": "clearSilently"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "resources/assets/js/components/screens/QueueScreen.vue",
+                        "needle": "queueStore.clearSilently()"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "callers-of-replace-playables",
+            "surface": "call_hierarchy",
+            "note": "Three methods of the same store object call it through this.",
+            "from": {
+                "file": "resources/assets/js/stores/queueStore.ts",
+                "needle": "replacePlayables(playables: Playable[]) {",
+                "symbol": "replacePlayables"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "resources/assets/js/stores/queueStore.ts",
+                        "needle": "this.replacePlayables(playableStore.syncWithVault(savedState.songs))"
+                    },
+                    {
+                        "file": "resources/assets/js/stores/queueStore.ts",
+                        "needle": "this.replacePlayables(playableStore.syncWithVault(playables))"
+                    },
+                    {
+                        "file": "resources/assets/js/stores/queueStore.ts",
+                        "needle": "this.replacePlayables([])"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "calls-from-apply-selection",
+            "surface": "call_hierarchy",
+            "note": "A function of the component, a method of a store and an exposed method of a child.",
+            "from": {
+                "file": "resources/assets/js/components/ui/equalizer/Equalizer.vue",
+                "needle": "const applySelection = async (id: string | null) => {",
+                "symbol": "applySelection"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerBands.vue",
+                        "needle": "const loadPreset = async (preset: EqualizerPreset, audioBands: Band[]) => {"
+                    },
+                    {
+                        "file": "resources/assets/js/stores/equalizerStore.ts",
+                        "needle": "getPresetById: (id: string) =>"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/Equalizer.vue",
+                        "needle": "const save = () =>"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "calls-from-confirm-delete",
+            "surface": "call_hierarchy",
+            "note": "The dialog it asks first is bound at run time and is left out of the key.",
+            "from": {
+                "file": "resources/assets/js/components/ui/equalizer/Equalizer.vue",
+                "needle": "const confirmDelete = async () => {",
+                "symbol": "confirmDelete"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "resources/assets/js/stores/equalizerStore.ts",
+                        "needle": "async deleteCustomPreset(id: string) {"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/Equalizer.vue",
+                        "needle": "const save = () =>"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hover-exposed-method",
+            "surface": "hover",
+            "note": "The comment stands above the function in the child.",
+            "from": {
+                "file": "resources/assets/js/components/ui/equalizer/EqualizerBands.vue",
+                "needle": "preampBandEl.value?.updateSliderValue(preset.preamp)",
+                "symbol": "updateSliderValue"
+            },
+            "expect": {
+                "contains": "we defined an explicit method to update the UI"
+            }
+        },
+        {
+            "id": "hover-force-reload-window",
+            "surface": "hover",
+            "note": "Asked at a call in a component.",
+            "from": {
+                "file": "resources/assets/js/components/profile-preferences/LastfmIntegration.vue",
+                "needle": "  forceReloadWindow()",
+                "symbol": "forceReloadWindow"
+            },
+            "expect": {
+                "contains": "This is handy for certain cases, for example Last.fm"
+            }
+        },
+        {
+            "id": "hover-renamed-import",
+            "surface": "hover",
+            "note": "The template uses the name that the import gives; the comment stands above the exported constant.",
+            "from": {
+                "file": "resources/assets/js/components/screens/UploadScreen.vue",
+                "needle": "canDropFolders ? 'Drop files or folders to upload'",
+                "symbol": "canDropFolders"
+            },
+            "expect": {
+                "contains": "and thus uploading) a whole directory"
+            }
+        },
+        {
+            "id": "hover-function-in-template",
+            "surface": "hover",
+            "note": "Asked inside an interpolation of the template.",
+            "from": {
+                "file": "resources/assets/js/components/layout/app-footer/ProgressTimeTip.vue",
+                "needle": "{{ secondsToHis(seconds) }}",
+                "symbol": "secondsToHis"
+            },
+            "expect": {
+                "contains": "Convert a duration in seconds into H:i:s format"
+            }
+        }
+    ]
+}
