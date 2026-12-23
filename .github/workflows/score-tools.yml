@@ -432,8 +432,8 @@ jobs:
       matrix:
         tool: [skybox, codebase-memory-mcp, name-only]
         repo: [express, gin, django, laravel, nest, actix-web, laravel-rust-demo, koel, mybatis]
-        # The stock server of the repository's language, installed with that language's lane. koel (vue) and
-        # mybatis (java) have no lane, and no server yet.
+        # The stock server of the repository's language, installed with that language's lane. vue and java
+        # have no lane: their servers are installed alone.
         include:
           - { tool: lsp-stock, repo: express, lane: javascript, server: typescript-language-server }
           - { tool: lsp-stock, repo: gin, lane: go, server: gopls }
@@ -442,6 +442,8 @@ jobs:
           - { tool: lsp-stock, repo: nest, lane: typescript, server: typescript-language-server }
           - { tool: lsp-stock, repo: actix-web, lane: rust, server: rust-analyzer }
           - { tool: lsp-stock, repo: laravel-rust-demo, lane: rust, server: rust-analyzer }
+          - { tool: lsp-stock, repo: koel, lane: vue, server: vue-language-server }
+          - { tool: lsp-stock, repo: mybatis, lane: java, server: jdtls }
     env:
       TOOL: ${{ matrix.tool }}
       REPO: ${{ matrix.repo }}
@@ -511,6 +513,9 @@ jobs:
               echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
               (cd "$root" && cargo fetch --locked && rustup component add rust-src && rustc --version)
               ;;
+            # The front end only, with the pnpm its package.json names. mybatis has nothing here: its
+            # server reads pom.xml and fetches what that pins.
+            koel) (cd "$root" && corepack pnpm install --frozen-lockfile --ignore-scripts) ;;
           esac
           git -C "$root" diff --exit-code HEAD
 

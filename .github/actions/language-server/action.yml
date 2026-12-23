@@ -1,10 +1,11 @@
 name: Install a lane and its language server
 description: >-
   One corpus lane with its dependencies, and the stock language server that reads it, on PATH at its
-  pinned version. The lsp-stock and the real job of score-tools.yml both install from here.
+  pinned version. For vue and java, which have no lane, the server alone. The lsp-stock and the real
+  job of score-tools.yml both install from here.
 inputs:
   lane:
-    description: The lane, which decides the server
+    description: The lane, which decides the server, or vue or java
     required: true
 runs:
   using: composite
@@ -84,3 +85,31 @@ runs:
       working-directory: rust
       shell: bash
       run: cargo fetch --locked
+
+    # The two servers an editor runs together (bench/adapters/README.md, Two servers for Vue). --before
+    # pins what their own manifests leave open. The TypeScript that answers is the repository's.
+    - name: Install vue-language-server and typescript-language-server (pinned)
+      if: inputs.lane == 'vue'
+      shell: bash
+      run: |
+        npm install --prefix "$RUNNER_TEMP/vue" --no-save --no-audit --no-fund --ignore-scripts --before 2026-12-23 @vue/language-server@3.4.4 typescript-language-server@6.1.0
+        echo "VUE_LSP_PREFIX=$RUNNER_TEMP/vue" >> "$GITHUB_ENV"
+        echo "$RUNNER_TEMP/vue/node_modules/.bin" >> "$GITHUB_PATH"
+
+    # JDT.LS 1.64.0 needs Java 25 to run, which is also the one mybatis is tested with.
+    - name: Java 25
+      if: inputs.lane == 'java'
+      uses: actions/setup-java@v6.1.0
+      with:
+        distribution: temurin
+        java-version: "25"
+
+    - name: Install Eclipse JDT.LS (pinned, checksum from its download page)
+      if: inputs.lane == 'java'
+      shell: bash
+      run: |
+        curl -fsSL -o "$RUNNER_TEMP/jdtls.tar.gz" https://download.eclipse.org/jdtls/milestones/1.64.0/jdt-language-server-1.64.0-202612071418.tar.gz
+        echo "3621cbc4649c676873676bfde8bcf07bf3ed08da19e04bd98ab8aff5debdf6fd  $RUNNER_TEMP/jdtls.tar.gz" | sha256sum -c -
+        mkdir -p "$RUNNER_TEMP/jdtls"
+        tar xzf "$RUNNER_TEMP/jdtls.tar.gz" -C "$RUNNER_TEMP/jdtls"
+        echo "$RUNNER_TEMP/jdtls/bin" >> "$GITHUB_PATH"
