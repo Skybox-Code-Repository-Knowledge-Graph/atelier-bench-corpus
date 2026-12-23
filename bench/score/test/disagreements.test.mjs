@@ -26,6 +26,8 @@ test("repeated, optional and known sites are the key's, and results outside the 
         { id: "def-known", surface: "definition", from, expect: { ...at("use one"), known_sites: [at("maybe")] } },
         { id: "def-outside", surface: "definition", from, expect: at("use one") },
         { id: "def-empty", surface: "definition", from, expect: at("use one") },
+        { id: "def-uninstalled", surface: "definition", from, expect: { file: "vendor/b.txt", needle: "use one" } },
+        { id: "dir-both-ways", surface: "direction", from, expect: { kind: "parent_of", candidate: at("use one") } },
     ];
     const lines = (...numbers) => numbers.map((line) => ({ file: "a.txt", line }));
     const answers = {
@@ -36,6 +38,8 @@ test("repeated, optional and known sites are the key's, and results outside the 
         "def-known": { locations: lines(5) },
         "def-outside": { locations: [], unlocated: 1 },
         "def-empty": { locations: [] },
+        "def-uninstalled": { locations: lines(6) },
+        "dir-both-ways": { locations: lines(2, 1, 5, 6, 7), reverse_locations: lines(2) },
     };
     mkdirSync(join(root, "bench"));
     writeFileSync(join(root, "bench", "tasks.json"), JSON.stringify({ tasks }));
@@ -44,7 +48,8 @@ test("repeated, optional and known sites are the key's, and results outside the 
     const run = spawnSync(process.execPath, [SCRIPT, "--root", root, "--answers", join(root, "answers.json")], { encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
     assert.deepEqual(run.stdout.split("\n").filter((line) => line !== ""), [
-        "6 fail: 5 with an answer the key does not have or that is incomplete, 1 with nothing returned.",
+        "7 fail: 6 with an answer the key does not have or that is incomplete, 1 with nothing returned.",
+        "1 unresolved, left out here: a place of the key is not in the tree. Are the lane's dependencies installed?",
         "| Task | Key, not returned | Tool, not in the key |",
         "| --- | --- | --- |",
         "| refs-short | `a.txt:2`, `a.txt:7` | nothing else |",
@@ -52,6 +57,7 @@ test("repeated, optional and known sites are the key's, and results outside the 
         "| def-beside | all returned | `a.txt:6` |",
         "| def-known | `a.txt:2` | nothing else |",
         "| def-outside | `a.txt:2` | `1 outside the lane` |",
+        "| dir-both-ways | all returned | `a.txt:2 in the opposite direction`, `a.txt:1`, `a.txt:5` +2 |",
         "Nothing returned: `def-empty`",
     ]);
 });

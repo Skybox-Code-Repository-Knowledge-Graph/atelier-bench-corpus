@@ -9,8 +9,8 @@
 //
 // Exit 0 when an answer file was written, whatever the server did: a server that crashes, hangs or
 // never gets ready is recorded as an error per question. Exit 2 when the run could not be made: bad
-// arguments or configuration, a server that is not the pinned version, or a component whose version
-// cannot be read.
+// arguments or configuration, a server that is not the pinned version or does not state it within 30
+// seconds, or a component whose version cannot be read.
 
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -24,6 +24,7 @@ import { laneCopy, PROTOCOL } from "./ask.mjs";
 import { componentVersions, readConfig, statesVersion, withRoot } from "./config.mjs";
 import { askAll } from "./session.mjs";
 
+const VERSION_MS = 30_000;
 const USAGE = "usage: run.mjs (--lane <lane> | --root <dir>) --server <config.json> --out <file> [--keep-work <dir>]";
 
 process.exit(await main(process.argv.slice(2)));
@@ -70,9 +71,9 @@ async function main(args) {
         const env = { ...process.env, NO_COLOR: "1", ...Object.fromEntries(["CACHE", "CONFIG", "DATA", "STATE"].map((kind) => [`XDG_${kind}_HOME`, join(state, kind.toLowerCase())])) };
 
         const [command, ...versionArgs] = config.version_command;
-        const reported = spawnSync(command, versionArgs, { cwd: root, env, encoding: "utf8" });
+        const reported = spawnSync(command, versionArgs, { cwd: root, env, encoding: "utf8", timeout: VERSION_MS, killSignal: "SIGKILL" });
         const output = `${reported.stdout ?? ""}${reported.stderr ?? ""}`;
-        if (!statesVersion(output, config.version)) {
+        if (reported.error || !statesVersion(output, config.version)) {
             return fail(`${config.version_command.join(" ")} does not report ${config.version}: ${reported.error?.message ?? output.trim().slice(0, 300)}`);
         }
 

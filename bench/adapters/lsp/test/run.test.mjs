@@ -15,6 +15,17 @@ const REPO_ROOT = resolve(HERE, "..", "..", "..", "..");
 const RUN = join(REPO_ROOT, "bench", "adapters", "lsp", "run.mjs");
 const FAKE = join(HERE, "fake-server.mjs");
 
+function start(args) {
+    const child = spawn(process.execPath, [RUN, ...args], { stdio: ["ignore", "ignore", "pipe"] });
+    let stderr = "";
+    child.stderr.on("data", (chunk) => {
+        stderr += chunk;
+    });
+    return new Promise((done) => {
+        child.on("exit", (status) => done({ status, stderr }));
+    });
+}
+
 function setUp(t, config = {}) {
     const dir = mkdtempSync(join(tmpdir(), "atelier-lsp-run-"));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -37,14 +48,14 @@ test("a root is asked and its answer file is scored", async (t) => {
     mkdirSync(join(root, "node_modules"));
     writeFileSync(join(root, "node_modules", "engine.json"), JSON.stringify({ version: "5.4.3" }));
     writeFileSync(join(root, "node_modules", "app.txt"), "not a source file of the lane");
-    const child = spawn(process.execPath, [RUN, ...args], { stdio: ["ignore", "ignore", "pipe"] });
-    let stderr = "";
-    child.stderr.on("data", (chunk) => {
-        stderr += chunk;
-    });
-    assert.equal(await new Promise((done) => {
-        child.on("exit", done);
-    }), 0, stderr);
+    // Beside it, since its time limit is real as well: a version command that answers and never ends.
+    const hung = setUp(t, { version_command: [process.execPath, "-e", "console.log('1.2.3'); setInterval(() => {}, 1000)"] });
+    const [{ status, stderr }, refused] = await Promise.all([start(args), start(hung.args)]);
+    assert.equal(refused.status, 2, refused.stderr);
+    assert.match(refused.stderr, /does not report 1\.2\.3: .*ETIMEDOUT/);
+    assert.equal(existsSync(join(hung.dir, "answers.json")), false);
+
+    assert.equal(status, 0, stderr);
     assert.match(stderr, /vendor not installed/);
     assert.match(stderr, /fake-server 1\.2\.3, lane fixture: \d+ answered, \d+ unsupported, \d+ errors/);
 

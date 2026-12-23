@@ -6,8 +6,9 @@
 //   node bench/score/disagreements.mjs --root <lane-shaped dir> --answers answers.json
 //
 // The places are the scorer's own: the plan of the task, resolved as lib/score.mjs resolves it, with
-// repeated, optional and known sites. A cell shows at most three and counts the rest. Exit 2 when an
-// input cannot be read.
+// repeated, optional and known sites. A cell shows at most three and counts the rest. Install the lane's
+// dependencies first: a task whose key names a place in them is UNRESOLVED without them, and is only
+// counted. Exit 2 when an input cannot be read.
 
 import { readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
@@ -47,7 +48,12 @@ function main(args) {
     const empty = failed.filter(({ nothing }) => nothing);
     const rows = failed.filter(({ nothing }) => !nothing);
 
+    const unresolved = results.filter(({ verdict }) => verdict === "UNRESOLVED").length;
+
     const out = [`${failed.length} fail: ${rows.length} with an answer the key does not have or that is incomplete, ${empty.length} with nothing returned.`, ""];
+    if (unresolved > 0) {
+        out.push(`${unresolved} unresolved, left out here: a place of the key is not in the tree. Are the lane's dependencies installed?`, "");
+    }
     if (rows.length > 0) {
         out.push("| Task | Key, not returned | Tool, not in the key |", "| --- | --- | --- |");
         out.push(...rows.map(({ id, missing, extra }) => `| ${id} | ${cell(missing) || "all returned"} | ${cell(extra) || "nothing else"} |`), "");
@@ -88,7 +94,8 @@ function compare(plan, answer, root) {
     return {
         nothing: returned.length === 0 && unlocated === 0,
         missing: unique(required.filter((site) => !returned.some((location) => covers(location, site))).map(place)),
-        extra: [...extra, ...reversed.map((location) => `${place(location)} in the opposite direction`), ...(unlocated > 0 ? [`${unlocated} outside the lane`] : [])],
+        // The opposite direction first: it is what the scorer holds against the answer, and a cell is cut.
+        extra: [...reversed.map((location) => `${place(location)} in the opposite direction`), ...extra, ...(unlocated > 0 ? [`${unlocated} outside the lane`] : [])],
     };
 }
 
