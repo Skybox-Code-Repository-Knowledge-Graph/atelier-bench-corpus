@@ -1,0 +1,847 @@
+{
+    "version": 1,
+    "lane": "actix-web",
+    "corpus": "atelier-bench-corpus",
+    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. references tasks: a site is a line. exact_count is the number of lines that name the asked symbol (from.symbol) and resolve to the declaration on the from line, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). Counted: use paths, calls, type positions, impl headers and struct expressions, in every crate of the workspace, unit tests, integration tests and examples included, and a line compiled only under a cfg like any other. Not counted: the from line itself, comments and doc comments, string literals, the keyword Self, and lines that name a different declaration of the same name. Each count was made by a whole-word search of every .rs file of the repository, every hit read and classified by hand. implementation tasks: exact_count counts the impl blocks written out in a source file for the trait, generic ones, wrappers such as Vec<T> or Rc<dyn Trait> and those in unit tests included, each at its impl line; optional_sites names what a tool may return or not: a blanket impl over a bare type parameter, an impl whose header a macro writes (a macro_rules! repetition or a quote! block), and an impl compiled only with a feature that is off by default. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. Calls through a trait resolve to the trait's method declaration, not to one of its impls, when the receiver's type is a type parameter or a trait object. Kind barrel: a name imported through a re-export in another crate; the answer is the declaration, never the re-export. must_not_include names real look-alikes, a method or type of the same name elsewhere.",
+    "tasks": [
+        {
+            "id": "def-request-url-for",
+            "surface": "definition",
+            "note": "The call sits inside a method of the same name; the receiver is the ResourceMap.",
+            "from": {
+                "file": "actix-web/src/request.rs",
+                "needle": "self.resource_map().url_for(self, name, elements)",
+                "symbol": "url_for"
+            },
+            "expect": {
+                "file": "actix-web/src/rmap.rs",
+                "needle": "pub fn url_for<U, I>("
+            }
+        },
+        {
+            "id": "def-service-request-match-name",
+            "surface": "definition",
+            "note": "Three types declare match_name and each calls the next: ServiceRequest, HttpRequest, ResourceMap.",
+            "from": {
+                "file": "actix-web/src/service.rs",
+                "needle": "self.req.match_name()",
+                "symbol": "match_name"
+            },
+            "expect": {
+                "file": "actix-web/src/request.rs",
+                "needle": "pub fn match_name(&self) -> Option<&str> {",
+                "must_not_include": [
+                    "actix-web/src/rmap.rs"
+                ]
+            }
+        },
+        {
+            "id": "def-request-match-name",
+            "surface": "definition",
+            "from": {
+                "file": "actix-web/src/request.rs",
+                "needle": "self.resource_map().match_name(self.path())",
+                "symbol": "match_name"
+            },
+            "expect": {
+                "file": "actix-web/src/rmap.rs",
+                "needle": "pub fn match_name(&self, path: &str) -> Option<&str> {",
+                "must_not_include": [
+                    "actix-web/src/service.rs"
+                ]
+            }
+        },
+        {
+            "id": "def-extractor-trait-method",
+            "surface": "definition",
+            "note": "T is a type parameter bounded by FromRequest, so the answer is the trait's method; ServiceRequest has an associated function of the same name in this file.",
+            "from": {
+                "file": "actix-web/src/service.rs",
+                "needle": "T::from_request(&self.req, &mut self.payload)",
+                "symbol": "from_request"
+            },
+            "expect": {
+                "file": "actix-web/src/extract.rs",
+                "needle": "fn from_request(req: &HttpRequest, payload: &mut Payload) -> Self::Future;",
+                "must_not_include": [
+                    "pub fn from_request(req: HttpRequest) -> Self"
+                ]
+            }
+        },
+        {
+            "id": "def-handler-into-parts",
+            "surface": "definition",
+            "from": {
+                "file": "actix-web/src/handler.rs",
+                "needle": "let (req, mut payload) = req.into_parts();",
+                "symbol": "into_parts"
+            },
+            "expect": {
+                "file": "actix-web/src/service.rs",
+                "needle": "pub fn into_parts(self) -> (HttpRequest, Payload) {",
+                "must_not_include": [
+                    "(HttpRequest, HttpResponse<B>)",
+                    "actix-web/src/response/response.rs"
+                ]
+            }
+        },
+        {
+            "id": "def-handler-respond-to",
+            "surface": "definition",
+            "note": "The receiver is F::Output, bounded by Responder.",
+            "from": {
+                "file": "actix-web/src/handler.rs",
+                "needle": ".respond_to(&req)",
+                "symbol": "respond_to"
+            },
+            "expect": {
+                "file": "actix-web/src/response/responder.rs",
+                "needle": "fn respond_to(self, req: &HttpRequest) -> HttpResponse<Self::Body>;"
+            }
+        },
+        {
+            "id": "def-multipart-json-config",
+            "surface": "definition",
+            "note": "The multipart crate has its own JsonConfig next to the one of the web crate.",
+            "from": {
+                "file": "actix-multipart/src/form/json.rs",
+                "needle": "let config = JsonConfig::from_req(req);",
+                "symbol": "from_req"
+            },
+            "expect": {
+                "file": "actix-multipart/src/form/json.rs",
+                "needle": "fn from_req(req: &HttpRequest) -> &Self {",
+                "must_not_include": [
+                    "actix-web/src/types/json.rs"
+                ]
+            }
+        },
+        {
+            "id": "def-handler-service",
+            "surface": "definition",
+            "from": {
+                "file": "actix-web/src/route.rs",
+                "needle": "self.service = handler_service(handler);",
+                "symbol": "handler_service"
+            },
+            "expect": {
+                "file": "actix-web/src/handler.rs",
+                "needle": "pub(crate) fn handler_service<F, Args>(handler: F) -> BoxedHttpServiceFactory"
+            }
+        },
+        {
+            "id": "def-ensure-leading-slash",
+            "surface": "definition",
+            "from": {
+                "file": "actix-web/src/service.rs",
+                "needle": "ResourceDef::new(ensure_leading_slash(self.rdef))",
+                "symbol": "ensure_leading_slash"
+            },
+            "expect": {
+                "file": "actix-web/src/dev.rs",
+                "needle": "pub(crate) fn ensure_leading_slash(mut patterns: Patterns) -> Patterns {"
+            }
+        },
+        {
+            "id": "def-router-recognize-fn",
+            "surface": "definition",
+            "note": "Declared in the router crate of the workspace.",
+            "from": {
+                "file": "actix-web/src/app_service.rs",
+                "needle": "let res = self.router.recognize_fn(&mut req, |req, guards| {",
+                "symbol": "recognize_fn"
+            },
+            "expect": {
+                "file": "actix-router/src/router.rs",
+                "needle": "pub fn recognize_fn<R, F>(&self, resource: &mut R, mut check: F) -> Option<(&T, ResourceId)>",
+                "must_not_include": [
+                    "pub fn recognize_mut_fn"
+                ]
+            }
+        },
+        {
+            "id": "def-guard-ctx",
+            "surface": "definition",
+            "note": "The receiver is a closure parameter whose type comes from recognize_fn's bound.",
+            "from": {
+                "file": "actix-web/src/app_service.rs",
+                "needle": "let guard_ctx = req.guard_ctx();",
+                "symbol": "guard_ctx",
+                "occurrence": 1
+            },
+            "expect": {
+                "file": "actix-web/src/service.rs",
+                "needle": "pub fn guard_ctx(&self) -> GuardContext<'_> {"
+            }
+        },
+        {
+            "id": "def-boxed-service-register",
+            "surface": "definition",
+            "note": "The element type is Box<dyn AppServiceFactory>; HttpServiceFactory in the same file has a register too.",
+            "from": {
+                "file": "actix-web/src/app_service.rs",
+                "needle": ".for_each(|mut srv| srv.register(&mut config));",
+                "symbol": "register"
+            },
+            "expect": {
+                "file": "actix-web/src/service.rs",
+                "needle": "fn register(&mut self, config: &mut AppService);",
+                "must_not_include": [
+                    "fn register(self, config: &mut AppService)"
+                ]
+            }
+        },
+        {
+            "id": "def-wrapped-factory-register",
+            "surface": "definition",
+            "note": "The mirror of the task above: here the receiver is the wrapped HttpServiceFactory.",
+            "from": {
+                "file": "actix-web/src/service.rs",
+                "needle": "item.register(config)",
+                "symbol": "register"
+            },
+            "expect": {
+                "file": "actix-web/src/service.rs",
+                "needle": "fn register(self, config: &mut AppService);",
+                "must_not_include": [
+                    "fn register(&mut self, config: &mut AppService)"
+                ]
+            }
+        },
+        {
+            "id": "def-app-add-guards",
+            "surface": "definition",
+            "from": {
+                "file": "actix-web/src/app.rs",
+                "needle": ".add_guards(route.take_guards())",
+                "symbol": "add_guards"
+            },
+            "expect": {
+                "file": "actix-web/src/resource.rs",
+                "needle": "pub(crate) fn add_guards(mut self, guards: Vec<Box<dyn Guard>>) -> Self {"
+            }
+        },
+        {
+            "id": "def-web-to",
+            "surface": "definition",
+            "from": {
+                "file": "actix-web/src/web.rs",
+                "needle": "Route::new().to(handler)",
+                "symbol": "to"
+            },
+            "expect": {
+                "file": "actix-web/src/route.rs",
+                "needle": "pub fn to<F, Args>(mut self, handler: F) -> Self",
+                "must_not_include": [
+                    "actix-web/src/resource.rs"
+                ]
+            }
+        },
+        {
+            "id": "def-customize-with-status",
+            "surface": "definition",
+            "note": "The trait's deprecated method of the same name encloses the call.",
+            "from": {
+                "file": "actix-web/src/response/responder.rs",
+                "needle": "self.customize().with_status(status)",
+                "symbol": "with_status"
+            },
+            "expect": {
+                "file": "actix-web/src/response/customize_responder.rs",
+                "needle": "pub fn with_status(mut self, status: StatusCode) -> Self {",
+                "must_not_include": [
+                    "fn with_status(self, status: StatusCode)"
+                ]
+            }
+        },
+        {
+            "id": "def-route-attribute-get",
+            "surface": "definition",
+            "note": "The attribute macro's function is written by a macro_rules! invocation; the key is the invocation, the one line that names it.",
+            "from": {
+                "file": "actix-web-codegen/tests/routes.rs",
+                "needle": "#[get(\"/config\")]",
+                "symbol": "get"
+            },
+            "expect": {
+                "file": "actix-web-codegen/src/lib.rs",
+                "needle": "method_macro!(Get, get);"
+            }
+        },
+        {
+            "id": "resolution-router-path",
+            "surface": "resolution",
+            "note": "The router's Path, not the extractor web::Path.",
+            "from": {
+                "file": "actix-web/src/request.rs",
+                "needle": "pub fn match_info(&self) -> &Path<Url> {",
+                "symbol": "Path"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "actix-router/src/path.rs",
+                    "needle": "pub struct Path<T> {"
+                },
+                "must_not_include": [
+                    "actix-web/src/types/path.rs"
+                ]
+            }
+        },
+        {
+            "id": "resolution-files-service-factory",
+            "surface": "resolution",
+            "from": {
+                "file": "actix-files/src/files.rs",
+                "needle": "impl HttpServiceFactory for Files {",
+                "symbol": "HttpServiceFactory"
+            },
+            "expect": {
+                "kind": "barrel",
+                "candidate": {
+                    "file": "actix-web/src/service.rs",
+                    "needle": "pub trait HttpServiceFactory {"
+                },
+                "must_not_include": [
+                    "actix-web/src/dev.rs"
+                ]
+            }
+        },
+        {
+            "id": "resolution-resource-def",
+            "surface": "resolution",
+            "from": {
+                "file": "actix-web/src/service.rs",
+                "needle": "ResourceDef::new(self.rdef)",
+                "symbol": "ResourceDef"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "actix-router/src/resource.rs",
+                    "needle": "pub struct ResourceDef {"
+                }
+            }
+        },
+        {
+            "id": "refs-ensure-leading-slash",
+            "surface": "references",
+            "note": "Search: whole word ensure_leading_slash.",
+            "from": {
+                "file": "actix-web/src/dev.rs",
+                "needle": "pub(crate) fn ensure_leading_slash(mut patterns: Patterns) -> Patterns {",
+                "symbol": "ensure_leading_slash"
+            },
+            "expect": {
+                "exact_count": 4,
+                "known_sites": [
+                    {
+                        "file": "actix-web/src/resource.rs",
+                        "needle": "dev::{ensure_leading_slash, AppService, ResourceDef},"
+                    },
+                    {
+                        "file": "actix-web/src/resource.rs",
+                        "needle": "ResourceDef::new(ensure_leading_slash(self.rdef.clone()))"
+                    },
+                    {
+                        "file": "actix-web/src/service.rs",
+                        "needle": "dev::ensure_leading_slash,"
+                    },
+                    {
+                        "file": "actix-web/src/service.rs",
+                        "needle": "ResourceDef::new(ensure_leading_slash(self.rdef))"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-app-init-service-state",
+            "surface": "references",
+            "note": "Search: whole word AppInitServiceState.",
+            "from": {
+                "file": "actix-web/src/app_service.rs",
+                "needle": "pub(crate) struct AppInitServiceState {",
+                "symbol": "AppInitServiceState"
+            },
+            "expect": {
+                "exact_count": 12,
+                "known_sites": [
+                    {
+                        "file": "actix-web/src/app_service.rs",
+                        "needle": "app_state: AppInitServiceState::new(rmap, config),"
+                    },
+                    {
+                        "file": "actix-web/src/app_service.rs",
+                        "needle": "app_state: Rc<AppInitServiceState>,"
+                    },
+                    {
+                        "file": "actix-web/src/app_service.rs",
+                        "needle": "impl AppInitServiceState {"
+                    },
+                    {
+                        "file": "actix-web/src/app_service.rs",
+                        "needle": "Rc::new(AppInitServiceState {"
+                    },
+                    {
+                        "file": "actix-web/src/request.rs",
+                        "needle": "app_service::AppInitServiceState,"
+                    },
+                    {
+                        "file": "actix-web/src/request.rs",
+                        "needle": "fn app_state(&self) -> &AppInitServiceState {"
+                    },
+                    {
+                        "file": "actix-web/src/test/test_request.rs",
+                        "needle": "app_service::AppInitServiceState,"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "actix-web/src/request.rs",
+                        "needle": "app_state: Rc<AppInitServiceState>,",
+                        "lines": 2
+                    },
+                    {
+                        "file": "actix-web/src/test/test_request.rs",
+                        "needle": "let app_state = AppInitServiceState::new(",
+                        "lines": 3
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-app-routing",
+            "surface": "references",
+            "note": "Search: whole word AppRouting; AppRoutingFactory is another type.",
+            "from": {
+                "file": "actix-web/src/app_service.rs",
+                "needle": "pub struct AppRouting {",
+                "symbol": "AppRouting"
+            },
+            "expect": {
+                "exact_count": 4,
+                "known_sites": [
+                    {
+                        "file": "actix-web/src/app_service.rs",
+                        "needle": "Ok(AppRouting { router, default })"
+                    },
+                    {
+                        "file": "actix-web/src/app_service.rs",
+                        "needle": "impl Service<ServiceRequest> for AppRouting {"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "actix-web/src/app_service.rs",
+                        "needle": "type Service = AppRouting;",
+                        "lines": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-url-generation-error",
+            "surface": "references",
+            "note": "Search: whole word UrlGenerationError.",
+            "from": {
+                "file": "actix-web/src/error/mod.rs",
+                "needle": "pub enum UrlGenerationError {",
+                "symbol": "UrlGenerationError"
+            },
+            "expect": {
+                "exact_count": 19,
+                "known_sites": [
+                    {
+                        "file": "actix-web/src/error/mod.rs",
+                        "needle": "impl ResponseError for UrlGenerationError {}"
+                    },
+                    {
+                        "file": "actix-web/src/request.rs",
+                        "needle": "error::UrlGenerationError,"
+                    },
+                    {
+                        "file": "actix-web/src/request.rs",
+                        "needle": "Err(UrlGenerationError::ResourceNotFound)"
+                    },
+                    {
+                        "file": "actix-web/src/rmap.rs",
+                        "needle": "use crate::{error::UrlGenerationError, request::HttpRequest};"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "actix-web/src/request.rs",
+                        "needle": ") -> Result<url::Url, UrlGenerationError>",
+                        "lines": 4
+                    },
+                    {
+                        "file": "actix-web/src/request.rs",
+                        "needle": "Err(UrlGenerationError::NotEnoughElements)",
+                        "lines": 3
+                    },
+                    {
+                        "file": "actix-web/src/rmap.rs",
+                        "needle": ") -> Result<Url, UrlGenerationError>",
+                        "lines": 4
+                    },
+                    {
+                        "file": "actix-web/src/rmap.rs",
+                        "needle": ".ok_or(UrlGenerationError::ResourceNotFound)?",
+                        "lines": 2
+                    },
+                    {
+                        "file": "actix-web/src/rmap.rs",
+                        "needle": ".ok_or(UrlGenerationError::NotEnoughElements)?;",
+                        "lines": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-normalize-path-function",
+            "surface": "references",
+            "note": "Search: whole word normalize_path, case-sensitive. The module is compiled with the experimental-introspection feature.",
+            "from": {
+                "file": "actix-web/src/introspection.rs",
+                "needle": "fn normalize_path(path: &str) -> String {",
+                "symbol": "normalize_path"
+            },
+            "expect": {
+                "exact_count": 6,
+                "known_sites": [
+                    {
+                        "file": "actix-web/src/introspection.rs",
+                        "needle": "let full_path = normalize_path(full_path);"
+                    },
+                    {
+                        "file": "actix-web/src/introspection.rs",
+                        "needle": "origin_scope: normalize_path(origin_scope),"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "actix-web/src/introspection.rs",
+                        "needle": "let full_path = normalize_path(&info.full_path);",
+                        "lines": 2
+                    },
+                    {
+                        "file": "actix-web/src/introspection.rs",
+                        "needle": "full_paths.push(normalize_path(pat));",
+                        "lines": 2
+                    }
+                ],
+                "must_not_include": [
+                    "middleware/normalize.rs"
+                ]
+            }
+        },
+        {
+            "id": "impl-router-resource",
+            "surface": "implementation",
+            "note": "The trait of the router crate, not the web crate's Resource struct. The optional one is the blanket impl over a bare type parameter.",
+            "from": {
+                "file": "actix-router/src/resource_path.rs",
+                "needle": "pub trait Resource {",
+                "symbol": "Resource"
+            },
+            "expect": {
+                "exact_count": 2,
+                "implementations": [
+                    {
+                        "file": "actix-router/src/path.rs",
+                        "needle": "impl<T: ResourcePath> Resource for Path<T> {"
+                    },
+                    {
+                        "file": "actix-web/src/service.rs",
+                        "needle": "impl Resource for ServiceRequest {"
+                    }
+                ],
+                "optional_sites": [
+                    {
+                        "file": "actix-router/src/path.rs",
+                        "needle": "impl<T, P> Resource for T"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-http-service-factory",
+            "surface": "implementation",
+            "note": "The optional ones are written by macros: the tuple impls and the one a route attribute generates.",
+            "from": {
+                "file": "actix-web/src/service.rs",
+                "needle": "pub trait HttpServiceFactory {",
+                "symbol": "HttpServiceFactory"
+            },
+            "expect": {
+                "exact_count": 7,
+                "implementations": [
+                    {
+                        "file": "actix-files/src/files.rs",
+                        "needle": "impl HttpServiceFactory for Files {"
+                    },
+                    {
+                        "file": "actix-files/src/named.rs",
+                        "needle": "impl HttpServiceFactory for NamedFile {"
+                    },
+                    {
+                        "file": "actix-web/src/redirect.rs",
+                        "needle": "impl HttpServiceFactory for Redirect {"
+                    },
+                    {
+                        "file": "actix-web/src/resource.rs",
+                        "needle": "impl<T, B> HttpServiceFactory for Resource<T>"
+                    },
+                    {
+                        "file": "actix-web/src/scope.rs",
+                        "needle": "impl<T, B> HttpServiceFactory for Scope<T>"
+                    },
+                    {
+                        "file": "actix-web/src/service.rs",
+                        "needle": "impl<T: HttpServiceFactory> HttpServiceFactory for Vec<T> {"
+                    },
+                    {
+                        "file": "actix-web/src/service.rs",
+                        "needle": "impl<T> HttpServiceFactory for WebServiceImpl<T>"
+                    }
+                ],
+                "optional_sites": [
+                    {
+                        "file": "actix-web/src/service.rs",
+                        "needle": "impl<$($T: HttpServiceFactory),+> HttpServiceFactory for ($($T,)+) {"
+                    },
+                    {
+                        "file": "actix-web-codegen/src/route.rs",
+                        "needle": "impl ::actix_web::dev::HttpServiceFactory for #name {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-field-reader",
+            "surface": "implementation",
+            "note": "One of the five is declared inside a unit test.",
+            "from": {
+                "file": "actix-multipart/src/form/mod.rs",
+                "needle": "pub trait FieldReader<'t>: Sized + Any {",
+                "symbol": "FieldReader"
+            },
+            "expect": {
+                "exact_count": 5,
+                "implementations": [
+                    {
+                        "file": "actix-multipart/src/form/bytes.rs",
+                        "needle": "impl<'t> FieldReader<'t> for Bytes {"
+                    },
+                    {
+                        "file": "actix-multipart/src/form/json.rs",
+                        "needle": "impl<'t, T> FieldReader<'t> for Json<T>"
+                    },
+                    {
+                        "file": "actix-multipart/src/form/mod.rs",
+                        "needle": "impl<'t> FieldReader<'t> for NullSink {"
+                    },
+                    {
+                        "file": "actix-multipart/src/form/tempfile.rs",
+                        "needle": "impl<'t> FieldReader<'t> for TempFile {"
+                    },
+                    {
+                        "file": "actix-multipart/src/form/text.rs",
+                        "needle": "impl<'t, T> FieldReader<'t> for Text<T>"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-resource-path",
+            "surface": "implementation",
+            "from": {
+                "file": "actix-router/src/resource_path.rs",
+                "needle": "pub trait ResourcePath {",
+                "symbol": "ResourcePath"
+            },
+            "expect": {
+                "exact_count": 5,
+                "implementations": [
+                    {
+                        "file": "actix-router/src/resource_path.rs",
+                        "needle": "impl ResourcePath for String {"
+                    },
+                    {
+                        "file": "actix-router/src/resource_path.rs",
+                        "needle": "impl ResourcePath for &str {"
+                    },
+                    {
+                        "file": "actix-router/src/resource_path.rs",
+                        "needle": "impl ResourcePath for bytestring::ByteString {"
+                    },
+                    {
+                        "file": "actix-router/src/resource_path.rs",
+                        "needle": "impl ResourcePath for http::Uri {"
+                    },
+                    {
+                        "file": "actix-router/src/url.rs",
+                        "needle": "impl ResourcePath for Url {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-app-route",
+            "surface": "call_hierarchy",
+            "note": "Asked at the method's name, the first route on the line.",
+            "from": {
+                "file": "actix-web/src/app.rs",
+                "needle": "pub fn route(self, path: &str, mut route: Route) -> Self {",
+                "symbol": "route",
+                "occurrence": 1
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "actix-web/src/resource.rs",
+                        "needle": "pub(crate) fn add_guards(mut self, guards: Vec<Box<dyn Guard>>) -> Self {"
+                    },
+                    {
+                        "file": "actix-web/src/resource.rs",
+                        "needle": "pub fn route(mut self, route: Route) -> Self {"
+                    },
+                    {
+                        "file": "actix-web/src/route.rs",
+                        "needle": "pub(crate) fn take_guards(&mut self) -> Vec<Box<dyn Guard>> {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-connection-info",
+            "surface": "call_hierarchy",
+            "from": {
+                "file": "actix-web/src/request.rs",
+                "needle": "pub fn connection_info(&self) -> Ref<'_, ConnectionInfo> {",
+                "symbol": "connection_info"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "actix-web/src/info.rs",
+                        "needle": "pub(crate) fn new(req: &RequestHead, cfg: &AppConfig) -> ConnectionInfo {"
+                    },
+                    {
+                        "file": "actix-web/src/request.rs",
+                        "needle": "pub fn app_config(&self) -> &AppConfig {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-web-service-register",
+            "surface": "call_hierarchy",
+            "from": {
+                "file": "actix-web/src/service.rs",
+                "needle": "fn register(mut self, config: &mut AppService) {",
+                "symbol": "register"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "actix-web/src/config.rs",
+                        "needle": "pub fn is_root(&self) -> bool {"
+                    },
+                    {
+                        "file": "actix-web/src/config.rs",
+                        "needle": "pub fn register_service<F, S>("
+                    },
+                    {
+                        "file": "actix-web/src/dev.rs",
+                        "needle": "pub(crate) fn ensure_leading_slash(mut patterns: Patterns) -> Patterns {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-incoming-ensure-leading-slash",
+            "surface": "call_hierarchy",
+            "from": {
+                "file": "actix-web/src/dev.rs",
+                "needle": "pub(crate) fn ensure_leading_slash(mut patterns: Patterns) -> Patterns {",
+                "symbol": "ensure_leading_slash"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "actix-web/src/resource.rs",
+                        "needle": "ResourceDef::new(ensure_leading_slash(self.rdef.clone()))"
+                    },
+                    {
+                        "file": "actix-web/src/service.rs",
+                        "needle": "ResourceDef::new(ensure_leading_slash(self.rdef))"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-incoming-route-check",
+            "surface": "call_hierarchy",
+            "from": {
+                "file": "actix-web/src/route.rs",
+                "needle": "pub fn check(&self, req: &mut ServiceRequest) -> bool {",
+                "symbol": "check"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "actix-web/src/resource.rs",
+                        "needle": "if route.check(&mut req) {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hover-recognize-fn",
+            "surface": "hover",
+            "from": {
+                "file": "actix-web/src/app_service.rs",
+                "needle": "let res = self.router.recognize_fn(&mut req, |req, guards| {",
+                "symbol": "recognize_fn"
+            },
+            "expect": {
+                "contains": "an additional predicate check using context data"
+            }
+        },
+        {
+            "id": "hover-resource-map-match-name",
+            "surface": "hover",
+            "from": {
+                "file": "actix-web/src/request.rs",
+                "needle": "self.resource_map().match_name(self.path())",
+                "symbol": "match_name"
+            },
+            "expect": {
+                "contains": "Returns the name of the route that matches the given path"
+            }
+        },
+        {
+            "id": "hover-trailing-slash",
+            "surface": "hover",
+            "from": {
+                "file": "actix-web/src/middleware/normalize.rs",
+                "needle": "pub fn new(trailing_slash_style: TrailingSlash) -> Self {",
+                "symbol": "TrailingSlash"
+            },
+            "expect": {
+                "contains": "Determines the behavior of the"
+            }
+        },
+        {
+            "id": "hover-service-request",
+            "surface": "hover",
+            "from": {
+                "file": "actix-web/src/route.rs",
+                "needle": "pub fn check(&self, req: &mut ServiceRequest) -> bool {",
+                "symbol": "ServiceRequest"
+            },
+            "expect": {
+                "contains": "A service level request wrapper"
+            }
+        }
+    ]
+}
