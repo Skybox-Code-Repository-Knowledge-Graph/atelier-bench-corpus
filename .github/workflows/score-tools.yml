@@ -283,74 +283,10 @@ jobs:
         with:
           node-version: "22"
 
-      # Each lane is installed as its own corpus.yml job installs it, plus its server at the version
-      # the lane's lsp-check uses. The adapter checks that version before it asks anything.
-      - name: Go 1.23.4 (matches the toolchain line in go/go.mod)
-        if: matrix.lane == 'go'
-        uses: actions/setup-go@v7.0.0
+      - name: Install the lane and its language server
+        uses: ./.github/actions/language-server
         with:
-          go-version: "1.23.4"
-          cache: false
-
-      - name: Install the go lane and gopls (pinned)
-        if: matrix.lane == 'go'
-        run: |
-          (cd go && go mod download)
-          # gopls v0.24.0 is built with a newer Go than the lane's, which setup-go would refuse to
-          # fetch. The lane is still loaded with the go on PATH, 1.23.4.
-          GOTOOLCHAIN=auto GOBIN="$RUNNER_TEMP/bin" go install golang.org/x/tools/gopls@v0.24.0
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-
-      # typescript-language-server is pinned in both lanes' package-lock.json.
-      - name: Install the lane and its typescript-language-server (npm ci)
-        if: matrix.server == 'typescript-language-server'
-        run: |
-          (cd "$LANE" && npm ci --no-audit --no-fund)
-          echo "$PWD/$LANE/node_modules/.bin" >> "$GITHUB_PATH"
-
-      - name: Python 3.12
-        if: matrix.lane == 'python'
-        uses: actions/setup-python@v6.3.0
-        with:
-          python-version: "3.12"
-
-      # pyright is pinned in requirements-dev.txt.
-      - name: Install the python lane and its pyright (venv)
-        if: matrix.lane == 'python'
-        run: |
-          python -m venv python/.venv
-          python/.venv/bin/pip install -r python/requirements-dev.txt
-          echo "$PWD/python/.venv/bin" >> "$GITHUB_PATH"
-
-      - name: Set up PHP 8.4
-        if: matrix.lane == 'php'
-        uses: shivammathur/setup-php@2.37.2
-        with:
-          php-version: "8.4"
-          extensions: sqlite3, pdo_sqlite, mbstring, intl
-          coverage: none
-          tools: composer:v2
-
-      - name: Install the php lane and phpactor (pinned, checksum from php/README.md)
-        if: matrix.lane == 'php'
-        run: |
-          (cd php && composer install --no-interaction --prefer-dist --no-progress --no-scripts)
-          mkdir -p "$RUNNER_TEMP/bin"
-          curl -fsSL -o "$RUNNER_TEMP/bin/phpactor" https://github.com/phpactor/phpactor/releases/download/2026.11.22.0/phpactor.phar
-          echo "1ae84e18348754a94ad28b14d3ec341aded0d2c082be61e155bc33fc42690659  $RUNNER_TEMP/bin/phpactor" | sha256sum -c -
-          chmod +x "$RUNNER_TEMP/bin/phpactor"
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-
-      - name: Rust toolchain 1.96.0 with its rust-analyzer (matches rust-toolchain.toml)
-        if: matrix.lane == 'rust'
-        uses: dtolnay/rust-toolchain@1.96.0
-        with:
-          components: rust-analyzer, rust-src
-
-      - name: Install the rust lane (cargo fetch)
-        if: matrix.lane == 'rust'
-        working-directory: rust
-        run: cargo fetch --locked
+          lane: ${{ matrix.lane }}
 
       - name: Ask (lane scope; position protocol, file protocol for document_symbol and the parse behaviour)
         run: >
@@ -453,6 +389,7 @@ jobs:
   # The same tools on the pinned repositories of bench/real (issue #242): one job, and so one summary,
   # per tool and repository. No number here is added to another repository's or to a lane's.
   # The repository is fetched at its commit and its dependencies are not installed: no key needs them.
+  # A language server gets those the repository's own lock file pins (bench/real/README.md).
   real:
     name: real (${{ matrix.tool }}, ${{ matrix.repo }})
     runs-on: ubuntu-24.04
@@ -462,9 +399,19 @@ jobs:
       matrix:
         tool: [skybox, codebase-memory-mcp, name-only]
         repo: [express, gin, django, laravel, nest, actix-web, laravel-rust-demo]
+        # The stock server of the repository's language, installed with that language's lane.
+        include:
+          - { tool: lsp-stock, repo: express, lane: javascript, server: typescript-language-server }
+          - { tool: lsp-stock, repo: gin, lane: go, server: gopls }
+          - { tool: lsp-stock, repo: django, lane: python, server: pyright }
+          - { tool: lsp-stock, repo: laravel, lane: php, server: phpactor }
+          - { tool: lsp-stock, repo: nest, lane: typescript, server: typescript-language-server }
+          - { tool: lsp-stock, repo: actix-web, lane: rust, server: rust-analyzer }
+          - { tool: lsp-stock, repo: laravel-rust-demo, lane: rust, server: rust-analyzer }
     env:
       TOOL: ${{ matrix.tool }}
       REPO: ${{ matrix.repo }}
+      SERVER: ${{ matrix.server }}
     steps:
       - name: The skybox version is exact x.y.z
         if: matrix.tool == 'skybox'
@@ -500,14 +447,49 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/cbm" --no-save --no-audit --no-fund "codebase-memory-mcp@${CBM_VERSION}"
           "$RUNNER_TEMP/cbm/node_modules/.bin/codebase-memory-mcp" --version
 
+      - name: Install the language server (as its lane job does)
+        if: matrix.tool == 'lsp-stock'
+        uses: ./.github/actions/language-server
+        with:
+          lane: ${{ matrix.lane }}
+
+      # Without install scripts. A repository without a lock file is read as it is: what an install
+      # would fetch changes from day to day.
+      - name: Install what the repository's lock file pins, and leave its tracked files alone
+        if: matrix.tool == 'lsp-stock'
+        run: |
+          root="$RUNNER_TEMP/real/$REPO"
+          mkdir -p "$RUNNER_TEMP/bin"
+          case "$REPO" in
+            # No TypeScript of its own, and the server brings none: it gets the javascript lane's.
+            express) mkdir "$root/node_modules" && cp -R javascript/node_modules/typescript "$root/node_modules/" ;;
+            # The command of its CONTRIBUTING.md: its lock file does not meet every peer range.
+            nest) (cd "$root" && npm ci --legacy-peer-deps --ignore-scripts --no-audit --no-fund) ;;
+            # gin needs a newer Go than the lane's: auto takes the one its go.mod names.
+            gin)
+              echo "GOTOOLCHAIN=auto" >> "$GITHUB_ENV"
+              (cd "$root" && GOTOOLCHAIN=auto go mod download && GOTOOLCHAIN=auto go version)
+              ;;
+            # The pinned server itself, not rustup's proxy, which would start the one of the toolchain
+            # the repository names. That toolchain still compiles the repository.
+            actix-web | laravel-rust-demo)
+              ln -s "$(rustup which rust-analyzer)" "$RUNNER_TEMP/bin/rust-analyzer"
+              echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+              (cd "$root" && cargo fetch --locked && rustup component add rust-src && rustc --version)
+              ;;
+          esac
+          git -C "$root" diff --exit-code HEAD
+
       - name: Ask (the protocols of the lane jobs above)
         run: |
+          adapter=$TOOL
           case "$TOOL" in
             skybox) args=(--skybox "$RUNNER_TEMP/skybox/node_modules/.bin/skybox" --version "$SKYBOX_VERSION") ;;
             codebase-memory-mcp) args=(--cbm "$RUNNER_TEMP/cbm/node_modules/.bin/codebase-memory-mcp" --version "$CBM_VERSION") ;;
             name-only) args=() ;;
+            lsp-stock) adapter=lsp args=(--server "bench/adapters/lsp/servers/$SERVER.json") ;;
           esac
-          node "bench/adapters/$TOOL/run.mjs" --root "$RUNNER_TEMP/real/$REPO" "${args[@]}" --out "real-$TOOL-$REPO.json"
+          node "bench/adapters/$adapter/run.mjs" --root "$RUNNER_TEMP/real/$REPO" "${args[@]}" --out "real-$TOOL-$REPO.json"
 
       - name: Score
         run: |
@@ -523,10 +505,15 @@ jobs:
           node bench/score/score.mjs --root "$root" --answers "$out.json" --format json > "$out.report.json"
           node bench/score/failing.mjs --report "$out.report.json" > "$out.failing.txt"
           commit=$(git -C "$root" rev-parse --short=7 HEAD)
+          note=""
           case "$TOOL" in
             skybox) title="skybox $SKYBOX_VERSION" ;;
             codebase-memory-mcp) title="codebase-memory-mcp $CBM_VERSION" ;;
             name-only) title="name-only baseline" ;;
+            lsp-stock)
+              title="$SERVER $(node -p 'const t=require(process.argv[1]).tool;[t.version,...Object.entries(t.components??{}).map(([name,version])=>`with ${name} ${version}`)].join(" ")' "$PWD/$out.json")"
+              note=" Asked by position, as in its lane job, which the tools asked by name are not. What was installed for it: bench/real/README.md. $(node bench/adapters/lsp/unsupported.mjs "$out.json" "$out.report.json")"
+              ;;
           esac
           {
             echo "### $title, repository $REPO at $commit, corpus ${GITHUB_SHA::7}"
@@ -535,7 +522,7 @@ jobs:
               echo "**Not held out for skybox:** $label"
               echo
             fi
-            echo "Hand-keyed tasks on a pinned open-source repository (bench/real/README.md). The protocols are those of the tool's lane jobs. Each line is one rule class and one protocol; the lines are separate measures and are never added up, nor added to a lane's or another repository's."
+            echo "Hand-keyed tasks on a pinned open-source repository (bench/real/README.md). The protocols are those of the tool's lane jobs. Each line is one rule class and one protocol; the lines are separate measures and are never added up, nor added to a lane's or another repository's.$note"
             echo
             echo '```'
             sed -n '/^surface /,$p' "$out.report.txt"

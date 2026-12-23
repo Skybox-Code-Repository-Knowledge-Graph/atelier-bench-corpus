@@ -565,54 +565,36 @@
             }
         },
         {
-            "id": "impl-http-service-factory",
+            "id": "impl-http-message",
             "surface": "implementation",
-            "note": "The optional ones are written by macros: the tuple impls and the one a route attribute generates.",
+            "note": "Three of the five are generic, one of them over any mutable reference to an implementor. Search: whole word HttpMessage; every other hit is an import, a bound or a call, those inside macro_rules! included.",
             "from": {
-                "file": "actix-web/src/service.rs",
-                "needle": "pub trait HttpServiceFactory {",
-                "symbol": "HttpServiceFactory"
+                "file": "actix-http/src/http_message.rs",
+                "needle": "pub trait HttpMessage: Sized {",
+                "symbol": "HttpMessage"
             },
             "expect": {
-                "exact_count": 7,
+                "exact_count": 5,
                 "implementations": [
                     {
-                        "file": "actix-files/src/files.rs",
-                        "needle": "impl HttpServiceFactory for Files {"
+                        "file": "actix-http/src/http_message.rs",
+                        "needle": "impl<T> HttpMessage for &mut T"
                     },
                     {
-                        "file": "actix-files/src/named.rs",
-                        "needle": "impl HttpServiceFactory for NamedFile {"
+                        "file": "actix-http/src/requests/request.rs",
+                        "needle": "impl<P> HttpMessage for Request<P> {"
                     },
                     {
-                        "file": "actix-web/src/redirect.rs",
-                        "needle": "impl HttpServiceFactory for Redirect {"
-                    },
-                    {
-                        "file": "actix-web/src/resource.rs",
-                        "needle": "impl<T, B> HttpServiceFactory for Resource<T>"
-                    },
-                    {
-                        "file": "actix-web/src/scope.rs",
-                        "needle": "impl<T, B> HttpServiceFactory for Scope<T>"
+                        "file": "actix-web/src/request.rs",
+                        "needle": "impl HttpMessage for HttpRequest {"
                     },
                     {
                         "file": "actix-web/src/service.rs",
-                        "needle": "impl<T: HttpServiceFactory> HttpServiceFactory for Vec<T> {"
+                        "needle": "impl HttpMessage for ServiceRequest {"
                     },
                     {
-                        "file": "actix-web/src/service.rs",
-                        "needle": "impl<T> HttpServiceFactory for WebServiceImpl<T>"
-                    }
-                ],
-                "optional_sites": [
-                    {
-                        "file": "actix-web/src/service.rs",
-                        "needle": "impl<$($T: HttpServiceFactory),+> HttpServiceFactory for ($($T,)+) {"
-                    },
-                    {
-                        "file": "actix-web-codegen/src/route.rs",
-                        "needle": "impl ::actix_web::dev::HttpServiceFactory for #name {"
+                        "file": "awc/src/responses/response.rs",
+                        "needle": "impl<S> HttpMessage for ClientResponse<S> {"
                     }
                 ]
             }

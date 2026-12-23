@@ -1,0 +1,86 @@
+name: Install a lane and its language server
+description: >-
+  One corpus lane with its dependencies, and the stock language server that reads it, on PATH at its
+  pinned version. The lsp-stock and the real job of score-tools.yml both install from here.
+inputs:
+  lane:
+    description: The lane, which decides the server
+    required: true
+runs:
+  using: composite
+  steps:
+    # Each lane is installed as its own corpus.yml job installs it, plus its server at the version
+    # the lane's lsp-check uses. The adapter checks that version before it asks anything.
+    - name: Go 1.23.4 (matches the toolchain line in go/go.mod)
+      if: inputs.lane == 'go'
+      uses: actions/setup-go@v7.0.0
+      with:
+        go-version: "1.23.4"
+        cache: false
+
+    - name: Install the go lane and gopls (pinned)
+      if: inputs.lane == 'go'
+      shell: bash
+      run: |
+        (cd go && go mod download)
+        # gopls v0.24.0 is built with a newer Go than the lane's, which setup-go would refuse to
+        # fetch. The lane is still loaded with the go on PATH, 1.23.4.
+        GOTOOLCHAIN=auto GOBIN="$RUNNER_TEMP/bin" go install golang.org/x/tools/gopls@v0.24.0
+        echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+    # typescript-language-server is pinned in both lanes' package-lock.json.
+    - name: Install the lane and its typescript-language-server (npm ci)
+      if: inputs.lane == 'typescript' || inputs.lane == 'javascript'
+      env:
+        LANE: ${{ inputs.lane }}
+      shell: bash
+      run: |
+        (cd "$LANE" && npm ci --no-audit --no-fund)
+        echo "$PWD/$LANE/node_modules/.bin" >> "$GITHUB_PATH"
+
+    - name: Python 3.12
+      if: inputs.lane == 'python'
+      uses: actions/setup-python@v6.3.0
+      with:
+        python-version: "3.12"
+
+    # pyright is pinned in requirements-dev.txt.
+    - name: Install the python lane and its pyright (venv)
+      if: inputs.lane == 'python'
+      shell: bash
+      run: |
+        python -m venv python/.venv
+        python/.venv/bin/pip install -r python/requirements-dev.txt
+        echo "$PWD/python/.venv/bin" >> "$GITHUB_PATH"
+
+    - name: Set up PHP 8.4
+      if: inputs.lane == 'php'
+      uses: shivammathur/setup-php@2.37.2
+      with:
+        php-version: "8.4"
+        extensions: sqlite3, pdo_sqlite, mbstring, intl
+        coverage: none
+        tools: composer:v2
+
+    - name: Install the php lane and phpactor (pinned, checksum from php/README.md)
+      if: inputs.lane == 'php'
+      shell: bash
+      run: |
+        (cd php && composer install --no-interaction --prefer-dist --no-progress --no-scripts)
+        mkdir -p "$RUNNER_TEMP/bin"
+        curl -fsSL -o "$RUNNER_TEMP/bin/phpactor" https://github.com/phpactor/phpactor/releases/download/2026.11.22.0/phpactor.phar
+        echo "1ae84e18348754a94ad28b14d3ec341aded0d2c082be61e155bc33fc42690659  $RUNNER_TEMP/bin/phpactor" | sha256sum -c -
+        chmod +x "$RUNNER_TEMP/bin/phpactor"
+        echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+    - name: Rust toolchain 1.96.0 with its rust-analyzer (matches rust-toolchain.toml)
+      if: inputs.lane == 'rust'
+      uses: dtolnay/rust-toolchain@1.96.0
+      with:
+        components: rust-analyzer, rust-src
+
+    - name: Install the rust lane (cargo fetch)
+      if: inputs.lane == 'rust'
+      working-directory: rust
+      shell: bash
+      run: cargo fetch --locked

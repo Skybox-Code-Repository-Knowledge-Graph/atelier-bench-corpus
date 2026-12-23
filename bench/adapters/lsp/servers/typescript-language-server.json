@@ -26,6 +26,7 @@
     "typescript": "{root}/node_modules/typescript/package.json"
   },
   "initialization_options": {
+    "maxTsServerMemory": 12288,
     "tsserver": {
       "path": "{root}/node_modules/typescript/lib/tsserver.js"
     }

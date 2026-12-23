@@ -2,7 +2,7 @@
     "version": 1,
     "lane": "laravel-rust-demo",
     "corpus": "atelier-bench-corpus",
-    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. The repository is an application: the framework and package crates it depends on are not part of the tree, and no key points into them. references tasks: a site is a line. exact_count is the number of lines that name the asked symbol (from.symbol) and resolve to the declaration on the from line, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). Counted: use and pub use paths, calls, type positions, impl headers and paths inside attributes, in src, database and tests. Not counted: the from line itself, comments and doc comments, string literals, the keyword Self, and lines that name a different declaration of the same name. Each count was made by a whole-word search of every .rs file of the repository, every hit read and classified by hand. implementation tasks: the trait is declared in a dependency, so the question is asked at the use line that imports it, and exact_count counts the impl blocks of this repository, each at its impl line. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. Kind barrel: a name imported through a pub use of its parent module; the answer is the declaration, never the re-export. must_not_include names real look-alikes, a function or type of the same name elsewhere. No generated or vendored file holds a site or an answer of a task here.",
+    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. The repository is an application: the framework and package crates it depends on are not part of the tree, and no key points into them. references tasks: a site is a line. exact_count is the number of lines that name the asked symbol (from.symbol) and resolve to the declaration on the from line, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). Counted: use and pub use paths, calls, type positions, impl headers and paths inside attributes, in src, database and tests. Not counted: the from line itself, comments and doc comments, string literals, the keyword Self, and lines that name a different declaration of the same name. Each count was made by a whole-word search of every .rs file of the repository, every hit read and classified by hand. implementation tasks: the trait is declared in a dependency, so the question is asked at the use line that imports it, and exact_count counts the impl blocks written out in this repository, each at its impl line; optional_sites names what a tool may return or not: an impl that an attribute macro writes, at the attribute or at the item under it. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. Kind barrel: a name imported through a pub use of its parent module; the answer is the declaration, never the re-export. must_not_include names real look-alikes, a function or type of the same name elsewhere. No generated or vendored file holds a site or an answer of a task here.",
     "tasks": [
         {
             "id": "def-model-method-translated",
@@ -698,6 +698,16 @@
                     {
                         "file": "src/http/middleware/permission.rs",
                         "needle": "impl Middleware for RequirePermission {"
+                    }
+                ],
+                "optional_sites": [
+                    {
+                        "file": "src/http/middleware/mod.rs",
+                        "needle": "#[middleware]"
+                    },
+                    {
+                        "file": "src/http/middleware/mod.rs",
+                        "needle": "pub async fn example_middleware(request: Request, next: Next) -> Response {"
                     }
                 ],
                 "must_not_include": [
