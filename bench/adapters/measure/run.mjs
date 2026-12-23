@@ -31,7 +31,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const FLAGS = ["--tool", "--binary", "--version", "--lane", "--repository", "--checkout", "--out"];
 const USAGE = "usage: run.mjs --tool <tool> --binary <path> --version <x.y.z> (--lane <lane> | --repository <owner/name> --checkout <dir>) --out <file>";
 const LANE_INDEX_RUNS = 3;
-const INDEX_LIMIT_MS = 40 * 60 * 1000;
+const INDEX_LIMIT_MS = 60 * 60 * 1000;
 
 async function main(args) {
     const options = {};

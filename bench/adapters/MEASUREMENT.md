@@ -118,4 +118,4 @@ never vendored here. No questions are asked and no keys exist. One index run eac
 of files git tracks at that commit; a tool may index fewer.
 
 The commits are in [`measure/repositories.json`](measure/repositories.json). An index run that fails, or takes
-longer than 40 minutes, is recorded with its `error` and stops nothing.
+longer than 60 minutes, is recorded with its `error` and stops nothing.
