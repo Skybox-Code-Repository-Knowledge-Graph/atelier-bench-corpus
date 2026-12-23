@@ -16,6 +16,7 @@ const REAL = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SHOP = `export function total(items) {
     return items.reduce(add, 0);
 }
+// Adds the price of one item.
 function add(sum, item) {
     return sum + item.price;
 }
@@ -45,7 +46,7 @@ const manifest = () => ({
         },
         { id: "impl-cart", surface: "implementation", from: from("class Cart {}", "Cart"), expect: { exact_count: 1, implementations: [at("class GiftCart extends")] } },
         { id: "calls-total", surface: "call_hierarchy", from: from("export function total(", "total"), expect: { incoming_includes: [at("console.log(total")] } },
-        { id: "hover-add", surface: "hover", from: from("function add(", "add"), expect: { contains: "sum, item" } },
+        { id: "hover-add", surface: "hover", from: from("function add(", "add"), expect: { contains: "Adds the price of one item." } },
     ],
 });
 
@@ -61,6 +62,7 @@ function setUp(t, files = {}) {
     const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: origin, encoding: "utf8" }).trim();
 
     write("src/shop.js", SHOP);
+    write("HISTORY.md", "once upon a release\n");
     Object.entries(files).forEach(([path, text]) => write(path, text));
     git("init", "--quiet");
     git("config", "uploadpack.allowAnySHA1InWant", "true");
@@ -114,7 +116,41 @@ test("the command line refuses an unknown name and a missing --out", () => {
 test("a sound task file has no problems", (t) => {
     const target = setUp(t);
     fetchRepository(target);
-    assert.deepEqual(checkRoot(target.out, "shop"), []);
+    assert.deepEqual(checkRoot(target.out, target.repo, target.tasks), []);
+});
+
+test("a root gives the tree and never the key: the task file in the repository is read, not the copy", (t) => {
+    const target = setUp(t);
+    fetchRepository(target);
+    const changed = manifest();
+    changed.tasks[1].id = "def-add";
+    writeFileSync(target.tasks, JSON.stringify(changed));
+    assert.deepEqual(checkRoot(target.out, target.repo, target.tasks), ["def-add: the id is used twice"]);
+});
+
+test("a root at another commit is refused, and so is one without a .git", (t) => {
+    const target = setUp(t);
+    fetchRepository(target);
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "commit", "--quiet", "--allow-empty", "-m", "moved"], { cwd: target.out });
+    const [moved, ...others] = checkRoot(target.out, target.repo, target.tasks);
+    assert.match(moved, new RegExp(`is at [0-9a-f]{40}, not at the pinned ${target.repo.commit}$`));
+    assert.deepEqual(others, []);
+
+    rmSync(join(target.out, ".git"), { recursive: true });
+    assert.deepEqual(checkRoot(target.out, target.repo, target.tasks), [`${target.out} has no .git, so its commit is not known`]);
+});
+
+/** Surfaces beyond the five, whose answers are names and parse errors instead of locations. */
+const symbolsOf = (names) => ({ id: "symbols-shop", surface: "document_symbol", from: at("function add("), expect: { symbols: names } });
+
+test("a file's symbols and its parse errors can be asked about too", (t) => {
+    const target = setUp(t);
+    const changed = manifest();
+    changed.tasks.push(symbolsOf(["total", "add", "Cart", "GiftCart", "first", "second"]));
+    changed.tasks.push({ id: "diag-shop", surface: "diagnostics", from: at("function add("), expect: { behavior: "reports the parse error" } });
+    writeFileSync(target.tasks, JSON.stringify(changed));
+    fetchRepository(target);
+    assert.deepEqual(checkRoot(target.out, target.repo, target.tasks), []);
 });
 
 /** One mistake per row: what is changed in the sound file, and the problem it must raise. */
@@ -128,7 +164,12 @@ const MISTAKES = [
     ["an id that is not kebab-case", (m) => { m.tasks[0].id = "defAdd"; }, /^defAdd: the id is not/],
     ["no from.symbol", (m) => { delete m.tasks[4].from.symbol; }, /^hover-add: from\.symbol is missing/],
     ["a symbol that is not on the line", (m) => { m.tasks[4].from.symbol = "total"; }, /^hover-add: .*does not occur/],
-    ["an exclusion that is nothing in the tree", (m) => { m.tasks[0].expect.must_not_include = ["class Basket"]; }, /^def-add: .*is nothing in the tree/],
+    ["an exclusion that is nothing in the tree", (m) => { m.tasks[0].expect.must_not_include = ["class Basket"]; }, /^def-add: .*is in no source file and no path/],
+    ["an exclusion that only a text file holds", (m) => { m.tasks[0].expect.must_not_include = ["once upon a release"]; }, /^def-add: .*is in no source file and no path/],
+    ["a definition on the line it is asked from", (m) => { m.tasks[0].expect = at("items.reduce(add"); }, /^def-add: an answer is the line the question is asked from/],
+    ["a call site on the line it is asked from", (m) => { m.tasks[3].expect.incoming_includes = [at("export function total(")]; }, /^calls-total: an answer is the line the question is asked from/],
+    ["a hover text too short to mean anything", (m) => { m.tasks[4].expect.contains = "add"; }, /^hover-add: the hover text is shorter than 20/],
+    ["a hover text that the question's own line holds", (m) => { m.tasks[4].expect.contains = "function add(sum, item)"; }, /^hover-add: the hover text is on the line/],
     ["an exclusion that the answer itself hits", (m) => { m.tasks[0].expect.must_not_include = ["function add"]; }, /^def-add: the oracle is FAIL/],
     ["an optional site that is also a site", (m) => { m.tasks[1].expect.optional_sites = [at("console.log(total")]; }, /^refs-total: .*both required and neutral/],
     ["a surface nobody asks about", (m) => { m.tasks.pop(); }, /^no task asks about hover/],
@@ -144,7 +185,7 @@ for (const [what, change, problem] of MISTAKES) {
         change(changed);
         writeFileSync(target.tasks, JSON.stringify(changed));
         fetchRepository(target);
-        const problems = checkRoot(target.out, "shop");
+        const problems = checkRoot(target.out, target.repo, target.tasks);
         assert.equal(problems.length, 1, problems.join("\n"));
         assert.match(problems[0], problem);
     });
@@ -156,7 +197,7 @@ test("check reports a key under a directory that no tool is given", (t) => {
     changed.tasks[0].expect = { file: "vendor/lib.js", needle: "lib = 1" };
     writeFileSync(target.tasks, JSON.stringify(changed));
     fetchRepository(target);
-    assert.deepEqual(checkRoot(target.out, "shop"), ["def-add: vendor/lib.js is under a directory that no tool is given"]);
+    assert.deepEqual(checkRoot(target.out, target.repo, target.tasks), ["def-add: vendor/lib.js is under a directory that no tool is given"]);
 });
 
 test("repos.json pins each repository to a full commit, once, and the README table says the same", () => {

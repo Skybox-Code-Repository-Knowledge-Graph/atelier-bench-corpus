@@ -5,6 +5,10 @@
 //   node bench/real/check.mjs --name express               one of them, fetched
 //   node bench/real/check.mjs --name express --root <dir>  one of them, already fetched by fetch.mjs
 //
+// The key is always bench/real/<name>/bench/tasks.json. A root gives the tree and nothing else: the
+// copy of the key that fetch.mjs laid in it may be older. A root that is not a git checkout at the
+// pinned commit is refused, one without a .git too, since its commit cannot be known.
+//
 // Exit 0 when every check passed, 1 when one did not, 2 when the arguments cannot be used.
 
 import { spawnSync } from "node:child_process";
@@ -30,9 +34,22 @@ const TOOLS = /skybox|codebase[-_ ]memory|name-only|gopls|pyright|pylance|\bjedi
 /** Directories an adapter leaves out of the copy it gives a tool (SKIP_IN_COPY in adapters/lib/target.mjs). */
 const NOT_COPIED = new Set([".git", "node_modules", "target", "vendor", ".venv"]);
 
-/** Every problem of one lane-shaped root; an empty list when its task file is sound. */
-export function checkRoot(root, name) {
-    const text = readFileSync(join(root, "bench", "tasks.json"), "utf8");
+/** The surfaces whose answer is another line than the question's: a key on that line passes a tool that echoes it. */
+const ANSWERED_ELSEWHERE = new Set(["definition", "resolution", "references", "call_hierarchy"]);
+
+/** The shortest hover text a key may state: several words, so that no other text holds it by chance. */
+const HOVER_MIN = 20;
+
+/** Source files of the seven repositories. An exclusion's text must stand in one: a tool returns no other. */
+const SOURCES = ["js", "mjs", "cjs", "ts", "tsx", "go", "py", "php", "rs"].map((extension) => `*.${extension}`);
+
+/** Every problem of a task file against a checkout of its repository; an empty list when it is sound. */
+export function checkRoot(root, { name, commit }, tasksFile = tasksPath(name)) {
+    const head = existsSync(join(root, ".git")) ? git(root, "rev-parse", "HEAD").trim() : null;
+    if (head !== commit) {
+        return [head === null ? `${root} has no .git, so its commit is not known` : `${root} is at ${head}, not at the pinned ${commit}`];
+    }
+    const text = readFileSync(tasksFile, "utf8");
     const manifest = JSON.parse(text);
     const problems = [];
 
@@ -121,6 +138,18 @@ function checkVerdicts(task, answer, context) {
     }
 
     const problems = [];
+    const from = resolveNeedle(context.root, task.from).line;
+    if (ANSWERED_ELSEWHERE.has(task.surface) && answer.locations.some(({ file, line }) => file === task.from.file && line === from)) {
+        problems.push("an answer is the line the question is asked from");
+    }
+    if (plan.check === "contains") {
+        if (plan.contains.length < HOVER_MIN) {
+            problems.push(`the hover text is shorter than ${HOVER_MIN} characters`);
+        } else if (fileLines(context.root, task.from.file)[from - 1].includes(plan.contains)) {
+            // The symbol stands on that line, so a text inside the bare symbol is refused here too.
+            problems.push("the hover text is on the line the question is asked from");
+        }
+    }
     for (const [what, wrong] of wrongAnswers(plan, answer, context.root)) {
         const got = verdict(wrong).verdict;
         if (got !== "FAIL") {
@@ -137,7 +166,7 @@ function checkVerdicts(task, answer, context) {
     }
     for (const entry of task.expect.must_not_include ?? []) {
         if (!isInTree(context.root, entry)) {
-            problems.push(`must_not_include ${JSON.stringify(entry)} is nothing in the tree`);
+            problems.push(`must_not_include ${JSON.stringify(entry)} is in no source file and no path`);
         }
     }
     return problems;
@@ -147,6 +176,13 @@ function checkVerdicts(task, answer, context) {
 function wrongAnswers(plan, answer, root) {
     if (plan.check === "contains") {
         return [["no text", { text: "" }], ["cut text", { text: plan.contains.slice(0, -1) }]];
+    }
+    if (plan.check === "names") {
+        const { names } = answer;
+        return [["no name", { names: [] }], ["one name missing", { names: names.slice(1) }], ["one name too many", { names: [...names, names[0]] }]];
+    }
+    if (plan.check === "parse") {
+        return [["no parse error", { parse_errors: [] }]];
     }
     const [first, ...rest] = answer.locations;
     const taken = new Set(answer.locations.map(({ file, line }) => `${file}:${line}`));
@@ -168,13 +204,13 @@ function wrongAnswers(plan, answer, root) {
     return wrong;
 }
 
-/** Is an exclusion something a tool could return: a path, or text on a line of a tracked file? */
+/** Is an exclusion something a tool could return: a path or a part of one, or text on a line of a source file? */
 function isInTree(root, entry) {
     if (classifyExclusion(entry) !== "text") {
         return false;
     }
     const tracked = git(root, "ls-files", "-z").split("\0");
-    return tracked.some((file) => file.includes(entry)) || git(root, "grep", "-l", "-F", "-e", entry, "--", ".") !== "";
+    return tracked.some((file) => file.includes(entry)) || git(root, "grep", "-l", "-F", "-e", entry, "--", ...SOURCES) !== "";
 }
 
 function git(root, ...args) {
@@ -203,8 +239,8 @@ function main(args) {
             if (work !== null) {
                 fetchRepository({ repo, tasks: tasksPath(repo.name), out: work });
             }
-            problems = [...checkRoot(root, repo.name), ...repo.licence_files.filter((file) => !existsSync(join(root, file))).map((file) => `no licence file ${file}`)];
-            process.stdout.write(`${repo.name}: ${problems.length === 0 ? describe(root) : `${problems.length} problem(s)`}\n`);
+            problems = [...checkRoot(root, repo), ...repo.licence_files.filter((file) => !existsSync(join(root, file))).map((file) => `no licence file ${file}`)];
+            process.stdout.write(`${repo.name}: ${problems.length === 0 ? describe(tasksPath(repo.name)) : `${problems.length} problem(s)`}\n`);
         } catch (error) {
             problems = [error.message];
             process.stdout.write(`${repo.name}: not checked\n`);
@@ -222,8 +258,8 @@ function main(args) {
 }
 
 /** One line for a sound task file: how many tasks, and how many per surface. */
-function describe(root) {
-    const { tasks } = JSON.parse(readFileSync(join(root, "bench", "tasks.json"), "utf8"));
+function describe(tasksFile) {
+    const { tasks } = JSON.parse(readFileSync(tasksFile, "utf8"));
     const counts = new Map();
     for (const { surface } of tasks) {
         counts.set(surface, (counts.get(surface) ?? 0) + 1);

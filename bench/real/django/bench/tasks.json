@@ -1,0 +1,1065 @@
+{
+    "version": 1,
+    "corpus": "atelier-bench-corpus",
+    "lane": "django",
+    "notes": "Known-answer navigation tasks on django/django at the commit repos.json pins. Paths are relative to the repository root, and a needle is text that stands on exactly one line of its file. Every key was read from the source. WHAT COUNTS. The files searched are every tracked .py file, those under tests/ included; templates, .txt pages under docs/ and JavaScript, where the vendored files are, are not. Migrations, which a command can write, count like any other .py file. Dependencies are not in the tree, and no answer lies in one or in the standard library. No key lies in a file taken from CPython (LICENSE.python). DEFINITION. The answer is the line that declares the identifier: the def, class or assignment line, not a decorator line above it and not an import line on the way. A method called on a manager is answered by the manager class that declares it, and by QuerySet when the manager only has it because Manager is made from QuerySet at import time. An attribute read through a property or cached_property is answered by the decorated method, an assignment to a property by its setter. A call through super() is answered by the next class of the class it is written in. known_sites on a definition task are declarations of the same name that the line can also be read to mean: what a call through super() reaches in a subclass with more bases, and the getter of a property whose setter is the answer. They may be returned beside the answer and never instead of it. REFERENCES. exact_count counts lines, not uses: every line on which an identifier resolves to the asked declaration, an import line that names it, a decorator, a base class and a call alike. Comments, docstrings, other strings (dotted paths given to mock or to settings, __all__ entries) and the declaration line itself are not counted. repeated_sites is a needle that stands on several lines of one file, each of them a site; exact_count is known_sites plus those lines. IMPLEMENTATION. The question is asked of a base class, and exact_count counts every class statement whose class derives from it, directly or through another class, classes inside functions and under tests/ included. Each is listed on its class line. CALL HIERARCHY. outgoing_includes lists functions the body calls directly; incoming_includes lists one call line per calling function. Both are partial lists. HOVER. contains is text of the declaration's own docstring. MUST_NOT_INCLUDE. A namesake that is really in the tree: a text on its line, or the path of its file.",
+    "tasks": [
+        {
+            "id": "def-manager-inherits-filter",
+            "surface": "definition",
+            "note": "ContentTypeManager writes no filter. Manager gets one from QuerySet when BaseManager.from_queryset copies its methods.",
+            "from": {
+                "file": "django/contrib/contenttypes/models.py",
+                "needle": "cts = self.filter(condition)",
+                "symbol": "filter"
+            },
+            "expect": {
+                "file": "django/db/models/query.py",
+                "needle": "def filter(self, *args, **kwargs):"
+            }
+        },
+        {
+            "id": "def-manager-all",
+            "surface": "definition",
+            "note": "BaseManager writes all itself instead of taking it from QuerySet.",
+            "from": {
+                "file": "django/views/generic/detail.py",
+                "needle": "return self.model._default_manager.all()",
+                "symbol": "all"
+            },
+            "expect": {
+                "file": "django/db/models/manager.py",
+                "needle": "def all(self):",
+                "must_not_include": [
+                    "django/db/models/query.py"
+                ]
+            }
+        },
+        {
+            "id": "def-queryset-all",
+            "surface": "definition",
+            "note": "The same name, but the line above has checked that queryset is a QuerySet.",
+            "from": {
+                "file": "django/views/generic/list.py",
+                "needle": "queryset = queryset.all()",
+                "symbol": "all"
+            },
+            "expect": {
+                "file": "django/db/models/query.py",
+                "needle": "def all(self):",
+                "must_not_include": [
+                    "django/db/models/manager.py"
+                ]
+            }
+        },
+        {
+            "id": "def-custom-manager-method",
+            "surface": "definition",
+            "note": "objects is a SiteManager.",
+            "from": {
+                "file": "django/contrib/sites/shortcuts.py",
+                "needle": "return Site.objects.get_current(request)",
+                "symbol": "get_current"
+            },
+            "expect": {
+                "file": "django/contrib/sites/models.py",
+                "needle": "def get_current(self, request=None):"
+            }
+        },
+        {
+            "id": "def-content-type-clear-cache",
+            "surface": "definition",
+            "note": "Two managers have a clear_cache.",
+            "from": {
+                "file": "django/contrib/contenttypes/management/commands/remove_stale_contenttypes.py",
+                "needle": "ContentType.objects.clear_cache()",
+                "symbol": "clear_cache"
+            },
+            "expect": {
+                "file": "django/contrib/contenttypes/models.py",
+                "needle": "def clear_cache(self):",
+                "must_not_include": [
+                    "django/contrib/sites"
+                ]
+            }
+        },
+        {
+            "id": "def-signal-connect",
+            "surface": "definition",
+            "note": "request_finished is a plain Signal.",
+            "from": {
+                "file": "django/core/handlers/base.py",
+                "needle": "request_finished.connect(reset_urlconf)",
+                "symbol": "connect"
+            },
+            "expect": {
+                "file": "django/dispatch/dispatcher.py",
+                "needle": "def connect(self, receiver,",
+                "must_not_include": [
+                    "dispatch_uid=None, apps=None"
+                ]
+            }
+        },
+        {
+            "id": "def-model-signal-connect",
+            "surface": "definition",
+            "note": "pre_save is a ModelSignal, which overrides connect.",
+            "from": {
+                "file": "django/contrib/sites/models.py",
+                "needle": "pre_save.connect(clear_site_cache, sender=Site)",
+                "symbol": "connect"
+            },
+            "expect": {
+                "file": "django/db/models/signals.py",
+                "needle": "def connect(self, receiver,",
+                "must_not_include": [
+                    "django/dispatch/dispatcher.py"
+                ]
+            }
+        },
+        {
+            "id": "def-model-signal-send",
+            "surface": "definition",
+            "note": "ModelSignal has no send of its own.",
+            "from": {
+                "file": "django/db/models/base.py",
+                "needle": "post_init.send(sender=cls, instance=self)",
+                "symbol": "send"
+            },
+            "expect": {
+                "file": "django/dispatch/dispatcher.py",
+                "needle": "def send(self, sender, **named):",
+                "must_not_include": [
+                    "def asend("
+                ]
+            }
+        },
+        {
+            "id": "def-super-context-data",
+            "surface": "definition",
+            "note": "FormMixin has one base. In a view that also has SingleObjectMixin the same call reaches that class first.",
+            "from": {
+                "file": "django/views/generic/edit.py",
+                "needle": "return super().get_context_data(**kwargs)",
+                "symbol": "get_context_data"
+            },
+            "expect": {
+                "file": "django/views/generic/base.py",
+                "needle": "def get_context_data(self, **kwargs):",
+                "known_sites": [
+                    {
+                        "file": "django/views/generic/detail.py",
+                        "needle": "def get_context_data(self, **kwargs):"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-router-db-for-read",
+            "surface": "definition",
+            "note": "A method made by an assignment in the class body.",
+            "from": {
+                "file": "django/db/models/manager.py",
+                "needle": "return self._db or router.db_for_read(self.model, **self._hints)",
+                "symbol": "db_for_read"
+            },
+            "expect": {
+                "file": "django/db/utils.py",
+                "needle": "db_for_read = _router_func(\"db_for_read\")"
+            }
+        },
+        {
+            "id": "def-gettext-alias",
+            "surface": "definition",
+            "note": "The file imports gettext under the name _.",
+            "from": {
+                "file": "django/views/generic/detail.py",
+                "needle": "_(\"No %(verbose_name)s found matching the query\")",
+                "symbol": "_"
+            },
+            "expect": {
+                "file": "django/utils/translation/__init__.py",
+                "needle": "def gettext(message):",
+                "must_not_include": [
+                    "trans_real.py",
+                    "trans_null.py",
+                    "gettext_lazy = lazy("
+                ]
+            }
+        },
+        {
+            "id": "def-reverse-lazy",
+            "surface": "definition",
+            "from": {
+                "file": "django/contrib/auth/views.py",
+                "needle": "success_url = reverse_lazy(\"password_reset_done\")",
+                "symbol": "reverse_lazy"
+            },
+            "expect": {
+                "file": "django/urls/base.py",
+                "needle": "reverse_lazy = lazy(reverse, str)",
+                "must_not_include": [
+                    "def reverse("
+                ]
+            }
+        },
+        {
+            "id": "def-reexported-set-urlconf",
+            "surface": "definition",
+            "note": "Imported from the package, which imports it from one of its modules.",
+            "from": {
+                "file": "django/core/handlers/base.py",
+                "needle": "set_urlconf(None)",
+                "symbol": "set_urlconf"
+            },
+            "expect": {
+                "file": "django/urls/base.py",
+                "needle": "def set_urlconf(urlconf_name):",
+                "must_not_include": [
+                    "django/urls/__init__.py"
+                ]
+            }
+        },
+        {
+            "id": "def-managers-map",
+            "surface": "definition",
+            "note": "A cached_property, read as an attribute.",
+            "from": {
+                "file": "django/db/models/manager.py",
+                "needle": "return cls._meta.managers_map[self.manager.name]",
+                "symbol": "managers_map"
+            },
+            "expect": {
+                "file": "django/db/models/options.py",
+                "needle": "def managers_map(self):"
+            }
+        },
+        {
+            "id": "def-rendered-content",
+            "surface": "definition",
+            "note": "A property.",
+            "from": {
+                "file": "django/template/response.py",
+                "needle": "self.content = self.rendered_content",
+                "symbol": "rendered_content"
+            },
+            "expect": {
+                "file": "django/template/response.py",
+                "needle": "def rendered_content(self):"
+            }
+        },
+        {
+            "id": "def-content-setter",
+            "surface": "definition",
+            "note": "The left side of the same line. An assignment runs the setter; the getter carries the same name.",
+            "from": {
+                "file": "django/template/response.py",
+                "needle": "self.content = self.rendered_content",
+                "symbol": "content"
+            },
+            "expect": {
+                "file": "django/template/response.py",
+                "needle": "def content(self, value):",
+                "known_sites": [
+                    {
+                        "file": "django/template/response.py",
+                        "needle": "def content(self):"
+                    }
+                ],
+                "must_not_include": [
+                    "django/http/response.py"
+                ]
+            }
+        },
+        {
+            "id": "def-metaclass-add-to-class",
+            "surface": "definition",
+            "note": "new_class is a model class, so the method is its metaclass's.",
+            "from": {
+                "file": "django/db/models/base.py",
+                "needle": "new_class.add_to_class(\"_meta\", Options(meta, app_label))",
+                "symbol": "add_to_class"
+            },
+            "expect": {
+                "file": "django/db/models/base.py",
+                "needle": "def add_to_class(cls, name, value):"
+            }
+        },
+        {
+            "id": "def-auth-get-user",
+            "surface": "definition",
+            "note": "A function of the auth package, called from a function of the same name.",
+            "from": {
+                "file": "django/contrib/auth/middleware.py",
+                "needle": "request._cached_user = auth.get_user(request)",
+                "symbol": "get_user"
+            },
+            "expect": {
+                "file": "django/contrib/auth/__init__.py",
+                "needle": "def get_user(request):",
+                "must_not_include": [
+                    "django/contrib/auth/middleware.py",
+                    "django/contrib/auth/backends.py"
+                ]
+            }
+        },
+        {
+            "id": "def-middleware-get-user",
+            "surface": "definition",
+            "note": "Here the module's own function is meant.",
+            "from": {
+                "file": "django/contrib/auth/middleware.py",
+                "needle": "request.user = SimpleLazyObject(lambda: get_user(request))",
+                "symbol": "get_user"
+            },
+            "expect": {
+                "file": "django/contrib/auth/middleware.py",
+                "needle": "def get_user(request):",
+                "must_not_include": [
+                    "django/contrib/auth/__init__.py"
+                ]
+            }
+        },
+        {
+            "id": "refs-class-property",
+            "surface": "references",
+            "note": "A decorator, also called as a function in tests. Search: git grep -nw classproperty. 19 lines, less the declaration.",
+            "from": {
+                "file": "django/utils/functional.py",
+                "needle": "class classproperty:",
+                "symbol": "classproperty"
+            },
+            "expect": {
+                "exact_count": 18,
+                "known_sites": [
+                    {
+                        "file": "django/db/migrations/recorder.py",
+                        "needle": "import classproperty"
+                    },
+                    {
+                        "file": "django/db/migrations/recorder.py",
+                        "needle": "@classproperty"
+                    },
+                    {
+                        "file": "django/db/models/expressions.py",
+                        "needle": "import cached_property, classproperty"
+                    },
+                    {
+                        "file": "django/db/models/expressions.py",
+                        "needle": "@classproperty"
+                    },
+                    {
+                        "file": "django/test/selenium.py",
+                        "needle": "import classproperty"
+                    },
+                    {
+                        "file": "django/test/testcases.py",
+                        "needle": "import classproperty"
+                    },
+                    {
+                        "file": "django/views/generic/base.py",
+                        "needle": "import classproperty"
+                    },
+                    {
+                        "file": "django/views/generic/base.py",
+                        "needle": "@classproperty"
+                    },
+                    {
+                        "file": "tests/runtests.py",
+                        "needle": "import classproperty"
+                    },
+                    {
+                        "file": "tests/runtests.py",
+                        "needle": "available_apps = classproperty(no_available_apps)"
+                    },
+                    {
+                        "file": "tests/utils_tests/test_functional.py",
+                        "needle": "import cached_property, classproperty, lazy"
+                    },
+                    {
+                        "file": "tests/utils_tests/test_functional.py",
+                        "needle": "bar = classproperty()"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "django/test/selenium.py",
+                        "needle": "@classproperty",
+                        "lines": 2
+                    },
+                    {
+                        "file": "django/test/testcases.py",
+                        "needle": "@classproperty",
+                        "lines": 2
+                    },
+                    {
+                        "file": "tests/utils_tests/test_functional.py",
+                        "needle": "@classproperty",
+                        "lines": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-base-connection-handler",
+            "surface": "references",
+            "note": "Search: git grep -nw BaseConnectionHandler. 11 lines, less the declaration and a dotted path in a string.",
+            "from": {
+                "file": "django/utils/connection.py",
+                "needle": "class BaseConnectionHandler:",
+                "symbol": "BaseConnectionHandler"
+            },
+            "expect": {
+                "exact_count": 9,
+                "known_sites": [
+                    {
+                        "file": "django/core/cache/__init__.py",
+                        "needle": "import BaseConnectionHandler, ConnectionProxy"
+                    },
+                    {
+                        "file": "django/core/cache/__init__.py",
+                        "needle": "class CacheHandler(BaseConnectionHandler):"
+                    },
+                    {
+                        "file": "django/db/utils.py",
+                        "needle": "import BaseConnectionHandler"
+                    },
+                    {
+                        "file": "django/db/utils.py",
+                        "needle": "class ConnectionHandler(BaseConnectionHandler):"
+                    },
+                    {
+                        "file": "django/tasks/__init__.py",
+                        "needle": "import BaseConnectionHandler, ConnectionProxy"
+                    },
+                    {
+                        "file": "django/tasks/__init__.py",
+                        "needle": "class TaskBackendHandler(BaseConnectionHandler):"
+                    },
+                    {
+                        "file": "tests/utils_tests/test_connection.py",
+                        "needle": "import BaseConnectionHandler"
+                    },
+                    {
+                        "file": "tests/utils_tests/test_connection.py",
+                        "needle": "handler = BaseConnectionHandler()"
+                    },
+                    {
+                        "file": "tests/utils_tests/test_connection.py",
+                        "needle": "handler = BaseConnectionHandler({\"default\": {}})"
+                    }
+                ],
+                "must_not_include": [
+                    "tests/backends/postgresql"
+                ]
+            }
+        },
+        {
+            "id": "refs-empty-manager",
+            "surface": "references",
+            "note": "A test app has a class of the same name. Search: git grep -nw EmptyManager. 11 lines: 7 of them mean the other class, one is the declaration.",
+            "from": {
+                "file": "django/db/models/manager.py",
+                "needle": "class EmptyManager(Manager):",
+                "symbol": "EmptyManager"
+            },
+            "expect": {
+                "exact_count": 3,
+                "known_sites": [
+                    {
+                        "file": "django/contrib/auth/models.py",
+                        "needle": "import EmptyManager"
+                    },
+                    {
+                        "file": "django/contrib/auth/models.py",
+                        "needle": "_groups = EmptyManager(Group)"
+                    },
+                    {
+                        "file": "django/contrib/auth/models.py",
+                        "needle": "_user_permissions = EmptyManager(Permission)"
+                    }
+                ],
+                "must_not_include": [
+                    "tests/migrations"
+                ]
+            }
+        },
+        {
+            "id": "refs-model-signal",
+            "surface": "references",
+            "note": "Search: git grep -nw ModelSignal. 10 lines, less the declaration and a comment.",
+            "from": {
+                "file": "django/db/models/signals.py",
+                "needle": "class ModelSignal(Signal):",
+                "symbol": "ModelSignal"
+            },
+            "expect": {
+                "exact_count": 8,
+                "known_sites": [
+                    {
+                        "file": "django/core/checks/model_checks.py",
+                        "needle": "isinstance(signal, signals.ModelSignal)"
+                    },
+                    {
+                        "file": "django/db/models/signals.py",
+                        "needle": "pre_init = ModelSignal(use_caching=True)"
+                    },
+                    {
+                        "file": "django/db/models/signals.py",
+                        "needle": "post_init = ModelSignal(use_caching=True)"
+                    },
+                    {
+                        "file": "django/db/models/signals.py",
+                        "needle": "pre_save = ModelSignal(use_caching=True)"
+                    },
+                    {
+                        "file": "django/db/models/signals.py",
+                        "needle": "post_save = ModelSignal(use_caching=True)"
+                    },
+                    {
+                        "file": "django/db/models/signals.py",
+                        "needle": "pre_delete = ModelSignal(use_caching=True)"
+                    },
+                    {
+                        "file": "django/db/models/signals.py",
+                        "needle": "post_delete = ModelSignal(use_caching=True)"
+                    },
+                    {
+                        "file": "django/db/models/signals.py",
+                        "needle": "m2m_changed = ModelSignal(use_caching=True)"
+                    }
+                ],
+                "must_not_include": [
+                    "pre_migrate = Signal()"
+                ]
+            }
+        },
+        {
+            "id": "refs-make-model-tuple",
+            "surface": "references",
+            "note": "Search: git grep -nw make_model_tuple. 13 lines, less the declaration.",
+            "from": {
+                "file": "django/db/models/utils.py",
+                "needle": "def make_model_tuple(model):",
+                "symbol": "make_model_tuple"
+            },
+            "expect": {
+                "exact_count": 12,
+                "known_sites": [
+                    {
+                        "file": "django/db/migrations/state.py",
+                        "needle": "import make_model_tuple"
+                    },
+                    {
+                        "file": "django/db/migrations/state.py",
+                        "needle": "model_key = make_model_tuple(model)"
+                    },
+                    {
+                        "file": "django/db/migrations/state.py",
+                        "needle": "base_key = make_model_tuple(base)"
+                    },
+                    {
+                        "file": "django/db/migrations/state.py",
+                        "needle": "make_model_tuple(settings.AUTH_USER_MODEL)"
+                    },
+                    {
+                        "file": "django/db/models/base.py",
+                        "needle": "import AltersData, make_model_tuple"
+                    },
+                    {
+                        "file": "django/db/models/base.py",
+                        "needle": "parent_links[make_model_tuple(related)]"
+                    },
+                    {
+                        "file": "django/db/models/base.py",
+                        "needle": "base_key = make_model_tuple(base)"
+                    },
+                    {
+                        "file": "django/db/models/fields/related.py",
+                        "needle": "import make_model_tuple"
+                    },
+                    {
+                        "file": "django/db/models/fields/related.py",
+                        "needle": "model_keys = (make_model_tuple(m) for m in models)"
+                    },
+                    {
+                        "file": "django/db/models/fields/related.py",
+                        "needle": "to = make_model_tuple(to_model)[1]"
+                    },
+                    {
+                        "file": "django/db/models/signals.py",
+                        "needle": "import make_model_tuple"
+                    },
+                    {
+                        "file": "django/db/models/signals.py",
+                        "needle": "apps.lazy_model_operation(partial_method, make_model_tuple(sender))"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-lazy-model-operation",
+            "surface": "references",
+            "note": "A method that also calls itself. Search: git grep -nw lazy_model_operation. 15 lines: the declaration and 7 in comments and docstrings are left out.",
+            "from": {
+                "file": "django/apps/registry.py",
+                "needle": "def lazy_model_operation(self, function, *model_keys):",
+                "symbol": "lazy_model_operation"
+            },
+            "expect": {
+                "exact_count": 7,
+                "known_sites": [
+                    {
+                        "file": "django/apps/registry.py",
+                        "needle": "self.lazy_model_operation(next_function, *more_models)"
+                    },
+                    {
+                        "file": "django/db/models/fields/related.py",
+                        "needle": "return apps.lazy_model_operation(partial(function, **kwargs), *model_keys)"
+                    },
+                    {
+                        "file": "django/db/models/signals.py",
+                        "needle": "apps.lazy_model_operation(partial_method,"
+                    },
+                    {
+                        "file": "tests/apps/tests.py",
+                        "needle": "apps.lazy_model_operation(test_func, *model_keys)"
+                    },
+                    {
+                        "file": "tests/apps/tests.py",
+                        "needle": "apps.lazy_model_operation(test_func, (\"apps\", \"lazyb\"))"
+                    },
+                    {
+                        "file": "tests/invalid_models_tests/test_models.py",
+                        "needle": "apps.lazy_model_operation(dummy_function, (\"auth\", \"imaginarymodel\"))"
+                    },
+                    {
+                        "file": "tests/invalid_models_tests/test_models.py",
+                        "needle": "apps.lazy_model_operation(dummy_function, (\"fanciful_app\", \"imaginarymodel\"))"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-managers-map",
+            "surface": "references",
+            "note": "A cached_property. Search: git grep -nw managers_map. 6 lines, less the declaration and a name in a list of strings.",
+            "from": {
+                "file": "django/db/models/options.py",
+                "needle": "def managers_map(self):",
+                "symbol": "managers_map"
+            },
+            "expect": {
+                "exact_count": 4,
+                "known_sites": [
+                    {
+                        "file": "django/db/models/manager.py",
+                        "needle": "cls._meta.managers_map[self.manager.name]"
+                    },
+                    {
+                        "file": "django/db/models/options.py",
+                        "needle": "return self.managers_map[base_manager_name]"
+                    },
+                    {
+                        "file": "django/db/models/options.py",
+                        "needle": "return self.managers_map[default_manager_name]"
+                    },
+                    {
+                        "file": "tests/managers_regress/tests.py",
+                        "needle": "TestModel._meta.managers_map, {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-base-cache",
+            "surface": "implementation",
+            "note": "Search: class statements that name BaseCache, then each class found, until nothing new.",
+            "from": {
+                "file": "django/core/cache/backends/base.py",
+                "needle": "class BaseCache:",
+                "symbol": "BaseCache"
+            },
+            "expect": {
+                "exact_count": 12,
+                "implementations": [
+                    {
+                        "file": "django/core/cache/backends/db.py",
+                        "needle": "class BaseDatabaseCache("
+                    },
+                    {
+                        "file": "django/core/cache/backends/db.py",
+                        "needle": "class DatabaseCache("
+                    },
+                    {
+                        "file": "django/core/cache/backends/dummy.py",
+                        "needle": "class DummyCache("
+                    },
+                    {
+                        "file": "django/core/cache/backends/filebased.py",
+                        "needle": "class FileBasedCache("
+                    },
+                    {
+                        "file": "django/core/cache/backends/locmem.py",
+                        "needle": "class LocMemCache("
+                    },
+                    {
+                        "file": "django/core/cache/backends/memcached.py",
+                        "needle": "class BaseMemcachedCache("
+                    },
+                    {
+                        "file": "django/core/cache/backends/memcached.py",
+                        "needle": "class PyLibMCCache("
+                    },
+                    {
+                        "file": "django/core/cache/backends/memcached.py",
+                        "needle": "class PyMemcacheCache("
+                    },
+                    {
+                        "file": "django/core/cache/backends/redis.py",
+                        "needle": "class RedisCache("
+                    },
+                    {
+                        "file": "tests/cache/closeable_cache.py",
+                        "needle": "class CacheClass("
+                    },
+                    {
+                        "file": "tests/cache/failing_cache.py",
+                        "needle": "class CacheClass("
+                    },
+                    {
+                        "file": "tests/cache/liberal_backend.py",
+                        "needle": "class CacheClass("
+                    }
+                ],
+                "must_not_include": [
+                    "class RedisSerializer"
+                ]
+            }
+        },
+        {
+            "id": "impl-base-email-backend",
+            "surface": "implementation",
+            "note": "Six of the nine are called EmailBackend. The one of filebased.py derives from the one of console.py, which it imports under another name. Search as for BaseCache, import aliases followed.",
+            "from": {
+                "file": "django/core/mail/backends/base.py",
+                "needle": "class BaseEmailBackend:",
+                "symbol": "BaseEmailBackend"
+            },
+            "expect": {
+                "exact_count": 9,
+                "implementations": [
+                    {
+                        "file": "django/core/mail/backends/console.py",
+                        "needle": "class EmailBackend("
+                    },
+                    {
+                        "file": "django/core/mail/backends/dummy.py",
+                        "needle": "class EmailBackend("
+                    },
+                    {
+                        "file": "django/core/mail/backends/filebased.py",
+                        "needle": "class EmailBackend("
+                    },
+                    {
+                        "file": "django/core/mail/backends/locmem.py",
+                        "needle": "class EmailBackend("
+                    },
+                    {
+                        "file": "django/core/mail/backends/smtp.py",
+                        "needle": "class EmailBackend("
+                    },
+                    {
+                        "file": "tests/mail/custombackend.py",
+                        "needle": "class EmailBackend("
+                    },
+                    {
+                        "file": "tests/mail/custombackend.py",
+                        "needle": "class OptionsCapturingBackend("
+                    },
+                    {
+                        "file": "tests/mail/custombackend.py",
+                        "needle": "class FailingEmailBackend("
+                    },
+                    {
+                        "file": "tests/mail/test_backends.py",
+                        "needle": "class MyEmailBackend(smtp.EmailBackend):"
+                    }
+                ],
+                "must_not_include": [
+                    "class BaseEmailBackendTests"
+                ]
+            }
+        },
+        {
+            "id": "impl-lazy-object",
+            "surface": "implementation",
+            "note": "Four of the ten derive from SimpleLazyObject or are it. Search as for BaseCache.",
+            "from": {
+                "file": "django/utils/functional.py",
+                "needle": "class LazyObject:",
+                "symbol": "LazyObject"
+            },
+            "expect": {
+                "exact_count": 10,
+                "implementations": [
+                    {
+                        "file": "django/conf/__init__.py",
+                        "needle": "class LazySettings("
+                    },
+                    {
+                        "file": "django/contrib/admin/sites.py",
+                        "needle": "class DefaultAdminSite("
+                    },
+                    {
+                        "file": "django/contrib/staticfiles/storage.py",
+                        "needle": "class ConfiguredStorage("
+                    },
+                    {
+                        "file": "django/core/files/storage/__init__.py",
+                        "needle": "class DefaultStorage("
+                    },
+                    {
+                        "file": "django/utils/csp.py",
+                        "needle": "class LazyNonce("
+                    },
+                    {
+                        "file": "django/utils/functional.py",
+                        "needle": "class SimpleLazyObject("
+                    },
+                    {
+                        "file": "django/utils/text.py",
+                        "needle": "class Truncator("
+                    },
+                    {
+                        "file": "tests/file_storage/models.py",
+                        "needle": "class LazyTempStorage("
+                    },
+                    {
+                        "file": "tests/utils_tests/test_lazyobject.py",
+                        "needle": "class AdHocLazyObject("
+                    },
+                    {
+                        "file": "tests/utils_tests/test_lazyobject.py",
+                        "needle": "class MyLazyGenerator("
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-base-constraint",
+            "surface": "implementation",
+            "note": "Search as for BaseCache.",
+            "from": {
+                "file": "django/db/models/constraints.py",
+                "needle": "class BaseConstraint:",
+                "symbol": "BaseConstraint"
+            },
+            "expect": {
+                "exact_count": 4,
+                "implementations": [
+                    {
+                        "file": "django/contrib/postgres/constraints.py",
+                        "needle": "class ExclusionConstraint("
+                    },
+                    {
+                        "file": "django/db/models/constraints.py",
+                        "needle": "class CheckConstraint("
+                    },
+                    {
+                        "file": "django/db/models/constraints.py",
+                        "needle": "class UniqueConstraint("
+                    },
+                    {
+                        "file": "tests/constraints/tests.py",
+                        "needle": "class ValidateNoCodeErrorConstraint("
+                    }
+                ]
+            }
+        },
+        {
+            "id": "calls-from-get-response",
+            "surface": "call_hierarchy",
+            "note": "What happens to a request between the middleware chain and the view.",
+            "from": {
+                "file": "django/core/handlers/base.py",
+                "needle": "def _get_response(self, request):",
+                "symbol": "_get_response"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "django/core/handlers/base.py",
+                        "needle": "def resolve_request(self, request):"
+                    },
+                    {
+                        "file": "django/core/handlers/base.py",
+                        "needle": "def make_view_atomic(self, view):"
+                    },
+                    {
+                        "file": "django/core/handlers/base.py",
+                        "needle": "def check_response(self, response, callback, name=None):"
+                    },
+                    {
+                        "file": "django/core/handlers/base.py",
+                        "needle": "def process_exception_by_middleware(self, exception, request):"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "calls-from-load-middleware",
+            "surface": "call_hierarchy",
+            "note": "The middleware classes themselves come from settings by dotted path and are not listed.",
+            "from": {
+                "file": "django/core/handlers/base.py",
+                "needle": "def load_middleware(self, is_async=False):",
+                "symbol": "load_middleware"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "django/utils/module_loading.py",
+                        "needle": "def import_string(dotted_path):"
+                    },
+                    {
+                        "file": "django/core/handlers/base.py",
+                        "needle": "def adapt_method_mode("
+                    },
+                    {
+                        "file": "django/core/handlers/exception.py",
+                        "needle": "def convert_exception_to_response(get_response):"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "calls-from-login",
+            "surface": "call_hierarchy",
+            "from": {
+                "file": "django/contrib/auth/__init__.py",
+                "needle": "def login(request, user, backend=None):",
+                "symbol": "login"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "django/middleware/csrf.py",
+                        "needle": "def rotate_token(request):"
+                    },
+                    {
+                        "file": "django/utils/crypto.py",
+                        "needle": "def constant_time_compare(val1, val2):"
+                    },
+                    {
+                        "file": "django/contrib/auth/__init__.py",
+                        "needle": "def _get_backend_from_user("
+                    },
+                    {
+                        "file": "django/contrib/auth/__init__.py",
+                        "needle": "def _set_auth_user("
+                    }
+                ],
+                "must_not_include": [
+                    "async def alogin("
+                ]
+            }
+        },
+        {
+            "id": "callers-of-lazy-model-operation",
+            "surface": "call_hierarchy",
+            "note": "The method itself, a helper function and the signal class.",
+            "from": {
+                "file": "django/apps/registry.py",
+                "needle": "def lazy_model_operation(self, function, *model_keys):",
+                "symbol": "lazy_model_operation"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "django/apps/registry.py",
+                        "needle": "self.lazy_model_operation(next_function, *more_models)"
+                    },
+                    {
+                        "file": "django/db/models/fields/related.py",
+                        "needle": "return apps.lazy_model_operation("
+                    },
+                    {
+                        "file": "django/db/models/signals.py",
+                        "needle": "apps.lazy_model_operation(partial_method,"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "callers-of-reverse-manager-factory",
+            "surface": "call_hierarchy",
+            "note": "The function that builds the manager class behind a reverse foreign key.",
+            "from": {
+                "file": "django/db/models/fields/related_descriptors.py",
+                "needle": "def create_reverse_many_to_one_manager(superclass, rel):",
+                "symbol": "create_reverse_many_to_one_manager"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "django/db/models/fields/related_descriptors.py",
+                        "needle": "return create_reverse_many_to_one_manager("
+                    },
+                    {
+                        "file": "django/db/models/fields/related_descriptors.py",
+                        "needle": "manager_class = create_reverse_many_to_one_manager(manager.__class__, rel)"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hover-class-property",
+            "surface": "hover",
+            "from": {
+                "file": "django/views/generic/base.py",
+                "needle": "@classproperty",
+                "symbol": "classproperty"
+            },
+            "expect": {
+                "contains": "Decorator that converts a method with a single cls argument into a property"
+            }
+        },
+        {
+            "id": "hover-simple-lazy-object",
+            "surface": "hover",
+            "from": {
+                "file": "django/contrib/auth/middleware.py",
+                "needle": "request.user = SimpleLazyObject(",
+                "symbol": "SimpleLazyObject"
+            },
+            "expect": {
+                "contains": "A lazy object initialized from any function."
+            }
+        },
+        {
+            "id": "hover-user-passes-test",
+            "surface": "hover",
+            "from": {
+                "file": "django/contrib/auth/decorators.py",
+                "needle": "actual_decorator = user_passes_test(",
+                "symbol": "user_passes_test"
+            },
+            "expect": {
+                "contains": "Decorator for views that checks that the user passes the given test,"
+            }
+        },
+        {
+            "id": "hover-get-current",
+            "surface": "hover",
+            "from": {
+                "file": "django/contrib/sites/shortcuts.py",
+                "needle": "return Site.objects.get_current(request)",
+                "symbol": "get_current"
+            },
+            "expect": {
+                "contains": "Return the current Site based on the SITE_ID in the project's settings."
+            }
+        }
+    ]
+}

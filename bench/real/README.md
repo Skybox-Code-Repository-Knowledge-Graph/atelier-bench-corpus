@@ -20,8 +20,7 @@ task file quotes the lines its needles need, and nothing more.
 
 ## What this set is not
 
-- **Not a test of size.** express, gin and actix-web are smaller than their lanes. Scale is measured
-  in issue #244.
+- **Not a test of size.** Scale is measured in issue #244.
 - **Not held out for skybox.** From the decision on issue #242: "Every repository on the list was already indexed in an earlier skybox query-quality audit. skybox scores here are reported with that label. The stock language servers and codebase-memory-mcp are unaffected. Questions where skybox must be measured blind belong to #241."
 - **Not a seventh lane.** The files are not in `bench/matrix.json` and have no grade.
 
@@ -53,6 +52,10 @@ Each repository has its own column. A column is never added to another repositor
 and the exact and recall-only lines inside it stay apart, as in every score report. A skybox column
 carries the label above.
 
+The `real` job of the `score-tools` workflow (manual runs and the weekly schedule) runs `check.mjs`,
+then scores skybox, codebase-memory-mcp and the name-only baseline on each repository. Every tool and
+repository has its own summary and its own artifact.
+
 ## The keys
 
 - The tree at the pinned commit is the only source of a key: files read, and text searched for whole
@@ -67,7 +70,18 @@ node bench/real/check.mjs --name express
 node bench/real/check.mjs --name express --root /tmp/express
 ```
 
-For each file it checks that every needle is on one line (a repeated site on as many as it states),
-that ids are unique, that no tool is named, that every surface issue #242 names is asked about, and
-that every task can be scored: the answer built from the key passes, and an empty, partial, moved or
-padded answer fails. Everything in `must_not_include` must exist in the tree.
+The key it reads is always `bench/real/<name>/bench/tasks.json`. `--root` gives the tree only, never the
+copy of the key inside it, and is refused when it is not a git checkout at the pinned commit.
+
+For each file it checks that:
+
+- every needle is on one line, and a repeated site on as many lines as it states;
+- ids are unique, no tool is named, and every surface issue #242 names is asked about;
+- every task can be scored: the answer built from the key passes, and an empty, partial or moved answer
+  fails;
+- an answer with one line too many fails, where the key states the whole answer. call_hierarchy and
+  hover keys state a part of it, so nothing extra can fail there;
+- no answer of a definition, resolution, references or call_hierarchy task is the line the question is
+  asked from;
+- a hover text has at least 20 characters and is not on the line the question is asked from;
+- everything in `must_not_include` stands in a source file of the repository, or is in a path.
