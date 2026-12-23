@@ -2038,7 +2038,7 @@
         {
             "id": "def-gat-assoc-type",
             "surface": "definition",
-            "note": "Generic associated type: Lender::Loan<'a> carries a lifetime; store.lend() resolves to the trait method whose return type is Self::Loan<'_>, and the impl pins it to Option<&'a str>.",
+            "note": "Generic associated type: Lender::Loan<'a> carries a lifetime. store is a &LabelStore, so store.lend() resolves to the lend of impl Lender for LabelStore, whose return type Self::Loan<'_> that impl pins to Option<&'a str>; the trait's own declaration of lend is not the answer.",
             "from": {
                 "file": "crates/atelier-core/src/support/lender.rs",
                 "needle": "store.lend()",
@@ -2047,7 +2047,7 @@
             "expect": {
                 "kind": "gat",
                 "file": "crates/atelier-core/src/support/lender.rs",
-                "needle": "fn lend(&self) -> Self::Loan<'_>;",
+                "needle": "fn lend(&self) -> Self::Loan<'_> {",
                 "known_sites": [
                     {
                         "file": "crates/atelier-core/src/support/lender.rs",
@@ -2215,7 +2215,7 @@
         {
             "id": "refs-money-class",
             "surface": "references",
-            "note": "Field types, signature types, constructor calls and `use` paths naming Money all count.",
+            "note": "Field types, signature types, constructor calls, `use` paths and intra-doc links naming Money all count.",
             "from": {
                 "file": "crates/atelier-core/src/money.rs",
                 "needle": "pub struct Money(pub i64);",
