@@ -13,13 +13,23 @@ require("node:readline").createInterface({ input: process.stdin }).on("line", (l
     if (id) { console.log(JSON.stringify({ jsonrpc: "2.0", id, result: {} })); }
 });`;
 const start = (more = "") => McpStdioClient.start(process.execPath, ["-e", SERVER + more], { group: true });
-const gone = (client) => assert.throws(() => process.kill(-client.child.pid, 0), "its group has ended");
+const gone = (client) => assert.throws(() => process.kill(-client.child.pid, 0), { code: "ESRCH" }, "its group has ended");
 
 test("a server that ends when it is closed is only waited for", async () => {
     const client = await start();
     const started = performance.now();
     await client.end({ limitMs: 5000 });
     assert.ok(performance.now() - started < 4000);
+    gone(client);
+});
+
+// macOS answers EPERM, not success, for a group that holds nothing but an ended, unreaped process.
+test("so is one that has ended and not yet been reaped", async () => {
+    const client = await start();
+    client.child.kill("SIGKILL");
+    // Blocks the event loop, so node cannot reap the server before `end` asks about its group.
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+    await client.end({ limitMs: 5000 });
     gone(client);
 });
 
