@@ -783,7 +783,7 @@ function writeSurface(root, edit = () => {}) {
     };
     edit(model);
     const out = ["# Tool surface (test copy)", "", "## Scope (ruling R1)", "", ...model.versionLines, "", "## Framework extractors (ruling R2)", "",
-        "```", "npm view (not run by this test)", "Pinned version: `0.0.1`", "```", "", ...model.quotedBefore,
+        "```", "npm pack (not run by this test)", "Pinned version: `0.0.1`", "```", "", ...model.quotedBefore,
         "| Language | Framework extractors |", "| --- | --- |",
         ...Object.entries(model.quoted).map(([language, list]) => `| ${language} | ${list.join(", ")} |`), "",
         "## Classes (ruling R3)", "", ...model.classesBefore, "| Class | Extractors | What it obliges the lane to carry |", "| --- | --- | --- |",

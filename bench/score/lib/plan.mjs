@@ -45,6 +45,28 @@ export function asksMergedName(task) {
         && sites.every((site) => isFileNeedle(site) && symbolColumns(site.needle, symbol).length > 0);
 }
 
+/** The expect keys a run-time dispatch key may hold; the first three it must (listsDispatchTargets). */
+const DISPATCH_KEYS = ["candidate", "known_sites", "exact_count", "must_not_include"];
+
+/**
+ * Does the key list every declaration a call can dispatch to at run time? The lane notes: "A
+ * resolution task that states exact_count and no kind has a call that can dispatch to more than one
+ * declaration at run time: exact_count counts them, known_sites lists them all, and candidate is the
+ * one the default binding reaches." So: no `kind` and no key beside these, more than one known site,
+ * exact_count of them, the candidate among them.
+ */
+export function listsDispatchTargets(task) {
+    const expect = task?.expect ?? {};
+    const { candidate: bound, known_sites: sites } = expect;
+    return Object.keys(expect).every((key) => DISPATCH_KEYS.includes(key))
+        && isFileNeedle(bound)
+        && Array.isArray(sites)
+        && sites.length > 1
+        && sites.every(isFileNeedle)
+        && expect.exact_count === sites.length
+        && sites.some((site) => site.file === bound.file && site.needle === bound.needle);
+}
+
 /**
  * The rules.
  *
@@ -71,6 +93,8 @@ export function asksMergedName(task) {
  *
  *   kinds     the rule serves only tasks of these `kind`s
  *   asks      "name" or "member": a declaration_merge rule serves only that question (asksMergedName)
+ *   dispatch  true: the rule serves only a key that lists every declaration a call can dispatch to at
+ *             run time (listsDispatchTargets)
  *   allowKnownSites  for check "target": false when `known_sites` answer another question and are
  *             therefore not allowed beside the target (default true)
  *   neutralFrom  for check "sites": false when the line asked from is not neutral (default true)
@@ -126,6 +150,25 @@ export const RULES = [
         target: candidate,
         allowKnownSites: false,
         uses: ["candidate", "must_not_include"],
+    },
+    {
+        // A call that can dispatch to more than one declaration at run time: the answer is every one
+        // of them (known_sites, exact_count), so the candidate, the one the default binding reaches,
+        // is incomplete alone. The notes defined the three keys and did not say which of them is the
+        // answer; the owner decided it (issue #135, README "Counts beside a target"), and the php
+        // notes now state it.
+        name: "resolution/dispatch",
+        surface: "resolution",
+        dispatch: true,
+        requires: ["candidate", "known_sites", "exact_count"],
+        forbids: [],
+        check: "sites",
+        class: "exact",
+        list: "known_sites",
+        neutralLists: [],
+        neutralFrom: false,
+        noun: "declaration",
+        uses: ["candidate", "known_sites", "exact_count", "must_not_include"],
     },
     {
         name: "definition/target",
@@ -316,7 +359,6 @@ export const TARGET_COUNT_UNSCORABLE = {
     "python:def-overload": "the key's sources disagree on what the answer is: its note says \"the definition is the implementation, the stubs are known_sites\", the typescript task def-overload, of the same shared id, says \"A tool that lists only one overload, or the implementation only, is incomplete\", and the python lane notes say \"exact_count gives the size of the answer, and known_sites ... list it\"; so an implementation-only answer is correct under one reading and incomplete under the other, and no rule the key states separates them (pyright 1.1.414 answers the implementation and both stubs)",
     "typescript:def-method-overload": "typescript-language-server 6.1.0 (TypeScript 5.9.3) returns only the overload signature the call matches, not the implementation the key names as candidate, while the note asks for both signatures and the implementation",
     "typescript:def-overload": "the candidate is a parameter line inside the implementation signature, not the line that names it, and typescript-language-server 6.1.0 (TypeScript 5.9.3) returns only the overload signature the call matches",
-    "javascript:resolution-calculate-through-binding": "no kind says whether the answer is the default binding's implementation (the candidate) or both implementations (exact_count 2), and typescript-language-server 6.1.0 (TypeScript 5.9.3) returns neither, only the @typedef property of the contract",
 };
 
 /**
@@ -468,6 +510,9 @@ export function planTask(task, lane = null) {
             continue;
         }
         if (rule.asks !== undefined && (rule.asks === "name") !== asksMergedName(task)) {
+            continue;
+        }
+        if (rule.dispatch === true && !listsDispatchTargets(task)) {
             continue;
         }
         if (Array.isArray(rule.absent) && rule.absent.some((key) => key in expect)) {
