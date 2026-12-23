@@ -1,0 +1,848 @@
+{
+    "version": 1,
+    "corpus": "atelier-bench-corpus",
+    "lane": "express",
+    "notes": "Known-answer navigation tasks on expressjs/express at the commit repos.json pins. Paths are relative to the repository root, and a needle is text that stands on exactly one line of its file. Every key was read from the source. WHAT COUNTS. The files searched are every .js file of the repository: lib/, index.js, examples/ and test/. Tests and examples count as reference sites, since they use the library as an application does. Readme.md, History.md and templates do not. The repository's dependencies are not in the tree: no answer lies in one, and the router package's own handle, route and use are outside every key. DEFINITION. The answer is the line that puts the value under the name asked: the function declaration, the assignment to a property of app, req, res, exports or a prototype, or the defineGetter call that names a getter. req, res and app are plain objects other code inherits from or copies (Object.create, setPrototypeOf, merge-descriptors), so this.x inside a method of res, or on a response a handler was given, is the x assigned to res in lib/response.js. app.get is one of the functions the loop over the HTTP methods assigns (app[method]), so that assignment declares it. known_sites on a definition task are lines the name passes through on its way (a local require binding, a module.exports line, the first name of a chained assignment): they may be returned beside the answer and never instead of it. REFERENCES. exact_count counts lines, not uses: a line counts once when it names the asked declaration in code, as a call, a read, an export assignment, the prototype it is extended through, or a require binding of it and the uses of that binding. Comments, string literals (a test title included) and the declaration line itself are not counted. repeated_sites is a needle that stands on several lines of one file, each of them a site; exact_count is known_sites plus those lines. IMPLEMENTATION. The question is asked at a property a caller reads from an object it was handed, and the answer is every declaration in the repository that supplies it; exact_count counts them. CALL HIERARCHY. outgoing_includes lists declarations the function calls directly, in its own body; incoming_includes lists one call line per caller. Both are partial lists. HOVER. contains is text of the declaration's own doc comment. MUST_NOT_INCLUDE. A namesake that is really in the tree: a text on its line, or the path of its file.",
+    "tasks": [
+        {
+            "id": "def-express-factory",
+            "surface": "definition",
+            "note": "express() in an application: through the package entry point to the factory that builds the app.",
+            "from": {
+                "file": "examples/view-constructor/index.js",
+                "needle": "var app = module.exports = express();",
+                "symbol": "express"
+            },
+            "expect": {
+                "file": "lib/express.js",
+                "needle": "function createApplication() {",
+                "known_sites": [
+                    {
+                        "file": "examples/view-constructor/index.js",
+                        "needle": "var express = require('../../');"
+                    },
+                    {
+                        "file": "index.js",
+                        "needle": "module.exports = require('./lib/express');"
+                    },
+                    {
+                        "file": "lib/express.js",
+                        "needle": "exports = module.exports = createApplication;"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-app-handle-mixin",
+            "surface": "definition",
+            "note": "app is a bare function here; handle is copied onto it from the application prototype. The router has a handle of its own, called inside this one.",
+            "from": {
+                "file": "lib/express.js",
+                "needle": "app.handle(req, res, next);",
+                "symbol": "handle"
+            },
+            "expect": {
+                "file": "lib/application.js",
+                "needle": "app.handle = function handle(req, res, callback) {",
+                "must_not_include": [
+                    "this.router.handle("
+                ]
+            }
+        },
+        {
+            "id": "def-app-init-mixin",
+            "surface": "definition",
+            "note": "Copied onto the app function by the same mixin.",
+            "from": {
+                "file": "lib/express.js",
+                "needle": "app.init();",
+                "symbol": "init"
+            },
+            "expect": {
+                "file": "lib/application.js",
+                "needle": "app.init = function init() {"
+            }
+        },
+        {
+            "id": "def-app-set",
+            "surface": "definition",
+            "note": "The setting writer of the application, not the header writer of the response.",
+            "from": {
+                "file": "lib/application.js",
+                "needle": "this.set('etag', 'weak');",
+                "symbol": "set"
+            },
+            "expect": {
+                "file": "lib/application.js",
+                "needle": "app.set = function set(setting, val) {",
+                "must_not_include": [
+                    "res.set ="
+                ]
+            }
+        },
+        {
+            "id": "def-app-get-verb",
+            "surface": "definition",
+            "note": "A setting read from inside a request getter. app.get has no assignment of its own: the loop over the HTTP methods creates it, and with one argument it reads a setting.",
+            "from": {
+                "file": "lib/request.js",
+                "needle": "var queryparse = this.app.get('query parser fn');",
+                "symbol": "get"
+            },
+            "expect": {
+                "file": "lib/application.js",
+                "needle": "app[method] = function (path) {",
+                "must_not_include": [
+                    "req.get =",
+                    "res.get = function"
+                ]
+            }
+        },
+        {
+            "id": "def-res-get",
+            "surface": "definition",
+            "note": "The response reads its own header here; the request and the application each have a get too.",
+            "from": {
+                "file": "lib/response.js",
+                "needle": "var link = this.get('Link') || '';",
+                "symbol": "get"
+            },
+            "expect": {
+                "file": "lib/response.js",
+                "needle": "res.get = function(field){",
+                "must_not_include": [
+                    "req.get =",
+                    "app[method] = function"
+                ]
+            }
+        },
+        {
+            "id": "def-res-type-chained",
+            "surface": "definition",
+            "note": "res.contentType and res.type are assigned one function in one statement. The line that names type is the answer; the line of the other name may come with it.",
+            "from": {
+                "file": "lib/response.js",
+                "needle": "this.type('html');",
+                "symbol": "type"
+            },
+            "expect": {
+                "file": "lib/response.js",
+                "needle": "res.type = function contentType(type) {",
+                "known_sites": [
+                    {
+                        "file": "lib/response.js",
+                        "needle": "res.contentType ="
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-req-fresh-getter",
+            "surface": "definition",
+            "note": "A getter defined by its name in a string, read on the request from inside res.send. The module of the same name is only what the getter calls.",
+            "from": {
+                "file": "lib/response.js",
+                "needle": "if (req.fresh) this.status(304);",
+                "symbol": "fresh"
+            },
+            "expect": {
+                "file": "lib/request.js",
+                "needle": "defineGetter(req, 'fresh', function(){",
+                "must_not_include": [
+                    "var fresh = require('fresh');"
+                ]
+            }
+        },
+        {
+            "id": "def-req-protocol-getter",
+            "surface": "definition",
+            "note": "One getter reads another.",
+            "from": {
+                "file": "lib/request.js",
+                "needle": "return this.protocol === 'https';",
+                "symbol": "protocol"
+            },
+            "expect": {
+                "file": "lib/request.js",
+                "needle": "defineGetter(req, 'protocol', function protocol(){"
+            }
+        },
+        {
+            "id": "def-res-format",
+            "surface": "definition",
+            "note": "res.redirect answers through content negotiation. An example declares a function of the same name.",
+            "from": {
+                "file": "lib/response.js",
+                "needle": "this.format({",
+                "symbol": "format"
+            },
+            "expect": {
+                "file": "lib/response.js",
+                "needle": "res.format = function(obj){",
+                "must_not_include": [
+                    "function format(path)"
+                ]
+            }
+        },
+        {
+            "id": "def-view-lookup",
+            "surface": "definition",
+            "from": {
+                "file": "lib/view.js",
+                "needle": "this.path = this.lookup(fileName);",
+                "symbol": "lookup"
+            },
+            "expect": {
+                "file": "lib/view.js",
+                "needle": "View.prototype.lookup = function lookup(name) {"
+            }
+        },
+        {
+            "id": "def-view-resolve-method",
+            "surface": "definition",
+            "note": "The method, called on this. The module-level resolve of the same file is path.resolve.",
+            "from": {
+                "file": "lib/view.js",
+                "needle": "path = this.resolve(dir, file);",
+                "symbol": "resolve"
+            },
+            "expect": {
+                "file": "lib/view.js",
+                "needle": "View.prototype.resolve = function resolve(dir, file) {",
+                "must_not_include": [
+                    "var resolve = path.resolve;"
+                ]
+            }
+        },
+        {
+            "id": "def-view-resolve-variable",
+            "surface": "definition",
+            "note": "The bare name, five lines above the method call: the module-level variable.",
+            "from": {
+                "file": "lib/view.js",
+                "needle": "var loc = resolve(root, name);",
+                "symbol": "resolve"
+            },
+            "expect": {
+                "file": "lib/view.js",
+                "needle": "var resolve = path.resolve;",
+                "must_not_include": [
+                    "View.prototype.resolve"
+                ]
+            }
+        },
+        {
+            "id": "def-utils-wetag",
+            "surface": "definition",
+            "note": "Both generators are the result of one factory; the weak one is asked.",
+            "from": {
+                "file": "lib/utils.js",
+                "needle": "fn = exports.wetag;",
+                "symbol": "wetag"
+            },
+            "expect": {
+                "file": "lib/utils.js",
+                "needle": "exports.wetag = createETagGenerator(",
+                "must_not_include": [
+                    "exports.etag = createETagGenerator("
+                ]
+            }
+        },
+        {
+            "id": "def-compile-trust",
+            "surface": "definition",
+            "from": {
+                "file": "lib/application.js",
+                "needle": "this.set('trust proxy fn', compileTrust(val));",
+                "symbol": "compileTrust"
+            },
+            "expect": {
+                "file": "lib/utils.js",
+                "needle": "exports.compileTrust = function(val) {",
+                "known_sites": [
+                    {
+                        "file": "lib/application.js",
+                        "needle": "var compileTrust = require('./utils').compileTrust;"
+                    }
+                ],
+                "must_not_include": [
+                    "exports.compileETag",
+                    "exports.compileQueryParser"
+                ]
+            }
+        },
+        {
+            "id": "def-middleware-factory",
+            "surface": "definition",
+            "note": "The middleware is what this call returns.",
+            "from": {
+                "file": "examples/route-middleware/index.js",
+                "needle": "app.delete('/user/:id', loadUser, andRestrictTo('admin'), function(req, res){",
+                "symbol": "andRestrictTo"
+            },
+            "expect": {
+                "file": "examples/route-middleware/index.js",
+                "needle": "function andRestrictTo(role) {",
+                "must_not_include": [
+                    "function andRestrictToSelf("
+                ]
+            }
+        },
+        {
+            "id": "def-handler-post-list",
+            "surface": "definition",
+            "note": "Two route modules export a list handler.",
+            "from": {
+                "file": "examples/route-separation/index.js",
+                "needle": "app.get('/posts', post.list);",
+                "symbol": "list"
+            },
+            "expect": {
+                "file": "examples/route-separation/post.js",
+                "needle": "exports.list = function(req, res){",
+                "must_not_include": [
+                    "examples/route-separation/user.js"
+                ]
+            }
+        },
+        {
+            "id": "def-resource-show",
+            "surface": "definition",
+            "note": "app.resource is called once, with the controller object declared in the same file.",
+            "from": {
+                "file": "examples/resource/index.js",
+                "needle": "this.get(path + '/:id', obj.show);",
+                "symbol": "show"
+            },
+            "expect": {
+                "file": "examples/resource/index.js",
+                "needle": "show: function(req, res){",
+                "must_not_include": [
+                    "exports.show"
+                ]
+            }
+        },
+        {
+            "id": "refs-define-getter",
+            "surface": "references",
+            "note": "Search: git grep -nw defineGetter. 13 lines, less the declaration.",
+            "from": {
+                "file": "lib/request.js",
+                "needle": "function defineGetter(obj, name, getter) {",
+                "symbol": "defineGetter"
+            },
+            "expect": {
+                "exact_count": 12,
+                "known_sites": [
+                    {
+                        "file": "lib/request.js",
+                        "needle": "defineGetter(req, 'query',"
+                    },
+                    {
+                        "file": "lib/request.js",
+                        "needle": "defineGetter(req, 'protocol',"
+                    },
+                    {
+                        "file": "lib/request.js",
+                        "needle": "defineGetter(req, 'secure',"
+                    },
+                    {
+                        "file": "lib/request.js",
+                        "needle": "defineGetter(req, 'ip',"
+                    },
+                    {
+                        "file": "lib/request.js",
+                        "needle": "defineGetter(req, 'ips',"
+                    },
+                    {
+                        "file": "lib/request.js",
+                        "needle": "defineGetter(req, 'subdomains',"
+                    },
+                    {
+                        "file": "lib/request.js",
+                        "needle": "defineGetter(req, 'path',"
+                    },
+                    {
+                        "file": "lib/request.js",
+                        "needle": "defineGetter(req, 'host',"
+                    },
+                    {
+                        "file": "lib/request.js",
+                        "needle": "defineGetter(req, 'hostname',"
+                    },
+                    {
+                        "file": "lib/request.js",
+                        "needle": "defineGetter(req, 'fresh',"
+                    },
+                    {
+                        "file": "lib/request.js",
+                        "needle": "defineGetter(req, 'stale',"
+                    },
+                    {
+                        "file": "lib/request.js",
+                        "needle": "defineGetter(req, 'xhr',"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-normalize-type",
+            "surface": "references",
+            "note": "Search: git grep -nw normalizeType. 7 lines, less the declaration and a test title.",
+            "from": {
+                "file": "lib/utils.js",
+                "needle": "exports.normalizeType = function(type){",
+                "symbol": "normalizeType"
+            },
+            "expect": {
+                "exact_count": 5,
+                "known_sites": [
+                    {
+                        "file": "lib/response.js",
+                        "needle": "var normalizeType = require('./utils').normalizeType;"
+                    },
+                    {
+                        "file": "lib/response.js",
+                        "needle": "this.set('Content-Type', normalizeType(key).value);"
+                    },
+                    {
+                        "file": "lib/utils.js",
+                        "needle": "return types.map(exports.normalizeType);"
+                    },
+                    {
+                        "file": "test/utils.js",
+                        "needle": "utils.normalizeType('text/plain;invalid')"
+                    },
+                    {
+                        "file": "test/utils.js",
+                        "needle": "utils.normalizeType('unknown-extension-xyz')"
+                    }
+                ],
+                "must_not_include": [
+                    "normalizeTypes"
+                ]
+            }
+        },
+        {
+            "id": "refs-set-charset",
+            "surface": "references",
+            "note": "Search: git grep -nw setCharset. 9 lines, less the declaration and a test title.",
+            "from": {
+                "file": "lib/utils.js",
+                "needle": "exports.setCharset = function setCharset(type, charset) {",
+                "symbol": "setCharset",
+                "occurrence": 1
+            },
+            "expect": {
+                "exact_count": 7,
+                "known_sites": [
+                    {
+                        "file": "lib/response.js",
+                        "needle": "var setCharset = require('./utils').setCharset;"
+                    },
+                    {
+                        "file": "lib/response.js",
+                        "needle": "setCharset(type, 'utf-8')"
+                    },
+                    {
+                        "file": "test/utils.js",
+                        "needle": "utils.setCharset(), undefined"
+                    },
+                    {
+                        "file": "test/utils.js",
+                        "needle": "utils.setCharset('text/html'), 'text/html'"
+                    },
+                    {
+                        "file": "test/utils.js",
+                        "needle": "utils.setCharset('text/html; charset=utf-8')"
+                    },
+                    {
+                        "file": "test/utils.js",
+                        "needle": "utils.setCharset('text/html', 'utf-8')"
+                    },
+                    {
+                        "file": "test/utils.js",
+                        "needle": "utils.setCharset('text/html; charset=iso-8859-1', 'utf-8')"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-should-skip-query",
+            "surface": "references",
+            "note": "A test helper, imported by three test files. Search: git grep -nw shouldSkipQuery. 9 lines, less the declaration.",
+            "from": {
+                "file": "test/support/utils.js",
+                "needle": "function shouldSkipQuery(versionString) {",
+                "symbol": "shouldSkipQuery"
+            },
+            "expect": {
+                "exact_count": 8,
+                "known_sites": [
+                    {
+                        "file": "test/support/utils.js",
+                        "needle": "exports.shouldSkipQuery = shouldSkipQuery"
+                    },
+                    {
+                        "file": "test/app.router.js",
+                        "needle": "require('./support/utils').shouldSkipQuery"
+                    },
+                    {
+                        "file": "test/app.router.js",
+                        "needle": "shouldSkipQuery(process.versions.node)"
+                    },
+                    {
+                        "file": "test/req.fresh.js",
+                        "needle": "require('./support/utils').shouldSkipQuery"
+                    },
+                    {
+                        "file": "test/res.send.js",
+                        "needle": "require('./support/utils').shouldSkipQuery"
+                    },
+                    {
+                        "file": "test/res.send.js",
+                        "needle": "shouldSkipQuery(process.versions.node)"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "test/req.fresh.js",
+                        "needle": "if (shouldSkipQuery(process.versions.node)) {",
+                        "lines": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-send-status",
+            "surface": "references",
+            "note": "Every caller holds a response a handler was given. Search: git grep -nw sendStatus. 15 lines, less the declaration, a comment, a test title and three lines of History.md.",
+            "from": {
+                "file": "lib/response.js",
+                "needle": "res.sendStatus = function sendStatus(statusCode) {",
+                "symbol": "sendStatus",
+                "occurrence": 1
+            },
+            "expect": {
+                "exact_count": 9,
+                "known_sites": [
+                    {
+                        "file": "examples/auth/index.js",
+                        "needle": "return res.sendStatus(400)"
+                    },
+                    {
+                        "file": "test/app.routes.error.js",
+                        "needle": "res.sendStatus(204);"
+                    },
+                    {
+                        "file": "test/res.sendStatus.js",
+                        "needle": "res.sendStatus(201);"
+                    },
+                    {
+                        "file": "test/res.sendStatus.js",
+                        "needle": "res.sendStatus(599);"
+                    },
+                    {
+                        "file": "test/res.sendStatus.js",
+                        "needle": "res.sendStatus(undefined)"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "test/express.static.js",
+                        "needle": "res.sendStatus(404)",
+                        "lines": 4
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-github-view",
+            "surface": "references",
+            "note": "A constructor handed to a setting. Search: git grep -nw GithubView. 6 lines, less the declaration and a comment.",
+            "from": {
+                "file": "examples/view-constructor/github-view.js",
+                "needle": "function GithubView(name, options){",
+                "symbol": "GithubView"
+            },
+            "expect": {
+                "exact_count": 4,
+                "known_sites": [
+                    {
+                        "file": "examples/view-constructor/github-view.js",
+                        "needle": "module.exports = GithubView;"
+                    },
+                    {
+                        "file": "examples/view-constructor/github-view.js",
+                        "needle": "GithubView.prototype.render = function(options, fn){"
+                    },
+                    {
+                        "file": "examples/view-constructor/index.js",
+                        "needle": "var GithubView = require('./github-view');"
+                    },
+                    {
+                        "file": "examples/view-constructor/index.js",
+                        "needle": "app.set('view', GithubView);"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-trust-proxy-symbol",
+            "surface": "references",
+            "note": "A module-level constant used as a property key. Search: git grep -nw trustProxyDefaultSymbol. 4 lines, less the declaration.",
+            "from": {
+                "file": "lib/application.js",
+                "needle": "var trustProxyDefaultSymbol = '@@symbol:trust_proxy_default';",
+                "symbol": "trustProxyDefaultSymbol"
+            },
+            "expect": {
+                "exact_count": 3,
+                "known_sites": [
+                    {
+                        "file": "lib/application.js",
+                        "needle": "if (this.settings[trustProxyDefaultSymbol] === true"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "lib/application.js",
+                        "needle": "Object.defineProperty(this.settings, trustProxyDefaultSymbol, {",
+                        "lines": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-controller-before",
+            "surface": "implementation",
+            "note": "boot.js loads every directory under controllers/ and mounts its before export as middleware. Two controllers have one.",
+            "from": {
+                "file": "examples/mvc/lib/boot.js",
+                "needle": "app[method](url, obj.before, handler);",
+                "symbol": "before"
+            },
+            "expect": {
+                "exact_count": 2,
+                "implementations": [
+                    {
+                        "file": "examples/mvc/controllers/pet/index.js",
+                        "needle": "exports.before = function(req, res, next){"
+                    },
+                    {
+                        "file": "examples/mvc/controllers/user/index.js",
+                        "needle": "exports.before = function(req, res, next){"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-controller-engine",
+            "surface": "implementation",
+            "note": "The view engine a controller asks for. app.engine is another thing under the same name.",
+            "from": {
+                "file": "examples/mvc/lib/boot.js",
+                "needle": "if (obj.engine) app.set('view engine', obj.engine);",
+                "symbol": "engine",
+                "occurrence": 1
+            },
+            "expect": {
+                "exact_count": 2,
+                "implementations": [
+                    {
+                        "file": "examples/mvc/controllers/pet/index.js",
+                        "needle": "exports.engine = 'ejs';"
+                    },
+                    {
+                        "file": "examples/mvc/controllers/user/index.js",
+                        "needle": "exports.engine = 'hbs';"
+                    }
+                ],
+                "must_not_include": [
+                    "app.engine = function engine("
+                ]
+            }
+        },
+        {
+            "id": "calls-from-redirect",
+            "surface": "call_hierarchy",
+            "from": {
+                "file": "lib/response.js",
+                "needle": "res.redirect = function redirect(url) {",
+                "symbol": "redirect",
+                "occurrence": 1
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "lib/response.js",
+                        "needle": "res.location = function location(url) {"
+                    },
+                    {
+                        "file": "lib/response.js",
+                        "needle": "res.get = function(field){"
+                    },
+                    {
+                        "file": "lib/response.js",
+                        "needle": "res.format = function(obj){"
+                    },
+                    {
+                        "file": "lib/response.js",
+                        "needle": "res.status = function status(code) {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "calls-from-send-status",
+            "surface": "call_hierarchy",
+            "from": {
+                "file": "lib/response.js",
+                "needle": "res.sendStatus = function sendStatus(statusCode) {",
+                "symbol": "sendStatus",
+                "occurrence": 1
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "lib/response.js",
+                        "needle": "res.status = function status(code) {"
+                    },
+                    {
+                        "file": "lib/response.js",
+                        "needle": "res.type = function contentType(type) {"
+                    },
+                    {
+                        "file": "lib/response.js",
+                        "needle": "res.send = function send(body) {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "calls-from-download",
+            "surface": "call_hierarchy",
+            "note": "download calls the method sendFile. The helper sendfile, one letter apart, is one call further.",
+            "from": {
+                "file": "lib/response.js",
+                "needle": "res.download = function download (path, filename, options, callback) {",
+                "symbol": "download",
+                "occurrence": 1
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "lib/response.js",
+                        "needle": "res.sendFile = function sendFile(path, options, callback) {"
+                    }
+                ],
+                "must_not_include": [
+                    "function sendfile(res,"
+                ]
+            }
+        },
+        {
+            "id": "callers-of-enabled",
+            "surface": "call_hierarchy",
+            "note": "Callers in two files: the lazy router getter, handle and render on the application, sendFile on the response.",
+            "from": {
+                "file": "lib/application.js",
+                "needle": "app.enabled = function enabled(setting) {",
+                "symbol": "enabled",
+                "occurrence": 1
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "lib/application.js",
+                        "needle": "caseSensitive: this.enabled('case sensitive routing'),"
+                    },
+                    {
+                        "file": "lib/application.js",
+                        "needle": "if (this.enabled('x-powered-by')) {"
+                    },
+                    {
+                        "file": "lib/application.js",
+                        "needle": "renderOptions.cache = this.enabled('view cache');"
+                    },
+                    {
+                        "file": "lib/response.js",
+                        "needle": "opts.etag = this.app.enabled('etag');"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "callers-of-app-render",
+            "surface": "call_hierarchy",
+            "note": "res.render hands over to the application. view.render, in the same chain, is the method of the view.",
+            "from": {
+                "file": "lib/application.js",
+                "needle": "app.render = function render(name, options, callback) {",
+                "symbol": "render",
+                "occurrence": 1
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "lib/response.js",
+                        "needle": "app.render(view, opts, done);"
+                    }
+                ],
+                "must_not_include": [
+                    "view.render(options, callback);"
+                ]
+            }
+        },
+        {
+            "id": "hover-send-status",
+            "surface": "hover",
+            "note": "Asked in an example, on the response a handler was given.",
+            "from": {
+                "file": "examples/auth/index.js",
+                "needle": "if (!req.body) return res.sendStatus(400)",
+                "symbol": "sendStatus"
+            },
+            "expect": {
+                "contains": "Send given HTTP status code."
+            }
+        },
+        {
+            "id": "hover-app-engine",
+            "surface": "hover",
+            "from": {
+                "file": "examples/view-constructor/index.js",
+                "needle": "app.engine('md', function(str, options, fn){",
+                "symbol": "engine"
+            },
+            "expect": {
+                "contains": "Register the given template engine callback"
+            }
+        },
+        {
+            "id": "hover-req-range",
+            "surface": "hover",
+            "from": {
+                "file": "lib/request.js",
+                "needle": "req.range = function range(size, options) {",
+                "symbol": "range",
+                "occurrence": 1
+            },
+            "expect": {
+                "contains": "Parse Range header field, capping to the given"
+            }
+        },
+        {
+            "id": "hover-try-stat",
+            "surface": "hover",
+            "from": {
+                "file": "lib/view.js",
+                "needle": "var stat = tryStat(path);",
+                "symbol": "tryStat"
+            },
+            "expect": {
+                "contains": "Return a stat, maybe."
+            }
+        }
+    ]
+}
