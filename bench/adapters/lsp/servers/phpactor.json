@@ -16,6 +16,12 @@
     "vendor"
   ],
   "initialization_options": {
-    "indexer.parallel_workers": 1
+    "indexer.exclude_patterns": [
+      "/vendor/**/Tests/**/*",
+      "/vendor/**/tests/**/*",
+      "/vendor/composer/**/*",
+      "/vendor/rector/rector/stubs-rector",
+      "/vendor/**/.stubs.php"
+    ]
   }
 }
