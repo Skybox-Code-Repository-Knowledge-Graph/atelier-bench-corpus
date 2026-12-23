@@ -184,6 +184,7 @@ const MISTAKES = [
     ["an optional site that is also a site", (m) => { m.tasks[1].expect.optional_sites = [at("console.log(total")]; }, /^refs-total: .*both required and neutral/],
     ["a surface nobody asks about", (m) => { m.tasks.pop(); }, /^no task asks about hover/],
     ["a tool named in a note", (m) => { m.tasks[0].note = "gopls agrees"; }, /^the key names a tool: gopls/],
+    ["a tool for another language", (m) => { m.notes = "JDT.LS agrees"; }, /^the key names a tool: JDT/],
     ["another repository's name", (m) => { m.lane = "store"; }, /^the header must state/],
     ["no notes", (m) => { m.notes = ""; }, /^the notes/],
 ];
@@ -201,6 +202,18 @@ for (const [what, change, problem] of MISTAKES) {
     });
 }
 
+for (const extension of ["vue", "java"]) {
+    test(`a .${extension} file is a source file: a hover text and an exclusion may stand in it`, (t) => {
+        const target = setUp(t, { [`src/Basket.${extension}`]: "/** Holds what is not paid yet. */\nclass Basket {}\n" });
+        const changed = manifest();
+        changed.tasks[0].expect.must_not_include = ["class Basket"];
+        changed.tasks[4].expect.contains = "Holds what is not paid yet.";
+        writeFileSync(target.tasks, JSON.stringify(changed));
+        fetchRepository(target);
+        assert.deepEqual(checkRoot(target.out, target.repo, target.tasks), []);
+    });
+}
+
 test("check reports a key under a directory that no tool is given", (t) => {
     const target = setUp(t, { "vendor/lib.js": "export const lib = 1;\n" });
     const changed = manifest();
@@ -214,10 +227,11 @@ test("repos.json pins each repository to a full commit, once, and the README tab
     const repos = readRepos();
     const readme = readFileSync(join(REAL, "README.md"), "utf8");
     assert.equal(new Set(repos.map(({ name }) => name)).size, repos.length);
-    for (const { name, url, commit, licence, licence_files: files } of repos) {
+    for (const { name, url, commit, licence, licence_files: files, held_out_for_skybox: heldOut } of repos) {
+        assert.equal(typeof heldOut, "boolean", name);
         assert.match(commit, /^[0-9a-f]{40}$/, name);
         const row = readme.split("\n").find((line) => line.startsWith(`| \`${name}\` |`)) ?? "";
-        for (const cell of [url.replace(/\.git$/, ""), commit, `| ${licence} |`, ...files]) {
+        for (const cell of [url.replace(/\.git$/, ""), commit, `| ${licence} |`, ...files, `| ${heldOut ? "yes" : "no"} |`]) {
             assert.ok(row.includes(cell), `${name}: the README row lacks ${cell}`);
         }
         assert.equal(tasksPath(name), join(REAL, name, "bench", "tasks.json"));

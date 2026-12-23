@@ -21,9 +21,15 @@ const PHP_MODIFIERS = "(?:(?:abstract|final|static|readonly|var|(?:public|protec
 const PHP = `(?:#\\[[^\\]]*\\]\\s*)*${PHP_MODIFIERS}*`;
 const JS = "(?:(?:export|default|declare|abstract|async)\\s+)*";
 const JS_MEMBER = "(?:@[\\w.]+(?:\\([^)]*\\))?\\s+)*(?:(?:public|private|protected|static|readonly|abstract|override|declare|async|accessor|get|set)\\s+)*\\*?\\s*";
+// Java: annotations and modifiers, then a type, as they stand before a declared name.
+const JAVA = "(?:@(?!interface\\b)[\\w.]+(?:\\([^)]*\\))?\\s+|(?:public|protected|private|static|final|abstract|default|sealed|non-sealed|synchronized|native|strictfp|transient|volatile)\\s+)*";
+const JAVA_TYPE = `${ID}(?:\\.${ID})*(?:<.*>)?(?:\\[\\])*`;
 const re = (source) => new RegExp(source, "u");
 
 const C_COMMENT = /^(?:\/\/|\/\*|\*(?:[\s/]|$))/;
+
+/** A line that opens the body of a java type: a declaration, or an anonymous class. */
+const JAVA_BODY = re(`^(?:${JAVA}(?:class|interface|@interface|enum|record)\\s.*|.*\\bnew\\s+[\\w.]+(?:<.*>)?\\(.*\\)\\s*)\\{$`);
 
 /**
  * One entry per language: the file extensions, what a comment line starts with, a trailing comment
@@ -31,7 +37,8 @@ const C_COMMENT = /^(?:\/\/|\/\*|\*(?:[\s/]|$))/;
  * group is the declared name, or a list of names parted by commas. `owner` is a pattern the owner
  * line must match (`ownerTop`: and the owner is not indented); `top` accepts a line that is not
  * indented. A rule with both takes either, a rule with neither takes any line. The first rule that
- * matches a line decides its names.
+ * matches a line decides its names. `within` names the sections of a file that are read, by the line
+ * that opens one and the line that closes it; without it the whole file is.
  */
 const LANGUAGES = [
     {
@@ -109,7 +116,39 @@ const LANGUAGES = [
             { owner: /(?:(?:^|[^=!<>])=|\(|\breturn)\s*\{$/, line: re(`^(?:(?:async|get|set)\\s+)*\\*?\\s*(${ID})\\s*\\((?=.*\\{$)`) },
         ],
     },
+    {
+        extensions: [".java"],
+        comment: C_COMMENT,
+        trailing: /\s+\/\/.*$/,
+        rules: [
+            { line: re(`^${JAVA}(?:class|interface|@interface|enum)\\s+(${ID})`) },
+            { line: re(`^${JAVA}record\\s+(${ID})\\s*[(<]`) },
+            { owner: re(`^${JAVA}enum\\s.*\\{$`), line: re(`^${JAVA}(${LIST})\\s*(?:[(,;{]|$)`) },
+            { owner: JAVA_BODY, line: re(`^${JAVA}(?:<.*>\\s+)?${JAVA_TYPE}\\s+(${ID})\\s*\\(`) },
+            // A constructor: a name and no type. The compact one of a record has no parentheses.
+            { owner: JAVA_BODY, line: re(`^${JAVA}(?:<.*>\\s+)?(${ID})\\s*\\(`) },
+            { owner: re(`^${JAVA}record\\s.*\\{$`), line: re(`^${JAVA}(?!static\\b)(${ID})\\s*\\{$`) },
+            { owner: JAVA_BODY, line: re(`^${JAVA}${JAVA_TYPE}\\s+(${LIST})\\s*(?:\\[\\]\\s*)*(?:[=;]|$)`) },
+        ],
+    },
 ];
+
+// A .vue file: what its <script> blocks declare, by the rules above, and the members of the type a
+// compiler macro is given. The component itself has no declaration line: the file is its declaration.
+// An event called 'update:amount' is no identifier, so no question asks for it.
+const QUOTE = "(?:[\"'](?=[^\"':]*[\"']))?";
+const JAVASCRIPT = LANGUAGES.find(({ extensions }) => extensions.includes(".js"));
+LANGUAGES.push({
+    ...JAVASCRIPT,
+    extensions: [".vue"],
+    within: { open: /^<script\b(?!.*<\/script>)/, close: /^<\/script>/ },
+    rules: [
+        ...JAVASCRIPT.rules,
+        { owner: /\bdefine(?:Props|Emits|Slots)<\{$/, line: re(`^(?:readonly\\s+)?${QUOTE}(${ID})["']?\\??\\s*[(<:]`) },
+        { owner: /\bdefineEmits<\{$/, line: re(`^\\(\\s*${ID}\\s*:\\s*["'](${ID})["']`) },
+        { owner: /\bdefine(?:Props|Emits)\(\{$/, line: re(`^${QUOTE}(${ID})["']?\\s*(?:[(:,]|$)`) },
+    ],
+});
 
 const languageOf = (file) => LANGUAGES.find((language) => language.extensions.includes(extname(file)));
 
@@ -120,9 +159,18 @@ export function declarationsIn(file, lines) {
         return [];
     }
     const found = [];
+    let inside = language.within === undefined;
     // The lines above, each indented more than the one before it: the last is the next line's owner.
     const owners = [];
     lines.forEach((raw, index) => {
+        if (language.within !== undefined && (inside ? language.within.close : language.within.open).test(raw)) {
+            inside = !inside;
+            owners.length = 0;
+            return;
+        }
+        if (!inside) {
+            return;
+        }
         const text = raw.trim();
         if (text === "" || language.comment.test(text)) {
             return;

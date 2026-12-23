@@ -1,9 +1,10 @@
 [
-    { "name": "express", "url": "https://github.com/expressjs/express.git", "commit": "a3714473feb3d2908add734d340e7755fd85e0a3", "licence": "MIT", "licence_files": ["LICENSE"] },
-    { "name": "gin", "url": "https://github.com/gin-gonic/gin.git", "commit": "dcaa4296d111981ffb31ac3eba90bb63e1eb5ab9", "licence": "MIT", "licence_files": ["LICENSE"] },
-    { "name": "django", "url": "https://github.com/django/django.git", "commit": "1a001208b0b9d79b15b27ca04d94f31f3d55d5ea", "licence": "BSD-3-Clause", "licence_files": ["LICENSE"] },
-    { "name": "laravel", "url": "https://github.com/laravel/framework.git", "commit": "a659f095965b7afc2608217f16d7cd213169a24f", "licence": "MIT", "licence_files": ["LICENSE.md"] },
-    { "name": "nest", "url": "https://github.com/nestjs/nest.git", "commit": "61b035108adfd216ac9e23c3a6689fa867b30aa6", "licence": "MIT", "licence_files": ["LICENSE"] },
-    { "name": "actix-web", "url": "https://github.com/actix/actix-web.git", "commit": "1ab8d6ac32c7001f65da9f6ce7aea0a86c16b653", "licence": "MIT OR Apache-2.0", "licence_files": ["LICENSE-MIT", "LICENSE-APACHE"] },
-    { "name": "laravel-rust-demo", "url": "https://github.com/jonasvanderhaegen/laravel-rust-demo-app-with-spatie-crates.git", "commit": "038046628667b8173a3fe71f1c0f2581ab76adb0", "licence": "MIT", "licence_files": ["LICENSE.md"] }
+    { "name": "express", "url": "https://github.com/expressjs/express.git", "commit": "a3714473feb3d2908add734d340e7755fd85e0a3", "licence": "MIT", "licence_files": ["LICENSE"], "held_out_for_skybox": false },
+    { "name": "gin", "url": "https://github.com/gin-gonic/gin.git", "commit": "dcaa4296d111981ffb31ac3eba90bb63e1eb5ab9", "licence": "MIT", "licence_files": ["LICENSE"], "held_out_for_skybox": false },
+    { "name": "django", "url": "https://github.com/django/django.git", "commit": "1a001208b0b9d79b15b27ca04d94f31f3d55d5ea", "licence": "BSD-3-Clause", "licence_files": ["LICENSE"], "held_out_for_skybox": false },
+    { "name": "laravel", "url": "https://github.com/laravel/framework.git", "commit": "a659f095965b7afc2608217f16d7cd213169a24f", "licence": "MIT", "licence_files": ["LICENSE.md"], "held_out_for_skybox": false },
+    { "name": "nest", "url": "https://github.com/nestjs/nest.git", "commit": "61b035108adfd216ac9e23c3a6689fa867b30aa6", "licence": "MIT", "licence_files": ["LICENSE"], "held_out_for_skybox": false },
+    { "name": "actix-web", "url": "https://github.com/actix/actix-web.git", "commit": "1ab8d6ac32c7001f65da9f6ce7aea0a86c16b653", "licence": "MIT OR Apache-2.0", "licence_files": ["LICENSE-MIT", "LICENSE-APACHE"], "held_out_for_skybox": false },
+    { "name": "laravel-rust-demo", "url": "https://github.com/jonasvanderhaegen/laravel-rust-demo-app-with-spatie-crates.git", "commit": "038046628667b8173a3fe71f1c0f2581ab76adb0", "licence": "MIT", "licence_files": ["LICENSE.md"], "held_out_for_skybox": false },
+    { "name": "koel", "url": "https://github.com/koel/koel.git", "commit": "1cd9caa89911ddf6d781d5bed38111158c590b45", "licence": "MIT", "licence_files": ["LICENSE.md"], "held_out_for_skybox": false }
 ]
