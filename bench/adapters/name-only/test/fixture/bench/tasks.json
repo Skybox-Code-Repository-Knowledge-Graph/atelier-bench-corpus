@@ -1,0 +1,85 @@
+{
+    "version": 1,
+    "lane": "name-only-fixture",
+    "notes": "Tasks for the name-only baseline's own tests.",
+    "tasks": [
+        {
+            "id": "f-unique",
+            "surface": "definition",
+            "note": "One line declares the name.",
+            "from": {
+                "file": "src/shop.go",
+                "needle": "\"rush\": nil",
+                "symbol": "Pricer"
+            },
+            "expect": {
+                "file": "src/shop.go",
+                "needle": "type Pricer interface {"
+            }
+        },
+        {
+            "id": "f-ambiguous",
+            "surface": "resolution",
+            "note": "Several lines declare the name, and the key wants one.",
+            "from": {
+                "file": "src/shop.go",
+                "needle": "return Cents(Inner)",
+                "symbol": "Order"
+            },
+            "expect": {
+                "kind": "same_name",
+                "candidate": {
+                    "file": "src/shop.go",
+                    "needle": "type Order struct {"
+                }
+            }
+        },
+        {
+            "id": "f-missing",
+            "surface": "definition",
+            "note": "An import alias: no line declares it.",
+            "from": {
+                "file": "src/shop.go",
+                "needle": "import alias",
+                "symbol": "alias"
+            },
+            "expect": {
+                "file": "src/shop.go",
+                "needle": "import alias"
+            }
+        },
+        {
+            "id": "f-null-symbol",
+            "surface": "definition",
+            "note": "No single identifier.",
+            "from": {
+                "file": "src/shop.go",
+                "needle": "return Grouped",
+                "symbol": null
+            },
+            "expect": {
+                "file": "src/shop.go",
+                "needle": "func Total[T any]"
+            }
+        },
+        {
+            "id": "f-references",
+            "surface": "references",
+            "note": "The matcher knows no uses.",
+            "from": {
+                "file": "src/shop.go",
+                "needle": "type Pricer interface {",
+                "symbol": "Pricer"
+            },
+            "expect": {
+                "exact_count": 1,
+                "known_sites": [
+                    {
+                        "file": "src/shop.go",
+                        "needle": "var registry = map[string]Pricer{"
+                    }
+                ]
+            }
+        }
+    ]
+}

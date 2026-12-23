@@ -3832,7 +3832,7 @@
         {
             "id": "def-new-in-initializer",
             "surface": "definition",
-            "note": "Carried from the php lane (issue #223). The construction passes no argument, so the parameter default applies, and that default is itself a construction. Python evaluates it once, when the def statement runs, so every board built this way shares one OpeningHours, which is frozen; php evaluates its default on each call. CounterBoard declares its own __init__, whose line holds the default, so that line is the answer; the class statement is accepted beside it (known_sites).",
+            "note": "Carried from the php lane (issue #223). The construction passes no argument, so the parameter default applies, and that default is itself a construction. Python evaluates it once, when the def statement runs, so every board built this way shares one OpeningHours, which is frozen; php evaluates its default on each call. CounterBoard declares its own __init__, whose line holds the default, so that line is the answer; the class statement is accepted beside it (known_sites), and the class alone is not the answer.",
             "from": {
                 "file": "atelier_core/support/schedule.py",
                 "needle": "return None if slot is None else CounterBoard().time_of(slot)",

@@ -373,3 +373,56 @@ jobs:
             lsp-stock-${{ matrix.lane }}.report.txt
             lsp-stock-${{ matrix.lane }}.report.json
           if-no-files-found: ignore
+
+  # The floor under the tools' numbers, not a tool: a line matcher from this repository, so there is
+  # nothing to install and no version to pin.
+  name-only:
+    name: name-only (${{ matrix.lane }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [php, rust, typescript, javascript, python, go]
+    env:
+      LANE: ${{ matrix.lane }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Node 22
+        uses: actions/setup-node@v7.0.0
+        with:
+          node-version: "22"
+
+      - name: Ask twice (lane scope, raw protocol); both runs must write the same bytes
+        run: |
+          node bench/adapters/name-only/run.mjs --lane "$LANE" --out "name-only-$LANE.json"
+          node bench/adapters/name-only/run.mjs --lane "$LANE" --out "$RUNNER_TEMP/second.json"
+          cmp "name-only-$LANE.json" "$RUNNER_TEMP/second.json"
+
+      - name: Score
+        run: |
+          node bench/score/score.mjs --lane "$LANE" --answers "name-only-$LANE.json" > "name-only-$LANE.report.txt"
+          node bench/score/score.mjs --lane "$LANE" --answers "name-only-$LANE.json" --format json > "name-only-$LANE.report.json"
+          {
+            echo "### name-only baseline, lane ${LANE}, scope lane, corpus ${GITHUB_SHA::7}"
+            echo
+            echo "A floor, not a competitor: a line matcher that answers \`from.symbol\` with every line of the lane that declares that bare name (definition, resolution, import-precision, direction declaration_merge). What passes here, a name alone is enough for. Every other surface is unsupported. The lines are separate measures and are never added up."
+            echo
+            echo '```'
+            sed -n '/^surface /,$p' "name-only-$LANE.report.txt"
+            echo '```'
+            echo
+            echo "Per-task verdicts are in the artifact name-only-${LANE}."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the answers and the report
+        if: always()
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: name-only-${{ matrix.lane }}
+          path: |
+            name-only-${{ matrix.lane }}.json
+            name-only-${{ matrix.lane }}.report.txt
+            name-only-${{ matrix.lane }}.report.json
+          if-no-files-found: ignore
