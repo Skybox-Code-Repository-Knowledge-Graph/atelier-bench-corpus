@@ -135,6 +135,9 @@ The same steps for every server, so that none is asked while it is still loading
    many of them differ from the first pass is one line on stderr.
 
 A server that is not quiet within 15 minutes is not ready, and every question is an `error` saying so.
+One whose `experimental/serverStatus` says `health: "error"` when it would count as ready is not ready
+either, and one that says it later is stopped, so no question from there on is a miss; its `message` is
+the reason. `warning` is one line on stderr per distinct message, and the run goes on.
 
 ### Installed dependencies
 

@@ -1,6 +1,7 @@
 // Stands in for a language server in session.test.mjs and run.test.mjs: `node fake-server.mjs <mode>`.
 // It speaks LSP over stdio and answers for the scorer fixture (bench/score/test/fixture/lane), where
-// `alpha` is declared on line 1 of src/app.txt. Each mode but "normal" misbehaves in one way.
+// `alpha` is declared on line 1 of src/app.txt. Each mode but "normal" misbehaves in one way. The
+// "health-" modes send what rust-analyzer says of itself in `experimental/serverStatus`.
 
 import process from "node:process";
 
@@ -32,6 +33,8 @@ function send(message, { split = false } = {}) {
         process.stdout.write(framed);
     }
 }
+const status = (health, message) => send({ method: "experimental/serverStatus", params: { health, quiescent, message } });
+
 
 /** `encoded`: the same file, spelled in another way a file URI allows. */
 const spelled = (uri) => (mode === "encoded" ? uri.replace("app.txt", "%61pp.txt") : uri);
@@ -62,6 +65,23 @@ function receive({ id, method, params, result }) {
                 send({ method: "experimental/serverStatus", params: { health: "ok", quiescent } });
             }, 1_000);
         }
+        if (mode === "health-error") {
+            status("error", "cannot load the workspace\nno manifest in " + process.cwd());
+        } else if (mode === "health-warning") {
+            status("warning", "proc macros are off");
+            status("warning", "proc macros are off");
+            status("warning", "no build scripts");
+        } else if (mode === "health-cleared") {
+            // An error while still loading, gone before the server is done.
+            quiescent = false;
+            status("error", "cannot load the workspace");
+            setTimeout(() => {
+                quiescent = true;
+                status("ok");
+            }, 500);
+        } else if (mode === "health-later") {
+            status("ok");
+        }
     } else if (method === "textDocument/didClose") {
         publish(params.textDocument.uri, []);
     } else if (method === "textDocument/didOpen") {
@@ -77,6 +97,9 @@ function receive({ id, method, params, result }) {
         }, 30, latest);
     } else if (method === "textDocument/definition") {
         const count = asked.get(method);
+        if (mode === "health-later" && count === 25) {
+            status("error", "lost the workspace");
+        }
         if (mode === "crash" && count === 25) {
             process.stderr.write("fatal: out of memory\n");
             process.exit(3);
