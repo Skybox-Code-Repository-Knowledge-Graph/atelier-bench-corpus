@@ -125,6 +125,7 @@ const OVERLAPS = {
     "is inside the root, under directories that do not exist yet": { root: "work", copy: "work/a/b/lane-x" },
     "is the root, which is given as a link": { root: "link", target: "work/lane-x", copy: "work/lane-x" },
     "is the root, reached through a link": { root: "work/lane-x", target: "work", copy: "link/lane-x" },
+    "is inside the root, through a link to a directory that does not exist yet": { root: "work", target: "work/later", copy: "link/lane-x" },
 };
 for (const [name, { root, target, copy }] of Object.entries(OVERLAPS)) {
     test(`a copy that ${name} is refused, and the root keeps its files`, (t) => {
@@ -178,4 +179,38 @@ test("the files questions are asked from that the copy lacks are named once, sor
     const warning = uncopiedWarning({ laneRoot: root, tasks }, join(dir, "copy"));
     assert.match(warning, /2 file\(s\).*: src\/target\/b\.txt, vendor\/z\.txt$/);
     assert.equal(uncopiedWarning({ laneRoot: root, tasks: [from("src/a.txt")] }, join(dir, "copy")), null);
+});
+
+test("a copy path that cannot be used is a problem, not an exception", (t) => {
+    const dir = temporary(t);
+    const root = laneShaped(join(dir, "root"), { tasks: [] });
+    writeFileSync(join(dir, "file"), "not a directory");
+    symlinkSync("loop-b", join(dir, "loop-a"));
+    symlinkSync("loop-a", join(dir, "loop-b"));
+    assert.match(copyTarget(root, join(dir, "file", "lane-x")).problem, /ENOTDIR.*another --keep-work/);
+    assert.match(copyTarget(root, join(dir, "loop-a", "lane-x")).problem, /ELOOP.*another --keep-work/);
+    assert.match(copyTarget(root, join(dir, "copy"), [], [join(dir, "file", "home")]).problem, /ENOTDIR/);
+    assert.equal(existsSync(join(dir, "copy")), false, "nothing was written");
+});
+
+test("an answer file inside the target is refused, also through a link", (t) => {
+    const dir = temporary(t);
+    const root = laneShaped(join(dir, "root"), { tasks: [] });
+    symlinkSync(join(root, "bench"), join(dir, "link"));
+    assert.match(resolveTarget({ root, out: join(root, "answers.json") }).problem, /--out .* is inside/);
+    assert.match(resolveTarget({ root, out: join(dir, "link", "answers.json") }).problem, /--out .* is inside/);
+    assert.match(resolveTarget({ root, out: join(root, "bench", "tasks.json", "x") }).problem, /cannot write --out/);
+    assert.equal(resolveTarget({ root, out: join(dir, "answers.json") }).problem, undefined);
+});
+
+test("named dependencies are copied whole, at any depth, and the rest is still left out", (t) => {
+    const dir = temporary(t);
+    const root = laneShaped(join(dir, "root"), { tasks: [] });
+    for (const path of ["vendor/a/target/x.txt", "vendor/a/vendor/y.txt", "packages/p/vendor/z.txt", "target/b.txt", "node_modules/c.txt"]) {
+        mkdirSync(dirname(join(root, path)), { recursive: true });
+        writeFileSync(join(root, path), path);
+    }
+    copyTarget(root, join(dir, "copy"), [], [], ["vendor"]);
+    const files = readdirSync(join(dir, "copy"), { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => entry.name).sort();
+    assert.deepEqual(files, ["tasks.json", "x.txt", "y.txt", "z.txt"]);
 });

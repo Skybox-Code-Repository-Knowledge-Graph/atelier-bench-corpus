@@ -101,8 +101,9 @@ serves every server; nothing below is decided per server.
   counted in `unlocated`.
 - **Diagnostics are not all parse errors.** LSP does not mark which are, so a type error in the asked
   file counts as well. The rule asks whether the server says the file is broken, no more than that.
-- **Timeouts.** A question has 120 seconds. One that runs out is an `error`. If the server exits,
-  every question it has not answered is an `error`. The run still writes its answer file and exits 0.
+- **Timeouts.** A request has 120 seconds. One that runs out makes its question an `error`, and after
+  three in a row the server counts as hung and is stopped. If the server exits or is stopped, every
+  question it has not answered is an `error`. The run still writes its answer file and exits 0.
 
 ### Warm-up
 
@@ -162,6 +163,10 @@ own state directory. The answer file's `lane` is the lane's name; for a root it 
 `tasks.json` states, or the directory's name when it states none, which is what
 `score.mjs --root` checks it against. A question asked from a file the copy leaves out is still
 asked, and the adapter names those files in one warning on stderr.
+
+A root must be self-contained. Links are copied as they are written, so a relative link that leaves
+the root dangles in the copy, and the tool does not see what it pointed to. The root is only read:
+`--out` inside it is refused.
 
 ## Scope
 
