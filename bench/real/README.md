@@ -78,7 +78,7 @@ the next. The job stops when an install has changed a tracked file.
 | `gin` | gopls | `go mod download` (`go.sum`), with Go 1.25.0, which its `go.mod` asks for | 2 min |
 | `django` | pyright | No lock file: nothing | 2 min |
 | `laravel` | phpactor | No lock file: nothing | 2 min |
-| `nest` | typescript-language-server | `npm ci --legacy-peer-deps --ignore-scripts` (`package-lock.json`), the command its `CONTRIBUTING.md` gives, with its own TypeScript 5.9.3. The projects under `sample/` have their own manifests and are not installed | 6 min |
+| `nest` | typescript-language-server | `npm ci --legacy-peer-deps --ignore-scripts` (`package-lock.json`), the command its `CONTRIBUTING.md` gives, with its own TypeScript 5.9.3. The projects under `sample/` have their own manifests and are not installed | 5 min |
 | `actix-web` | rust-analyzer | `cargo fetch --locked` (`Cargo.lock`), Rust 1.96.0 | 2 min |
 | `laravel-rust-demo` | rust-analyzer | `cargo fetch --locked` (`Cargo.lock`), Rust 1.100.1, which its `rust-toolchain.toml` names. The server is still the 1.96.0 one | 2 min |
 
@@ -95,6 +95,10 @@ the next. The job stops when an install has changed a tracked file.
   dependencies installed a server may return true implementations from them. `impl-render` in gin fails
   for one type in `gin-contrib/sse`, `impl-http-middleware` in laravel-rust-demo for 23 places in the
   framework's crates. A tool that is given the repository alone never sees those.
+- **Known limit: rust-analyzer returns lines that say `Self`.** The notes of both Rust task files do not count
+  them, since a site names the asked symbol. Five reference tasks fail for that alone:
+  `refs-app-init-service-state` and `refs-app-routing` in actix-web, `refs-avatar-error`,
+  `refs-post-abilities` and `refs-post-summary` in laravel-rust-demo.
 - **typescript-language-server may use 12 GB of memory.** Its own default runs out on nest once all 1,904
   files are open, and without the setting all 39 answers are `error`.
 - **The servers were ready when asked.** The warm-up waits for 10 seconds of silence. With 90 seconds the
