@@ -24,7 +24,7 @@ const DECLARED = {
     "src/shop.rs": "4:RATE 5:COUNT 7:rule 12:Order 13:total 14:reference 17:Status 18:Open 19:Closed 20:Held 23:Price 24:Output 25:total 29:Output 30:total 38:inner",
     "src/shop.php": "5:RATE 7:Order 9:PREFIX 10:total 11:reference 13:__construct 14:clock 21:total 24:Status 26:Open 28:total",
     "src/shop.py": "4:RATE 5:low 5:high 9:Order 10:reference 11:total 14:price 19:total 22:Pair",
-    "src/shop.ts": "4:rate 7:Order 8:#count 9:reference 10:total 11:price 17:lines 19:constructor 20:clock 27:Priced 28:total 29:price 32:Shape 33:kind 36:Status 37:Open 38:Closed 42:shopReady 45:Shop 46:open 47:door 50:Alias",
+    "src/shop.ts": "4:rate 7:Order 8:#count 9:reference 10:total 11:price 17:lines 19:constructor 20:clock 27:Priced 28:total 29:price 32:Shape 33:kind 36:Status 37:Open 38:Closed 42:shopReady 45:Shop 46:open 47:door 50:Alias 52:Documented",
     "src/shop.cjs": "5:walk 9:Order 10:total 15:helpers 17:price 22:walk 23:rate 24:reset 26:$menu 28:requireLater",
     "src/notes.txt": "",
 };
@@ -72,6 +72,11 @@ test("the surfaces of the protocol are asked by name, every other one is unsuppo
     assert.equal(askNames(question("definition", null), lookup).status, "unsupported", "no single identifier");
     assert.equal(askNames(question("definition", undefined), lookup), undefined, "a task that states no symbol is not asked");
     assert.equal(asked.length, 4, "nothing else was looked up");
+});
+
+test("every line the lookup returns is in the answer", () => {
+    const both = [{ file: "a.go", line: 3 }, { file: "b.go", line: 5 }];
+    assert.deepEqual(askNames(question("definition", "Total"), () => both).locations, both);
 });
 
 test("a name nothing declares is an answer with no location, not an error", () => {

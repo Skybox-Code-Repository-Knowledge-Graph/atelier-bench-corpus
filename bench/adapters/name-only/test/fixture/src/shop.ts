@@ -48,3 +48,9 @@ export namespace Shop {
 }
 
 export type Alias<T> = T[];
+
+class Documented {
+    /**
+    * total: the sum of the lines
+    */
+}

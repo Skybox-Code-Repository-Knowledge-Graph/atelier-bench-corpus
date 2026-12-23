@@ -28,7 +28,8 @@ const C_COMMENT = /^(?:\/\/|\/\*|\*(?:[\s/]|$))/;
  * (taken off an owner line before its end is read), and the rules. A rule has a pattern whose first
  * group is the declared name, or a list of names parted by commas. `owner` is a pattern the owner
  * line must match (`ownerTop`: and the owner is not indented); `top` accepts a line that is not
- * indented. A rule with both takes either, a rule with neither takes any line. The first rule that matches a line decides its names.
+ * indented. A rule with both takes either, a rule with neither takes any line. The first rule that
+ * matches a line decides its names.
  */
 const LANGUAGES = [
     {
