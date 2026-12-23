@@ -147,6 +147,29 @@
             }
           ],
           "after": []
+        },
+        {
+          "definition": "summarize",
+          "before": [
+            {
+              "file": "bench/verify-tasks/verify.mjs",
+              "needle": "function summarize("
+            },
+            {
+              "file": "packages/app/src/seed.ts",
+              "needle": "export function summarize("
+            }
+          ],
+          "after": [
+            {
+              "file": "bench/verify-tasks/verify.mjs",
+              "needle": "function summarize("
+            },
+            {
+              "file": "packages/app/src/seed.ts",
+              "needle": "export function summarize("
+            }
+          ]
         }
       ]
     },
@@ -203,6 +226,21 @@
         }
       ],
       "questions": [
+        {
+          "definition": "metricLines",
+          "before": [
+            {
+              "file": "packages/app/src/seed.ts",
+              "needle": "export function metricLines("
+            }
+          ],
+          "after": [
+            {
+              "file": "packages/app/src/seed.ts",
+              "needle": "export function metricLines("
+            }
+          ]
+        },
         {
           "definition": "endOfReport",
           "before": [],

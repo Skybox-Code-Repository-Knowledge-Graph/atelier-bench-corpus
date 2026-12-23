@@ -158,6 +158,21 @@
             }
           ],
           "after": []
+        },
+        {
+          "definition": "metricLines",
+          "before": [
+            {
+              "file": "packages/app/src/seed.js",
+              "needle": "export function metricLines("
+            }
+          ],
+          "after": [
+            {
+              "file": "packages/app/src/seed.js",
+              "needle": "export function metricLines("
+            }
+          ]
         }
       ]
     },
@@ -216,6 +231,21 @@
         }
       ],
       "questions": [
+        {
+          "definition": "metricLines",
+          "before": [
+            {
+              "file": "packages/app/src/seed.js",
+              "needle": "export function metricLines("
+            }
+          ],
+          "after": [
+            {
+              "file": "packages/app/src/seed.js",
+              "needle": "export function metricLines("
+            }
+          ]
+        },
         {
           "definition": "endOfReport",
           "before": [],

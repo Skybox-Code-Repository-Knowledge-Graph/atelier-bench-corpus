@@ -123,6 +123,21 @@
             }
           ],
           "after": []
+        },
+        {
+          "definition": "ledgerTotal",
+          "before": [
+            {
+              "file": "app/Support/Canonical/CanonicalProbe.php",
+              "needle": "function ledgerTotal("
+            }
+          ],
+          "after": [
+            {
+              "file": "app/Support/Canonical/CanonicalProbe.php",
+              "needle": "function ledgerTotal("
+            }
+          ]
         }
       ]
     },
@@ -183,6 +198,21 @@
         }
       ],
       "questions": [
+        {
+          "definition": "ledgerTotal",
+          "before": [
+            {
+              "file": "app/Support/Canonical/CanonicalProbe.php",
+              "needle": "function ledgerTotal("
+            }
+          ],
+          "after": [
+            {
+              "file": "app/Support/Canonical/CanonicalProbe.php",
+              "needle": "function ledgerTotal("
+            }
+          ]
+        },
         {
           "definition": "endOfReport",
           "before": [],

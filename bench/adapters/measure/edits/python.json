@@ -125,6 +125,21 @@
             }
           ],
           "after": []
+        },
+        {
+          "definition": "time_of",
+          "before": [
+            {
+              "file": "atelier_core/support/schedule.py",
+              "needle": "def time_of("
+            }
+          ],
+          "after": [
+            {
+              "file": "atelier_core/support/schedule.py",
+              "needle": "def time_of("
+            }
+          ]
         }
       ]
     },
@@ -175,6 +190,21 @@
         }
       ],
       "questions": [
+        {
+          "definition": "next_opening",
+          "before": [
+            {
+              "file": "atelier_core/support/schedule.py",
+              "needle": "def next_opening("
+            }
+          ],
+          "after": [
+            {
+              "file": "atelier_core/support/schedule.py",
+              "needle": "def next_opening("
+            }
+          ]
+        },
         {
           "definition": "end_of_report",
           "before": [],

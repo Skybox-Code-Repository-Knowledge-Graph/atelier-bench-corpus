@@ -32,7 +32,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const FLAGS = ["--tool", "--binary", "--version", "--lane", "--repository", "--checkout", "--out"];
 const USAGE = "usage: run.mjs --tool <tool> --binary <path> --version <x.y.z> (--lane <lane> | --repository <owner/name> --checkout <dir>) --out <file>";
 const LANE_INDEX_RUNS = 3;
-const INDEX_LIMIT_MS = 60 * 60 * 1000;
+const LANE_INDEX_LIMIT_MS = 5 * 60 * 1000;
+const SCALE_INDEX_LIMIT_MS = 60 * 60 * 1000;
 
 async function main(args) {
     const options = {};
@@ -103,20 +104,19 @@ class Tool {
         }
     }
 
-    /** Run the index command to its end: `{ seconds, memory }`, and `error` when it failed. */
-    async index({ env, marker }, directory, project) {
+    /** Run the index command to its end: `{ seconds, memory }`, with what it reported or its `error`. */
+    async index({ env, marker }, directory, project, limitMs = LANE_INDEX_LIMIT_MS) {
         const { args, input } = this.driver.indexCommand(directory, project);
         const watch = new MemoryWatch(marker).start();
-        const started = performance.now();
-        const result = await runToEnd(this.binary, args, { env, input, limitMs: INDEX_LIMIT_MS });
-        const seconds = (performance.now() - started) / 1000;
-        const problem = result.timedOut ? `not finished after ${INDEX_LIMIT_MS / 60000} minutes` : this.driver.indexProblem(result, project);
-        return { seconds, memory: watch.stop(), ...(problem ? { error: problem } : {}) };
+        const result = await runToEnd(this.binary, args, { env, input, limitMs });
+        const memory = watch.stop();
+        const problem = result.timedOut ? `not finished after ${limitMs / 60000} minutes` : this.driver.indexProblem(result, project);
+        return { seconds: result.seconds, memory, ...(problem ? { error: problem } : this.driver.reported(result)) };
     }
 
     /** Run `use(call)` with a server on the indexed `directory`. */
     async serving({ env }, directory, project, use) {
-        const client = await McpStdioClient.start(this.binary, this.driver.SERVE_ARGS, { env, cwd: directory });
+        const client = await McpStdioClient.start(this.binary, this.driver.SERVE_ARGS, { env, cwd: directory, group: true });
         try {
             return await use(await this.driver.session(client, project));
         } finally {
@@ -196,7 +196,7 @@ async function measureScale(tool, repository, checkout) {
     }
     const files = git("ls-files", "-z").split("\0").length - 1;
     // The tool may write its state into the directory, so the checkout is one nobody else uses.
-    const index = [await tool.inWork((place) => tool.index(place, checkout, repository.replace("/", "-")))];
+    const index = [await tool.inWork((place) => tool.index(place, checkout, repository.replace("/", "-"), SCALE_INDEX_LIMIT_MS))];
     return { repository: { name: repository, commit, files }, index };
 }
 

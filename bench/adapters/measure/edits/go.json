@@ -129,6 +129,21 @@
             }
           ],
           "after": []
+        },
+        {
+          "definition": "ByExtension",
+          "before": [
+            {
+              "file": "atelier/exporters/registry.go",
+              "needle": "func ByExtension("
+            }
+          ],
+          "after": [
+            {
+              "file": "atelier/exporters/registry.go",
+              "needle": "func ByExtension("
+            }
+          ]
         }
       ]
     },
@@ -181,6 +196,21 @@
         }
       ],
       "questions": [
+        {
+          "definition": "RowFromCents",
+          "before": [
+            {
+              "file": "atelier/contracts/report.go",
+              "needle": "func RowFromCents("
+            }
+          ],
+          "after": [
+            {
+              "file": "atelier/contracts/report.go",
+              "needle": "func RowFromCents("
+            }
+          ]
+        },
         {
           "definition": "EndOfReport",
           "before": [],

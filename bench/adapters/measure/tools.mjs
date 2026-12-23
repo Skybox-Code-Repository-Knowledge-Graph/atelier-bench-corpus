@@ -1,7 +1,7 @@
 // What the measurement needs to know of each tool: the commands the scored run uses
-// (<tool>/tool.mjs), and one query for the names of a function's callers.
+// (<tool>/tool.mjs), what their replies report, and one query for the names of a function's callers.
 
-import { askCbm } from "../codebase-memory-mcp/ask.mjs";
+import { askCbm, parseEnvelope } from "../codebase-memory-mcp/ask.mjs";
 import * as cbm from "../codebase-memory-mcp/tool.mjs";
 import { askSkybox, parseCypherRows } from "../skybox/ask.mjs";
 import * as skybox from "../skybox/tool.mjs";
@@ -14,12 +14,25 @@ async function reply(call, tool, args) {
     return text;
 }
 
+/** The number `pattern` captures in `text`; null when it is not there. */
+const numberIn = (text, pattern) => {
+    const found = pattern.exec(text);
+    return found === null ? null : Number(found[1]);
+};
+
 /** Names as a query takes them: the edits use plain identifiers only, so nothing needs escaping. */
 const quoted = (name) => `'${name}'`;
 
 export const TOOLS = {
     skybox: {
         ...skybox,
+        /** What a finished index command says it did: `{ files, nodes, left_out, reply }`, null where it does not say. */
+        reported: ({ stdout }) => ({
+            files: numberIn(stdout, /^ +File: +(\d+)$/m),
+            nodes: numberIn(stdout, /^Nodes: (\d+) total$/m),
+            left_out: null,
+            reply: stdout,
+        }),
         session: skybox.openSession,
         ask: askSkybox,
         async callers(name, call) {
@@ -29,6 +42,10 @@ export const TOOLS = {
     },
     "codebase-memory-mcp": {
         ...cbm,
+        reported: ({ status, stdout, stderr }) => {
+            const reply = JSON.parse(parseEnvelope(stdout, "index_repository", status, stderr).text);
+            return { files: null, nodes: reply.nodes ?? null, left_out: reply.not_indexed_files_count ?? null, reply };
+        },
         session: async (client, project) => (tool, args) => client.callTool(tool, { ...args, project }),
         ask: (question, call) => askCbm(question, call),
         async callers(name, call) {

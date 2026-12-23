@@ -21,6 +21,8 @@ whether or not anything is measured.
 
 One JSON file per tool, per lane or repository, per run: `<tool>-<lane>.measure.json` or
 `scale-<tool>-<repository>.measure.json`, in the artifacts of the `score-tools` workflow.
+A measurement that fails or runs out of time costs its file and nothing else: the scored job stays as it
+is, and the table says "no measurement file" in that row.
 
 | Field | Meaning |
 | --- | --- |
@@ -31,24 +33,33 @@ One JSON file per tool, per lane or repository, per run: `<tool>-<lane>.measure.
 | `runner` | `type`, `cpu`, `cpus`, `memory_bytes`, and `shared`: true on a GitHub-hosted runner |
 | `lane` | `type: "lane"`: which lane |
 | `repository` | `type: "scale"`: `name`, `commit` and `files` |
-| `index` | one entry per index run: `seconds`, `memory`; `error` when the tool failed |
+| `index` | one entry per index run: `seconds`, `memory`, and `error` when the tool failed. Otherwise what its reply reports: `files`, `nodes` and `left_out` (`null` where it does not say), and the `reply` itself |
 | `questions` | lane only: one entry per question that reached the tool: `id`, `protocol`, `calls`, `ms`, and `error: true` when it ended in one |
-| `latency` | lane only: per protocol, over the questions without an error: `questions`, `calls`, `p50_ms`, `p95_ms`, `max_ms`, and the number of `errors` |
+| `latency` | lane only: per protocol, over the questions without an error: `questions`, `calls`, `p50_ms`, `p95_ms` (`null` under 20 questions), `max_ms`, and the number of `errors` |
 | `server_memory` | lane only: memory while the questions were asked |
 | `freshness` | lane only: one entry per edit, see below |
 
 ## Speed
 
-**Index time** is the wall time of the tool's index command, the one the scored run uses, from its
-start to its exit, on a fresh copy with empty state. A lane is indexed three times, each time from
-nothing. The table gives the median and the range. The operating system's file cache is warm, and
-anything a tool downloads once per machine was downloaded by the scored run before it.
+**The index commands** are those of the scored run:
+
+| Tool | Command | What that includes |
+| --- | --- | --- |
+| skybox | `skybox index <directory> --no-embed --name <name>` | the graph, without the embedding stage and so without semantic search |
+| codebase-memory-mcp | `codebase-memory-mcp cli --json index_repository`, with `repo_path` and `name` on stdin | its default mode, `full`: "full indexing with semantic analysis" (its README) |
+
+**Index time** is the wall time of that command, from its start to its exit, on a fresh copy with empty
+state. A daemon that the command leaves behind is not waited for. A lane is indexed three times, each
+time from nothing. The table gives the median and the range. The operating system's file cache is warm,
+and anything a tool downloads once per machine was downloaded by the scored run before it.
 
 **Latency** is the time of one question, from the adapter's first call to its last reply. A question can
 take several calls, and their number is recorded. Every question of the lane is asked once, one at a
 time, in the order of `tasks.json`, of one running server over stdio. There is no warm-up, since an agent
-asks a question once. p50 and p95 are nearest-rank percentiles. A question that needs no call to the
-tool has no latency and is left out.
+asks a question once. A question that needs no call to the tool has no latency and is left out.
+
+p50 and p95 are nearest-rank percentiles. Under 20 questions, as under the `file` protocol of every
+lane, the table gives the maximum in place of p95 and calls it `max`.
 
 codebase-memory-mcp is scored through its command line, one process per call. Here it is asked
 through its MCP server, like skybox, with the same calls. Otherwise its latency would be the start of
@@ -65,8 +76,12 @@ system the figure is `null`.
   itself: it is no longer a descendant, but it has inherited the environment.
 - **The launcher counts.** Both tools are installed from npm, whose command is a node process that starts
   the tool and waits for it. It is part of the tree, as it is for anyone who installs the tool that way.
-- **Resident is more than allocated.** Pages of a mapped file, such as an index, count while they are in
-  memory, and a page that several processes share counts once for each. The sum is an upper bound.
+- **Shared pages count more than once; short spikes and swap are missed.** A page that several processes
+  share counts once for each, and pages of a mapped file, such as an index, count while they are in
+  memory. So the figure can be too high or too low, and it is not a bound.
+- **The machine caps it.** A process cannot be resident beyond what the machine has. A scale run whose peak
+  is above 80% of the machine's memory is marked: with more memory it could have used more.
+- **The sampler shares the event loop** that times the questions, so a latency can include a sample.
 - **A spike between two samples** is missed by the sum. The kernel keeps each process's own high-water
   mark (`VmHWM`), so for a process that started during the measurement the peak is never below that.
 
@@ -88,7 +103,12 @@ answer is a source for them. There are two questions:
 | Question | Asked as | Key |
 | --- | --- | --- |
 | `definition` of a name | the adapter's own `raw` lookup | the exact set of places, by file and line. Empty when the name must be gone |
-| `callers` of a name | the tool's own graph query for the names of the direct callers | names that must be in the answer. A caller the edit adds must be absent before it |
+| `callers` of a name | the tool's own graph query for the names of the direct callers | names that must be in the answer. A caller the edit adds must be absent before it. The list is not complete: other callers can exist, and naming more is not held against a tool |
+
+Every edit also asks, before and after it, for something that must be found. A `deleted` edit asks for a
+second function that stays, so an update that empties the index is not taken for a deletion. A
+`file_added` edit asks for a function like the one it adds, which the lane already has, so a tool that
+does not know the construct is `not_measurable` and not `stale`.
 
 **The protocol**, for every edit on its own, from nothing:
 
@@ -105,6 +125,14 @@ answer is a source for them. There are two questions:
 
 A call that fails is an `error`, never `stale`.
 
+The entry also holds `update_ms`, the update command's own time from start to exit, and the `nodes` and
+the `reply` it reported. The table rounds to 0.1 s. The times of codebase-memory-mcp come in steps of about
+0.25 s, so two of its cells that differ by one step do not differ.
+
+On php, codebase-memory-mcp updates two to three times faster after the `deleted` edit than after the other
+four. Its reply shows a whole graph, one node smaller than before, and the second function is still found,
+so the index is not emptied. Why this update is faster is not explained.
+
 **The update path** is the index command run again. Both tools document it: "Re-running `skybox index`
 updates the graph" (skybox README), "re-run `index_repository` after changing it" (codebase-memory-mcp
 README). Both also document a watcher (`skybox watch`; codebase-memory-mcp's background watcher, which by
@@ -114,8 +142,20 @@ are not measured.
 ## Scale
 
 Index time and peak memory on large public repositories, each fetched at a pinned commit in CI and
-never vendored here. No questions are asked and no keys exist. One index run each. `files` is the number
-of files git tracks at that commit; a tool may index fewer.
+never vendored here. No questions are asked and no keys exist. One index run each, so a row also shows the
+processor it ran on: the two tools' runs for one repository can land on different ones.
+
+**The two tools do not do the same work.** The commands are those under Speed: skybox leaves out its
+embeddings, codebase-memory-mcp includes its semantic analysis. They also choose their files themselves.
+"Tracked" is the number of files git tracks at the commit. The other counts are the tool's own, from the
+reply of its index command, and "not reported" where the reply has none:
+
+- skybox reports the file nodes and all nodes of its graph. It does not say what it left out.
+- codebase-memory-mcp reports its nodes and how many files it left out, with a few examples and the reason
+  for each. It gives no count of the files it indexed.
+
+A node is not the same thing in both graphs, so the counts show whether a tool skipped most of a
+repository, and not which graph is the richer.
 
 The commits are in [`measure/repositories.json`](measure/repositories.json). An index run that fails, or takes
 longer than 60 minutes, is recorded with its `error` and stops nothing.

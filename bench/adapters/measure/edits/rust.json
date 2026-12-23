@@ -135,6 +135,21 @@
             }
           ],
           "after": []
+        },
+        {
+          "definition": "apply_all",
+          "before": [
+            {
+              "file": "crates/atelier-core/src/support/borrowed.rs",
+              "needle": "pub fn apply_all<"
+            }
+          ],
+          "after": [
+            {
+              "file": "crates/atelier-core/src/support/borrowed.rs",
+              "needle": "pub fn apply_all<"
+            }
+          ]
         }
       ]
     },
@@ -209,6 +224,21 @@
         }
       ],
       "questions": [
+        {
+          "definition": "apply_all",
+          "before": [
+            {
+              "file": "crates/atelier-core/src/support/borrowed.rs",
+              "needle": "pub fn apply_all<"
+            }
+          ],
+          "after": [
+            {
+              "file": "crates/atelier-core/src/support/borrowed.rs",
+              "needle": "pub fn apply_all<"
+            }
+          ]
+        },
         {
           "definition": "end_of_report",
           "before": [],

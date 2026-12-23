@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { performance } from "node:perf_hooks";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import { copyTarget, resolveTarget } from "../../lib/target.mjs";
@@ -46,6 +48,10 @@ for (const lane of LANES) {
                     }
                 }
             }
+            // Without a name that must be there, an index that knows nothing gives the expected answer.
+            for (const state of ["before", "after"]) {
+                assert.ok(edit.questions.some((question) => question[state].length > 0), `${edit.id}, ${state}: something must be found`);
+            }
             if (edit.kind === "moved") {
                 const [{ before, after }] = edit.questions;
                 assert.notDeepEqual(placesOf(after, roots.after), placesOf(before, roots.before), `${edit.id}: the line changes`);
@@ -72,7 +78,7 @@ const EDIT = {
 const FAST = { settleMs: 0, pollMs: 1, staleAfterMs: 20 };
 
 /** A tool that answers from what it read at its last index, taken over `lag` questions later. */
-function standIn(root, { lag = 0, update = () => ({}), known = true } = {}) {
+function standIn(root, { lag = 0, update = () => ({ seconds: 0 }), known = true } = {}) {
     const read = () => readFileSync(join(root, "a.txt"), "utf8").split("\n");
     let served = read();
     let next = null;
@@ -109,8 +115,70 @@ test("an answer that follows the edit is reflected, at once or some questions la
         const root = laneWithOneFile(t);
         const entry = await measureEdit(EDIT, root, standIn(root, { lag }), FAST);
         assert.equal(entry.result, "reflected");
-        assert.ok(entry.reflected_ms >= entry.update_ms);
     }
+});
+
+test("the entry holds the update command's own time, nodes and reply", async (t) => {
+    const root = laneWithOneFile(t);
+    const entry = await measureEdit(EDIT, root, standIn(root, { update: () => ({ seconds: 1.5, nodes: 7, reply: "done", memory: null }) }), FAST);
+    const { reflected_ms: reflected, ...rest } = entry;
+    assert.deepEqual(rest, { id: "e", kind: "renamed", result: "reflected", update_ms: 1500, nodes: 7, reply: "done" });
+    assert.ok(reflected > 0);
+});
+
+test("the wait for a stale answer begins when the update has ended", async (t) => {
+    const root = laneWithOneFile(t);
+    const slow = () => sleep(150, { seconds: 0.15 });
+    const entry = await measureEdit(EDIT, root, standIn(root, { lag: 4, update: slow }), { settleMs: 0, pollMs: 1, staleAfterMs: 100 });
+    assert.equal(entry.result, "reflected");
+    assert.ok(entry.reflected_ms >= 145, `${entry.reflected_ms} ms, from the edit`);
+});
+
+test("the edit waits until the file's time can differ", async (t) => {
+    const root = laneWithOneFile(t);
+    const tool = standIn(root);
+    let asked;
+    let updated;
+    const callers = () => {
+        asked ??= performance.now();
+        return tool.callers();
+    };
+    const update = () => {
+        updated = performance.now();
+        return tool.update();
+    };
+    await measureEdit(EDIT, root, { ...tool, callers, update }, { ...FAST, settleMs: 100 });
+    assert.ok(updated - asked >= 95, `${updated - asked} ms`);
+});
+
+test("a caller that the edit adds must be absent before it", async (t) => {
+    const root = laneWithOneFile(t);
+    const entry = await measureEdit(EDIT, root, { ...standIn(root), callers: async () => ["one", "two"] }, FAST);
+    assert.equal(entry.result, "not_measurable");
+});
+
+/** A deleted function next to one that stays, and an added file whose like is known before. */
+const STAYS = { definition: "stays", before: [{ file: "a.txt", needle: "def stays" }], after: [{ file: "a.txt", needle: "def stays" }] };
+const DELETED = { id: "d", kind: "deleted", changes: [{ file: "a.txt", replace: ["def old"], with: [] }], questions: [{ definition: "old", before: [{ file: "a.txt", needle: "def old" }], after: [] }, STAYS] };
+const ADDED = { id: "f", kind: "file_added", changes: [{ file: "b.txt", create: ["def new"] }], questions: [STAYS, { definition: "new", before: [], after: [{ file: "b.txt", needle: "def new" }] }] };
+
+test("an update that empties the index does not pass for a deletion", async (t) => {
+    const root = temporary(t);
+    writeFileSync(join(root, "a.txt"), "def old\ndef stays\n");
+    const tool = standIn(root);
+    let emptied = false;
+    const definition = async (name) => (emptied ? { locations: [] } : tool.definition(name));
+    const update = async () => {
+        emptied = true;
+        return { seconds: 0 };
+    };
+    assert.equal((await measureEdit(DELETED, root, { ...tool, definition, update }, FAST)).result, "stale");
+});
+
+test("a tool that does not know the construct of an added file is not measurable, not stale", async (t) => {
+    const root = temporary(t);
+    writeFileSync(join(root, "a.txt"), "def old\ndef stays\n");
+    assert.equal((await measureEdit(ADDED, root, standIn(root, { known: false }), FAST)).result, "not_measurable");
 });
 
 test("an answer that never follows is stale, with the last answers", async (t) => {

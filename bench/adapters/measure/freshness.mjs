@@ -77,8 +77,8 @@ async function askAll(edit, state, root, ask) {
 
 /**
  * Make one edit in the indexed copy at `root` and see whether the answers follow. `ask` holds
- * `definition(name)`, `callers(name)` and `update()`, the tool's update path. Returns the file's
- * `freshness` entry.
+ * `definition(name)`, `callers(name)` and `update()`, the tool's update path: `{ seconds, nodes, reply }` or
+ * `{ error }`. Returns the file's `freshness` entry.
  */
 export async function measureEdit(edit, root, ask, { settleMs = SETTLE_MS, pollMs = POLL_MS, staleAfterMs = STALE_AFTER_MS } = {}) {
     const entry = { id: edit.id, kind: edit.kind };
@@ -90,19 +90,20 @@ export async function measureEdit(edit, root, ask, { settleMs = SETTLE_MS, pollM
         await sleep(settleMs);
         applyEdit(edit, root);
         const edited = performance.now();
-        const { error } = await ask.update();
+        const { error, seconds, nodes, reply } = await ask.update();
         if (error) {
             throw new Error(error);
         }
         const updated = performance.now();
+        const update = { update_ms: seconds * 1000, nodes, reply };
         for (;;) {
             const after = await askAll(edit, "after", root, ask);
             const now = performance.now();
             if (after.hold) {
-                return { ...entry, result: "reflected", update_ms: updated - edited, reflected_ms: now - edited };
+                return { ...entry, result: "reflected", reflected_ms: now - edited, ...update };
             }
             if (now - updated > staleAfterMs) {
-                return { ...entry, result: "stale", update_ms: updated - edited, answers: after.answers };
+                return { ...entry, result: "stale", answers: after.answers, ...update };
             }
             await sleep(pollMs);
         }
