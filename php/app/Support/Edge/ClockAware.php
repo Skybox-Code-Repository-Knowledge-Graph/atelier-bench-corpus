@@ -36,7 +36,7 @@ final class ClockAware
     }
 }
 
-final class ClockAwareDemo
+final class DefaultClockDemo
 {
     public function timestamp(): int
     {
