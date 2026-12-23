@@ -463,7 +463,8 @@ jobs:
           case "$REPO" in
             # No TypeScript of its own, and the server brings none: it gets the javascript lane's.
             express) mkdir "$root/node_modules" && cp -R javascript/node_modules/typescript "$root/node_modules/" ;;
-            nest) (cd "$root" && npm ci --ignore-scripts --no-audit --no-fund) ;;
+            # The command of its CONTRIBUTING.md: its lock file does not meet every peer range.
+            nest) (cd "$root" && npm ci --legacy-peer-deps --ignore-scripts --no-audit --no-fund) ;;
             # gin needs a newer Go than the lane's: auto takes the one its go.mod names.
             gin)
               echo "GOTOOLCHAIN=auto" >> "$GITHUB_ENV"
