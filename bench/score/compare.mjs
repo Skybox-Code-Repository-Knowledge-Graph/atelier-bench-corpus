@@ -9,13 +9,11 @@
 // when the comparison was made, whatever it shows (a loss is a result); exit 2 when the inputs
 // cannot be compared (one line on stderr names why). The rules are in bench/score/README.md.
 
-import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import process from "node:process";
 
-import { VERDICTS, summarize } from "./lib/score.mjs";
-const CLASS_ORDER = { exact: 0, recall: 1, behaviour: 2 };
-const CLASS_LABEL = { exact: "exact", recall: "recall-only", behaviour: "behaviour" };
+import { CLASS_ORDER, byCodeUnit, lineLabel, readJson, reportProblem, toolLabel } from "./lib/report.mjs";
+import { summarize } from "./lib/score.mjs";
 
 // exitCode, not process.exit: a large stdout through a pipe is written in full first (issue #221).
 process.exitCode = main(process.argv.slice(2));
@@ -71,64 +69,6 @@ function parseArgs(args) {
         return { problem: "--format must be text or json" };
     }
     return options;
-}
-
-function readJson(path) {
-    let raw;
-    try {
-        raw = readFileSync(path, "utf8");
-    } catch {
-        return { problem: `cannot read ${path}` };
-    }
-    try {
-        return { value: JSON.parse(raw) };
-    } catch (error) {
-        return { problem: `${path} is not valid JSON: ${error.message}` };
-    }
-}
-
-/** The first reason a value is not a `score.mjs --format json` report, or null. */
-function reportProblem(report) {
-    if (report === null || typeof report !== "object" || Array.isArray(report)) {
-        return "not a JSON object";
-    }
-    if (report.version !== 1) {
-        return "version is not 1";
-    }
-    if (report.tool === null || typeof report.tool !== "object" || typeof report.tool.name !== "string" || report.tool.name === "") {
-        return "no tool name";
-    }
-    if (typeof report.lane !== "string" || report.lane === "") {
-        return "no lane";
-    }
-    if (typeof report.scope !== "string" || report.scope === "") {
-        return "no scope";
-    }
-    if (!Array.isArray(report.results)) {
-        return "no results array";
-    }
-    const seen = new Set();
-    for (const [index, result] of report.results.entries()) {
-        if (result === null || typeof result !== "object" || typeof result.id !== "string" || result.id === "") {
-            return `results[${index}] has no id`;
-        }
-        if (!VERDICTS.includes(result.verdict)) {
-            return `${result.id} has no known verdict`;
-        }
-        if (result.class !== undefined && result.class !== null && !(typeof result.class === "string" && Object.hasOwn(CLASS_ORDER, result.class))) {
-            return `${result.id} has an unknown class`;
-        }
-        // summarize() keys a plain object by surface, so `__proto__` or `constructor` would write
-        // onto Object.prototype (issue #221).
-        if (typeof result.surface !== "string" || result.surface === "" || result.surface in Object.prototype) {
-            return `${result.id} has no valid surface`;
-        }
-        if (seen.has(result.id)) {
-            return `task id ${result.id} appears twice`;
-        }
-        seen.add(result.id);
-    }
-    return null;
 }
 
 /**
@@ -243,12 +183,11 @@ function lineKey(item) {
 
 function renderText(compared) {
     const out = [];
-    const name = (side) => `${side.tool.name}${typeof side.tool.version === "string" && side.tool.version !== "" ? ` ${side.tool.version}` : ""}`;
-    out.push(`compare: ${name(compared.before)} -> ${name(compared.after)}   lane: ${compared.lane}   scope: ${compared.scope}`);
+    out.push(`compare: ${toolLabel(compared.before.tool)} -> ${toolLabel(compared.after.tool)}   lane: ${compared.lane}   scope: ${compared.scope}`);
     out.push("");
 
     for (const entry of compared.lines) {
-        const label = `${CLASS_LABEL[entry.class]}${entry.protocol ? `, ${entry.protocol}` : ""}`.padEnd(22);
+        const label = lineLabel(entry).padEnd(22);
         out.push(`${label}  passed ${entry.before.pass} of ${entry.before.scorable} -> ${entry.after.pass} of ${entry.after.scorable}   (gained ${entry.gained}, lost ${entry.lost}, not compared ${entry.notCompared})`);
     }
 
@@ -259,17 +198,12 @@ function renderText(compared) {
             out.push(`  ${describe(entry)}`);
         }
     };
-    const where = (entry) => `${CLASS_LABEL[entry.class] ?? entry.class}${entry.protocol ? `, ${entry.protocol}` : ""}`;
-    section("GAINED", compared.gained, (entry) => `${entry.id}: ${entry.before} -> ${entry.after} [${where(entry)}]`);
-    section("LOST", compared.lost, (entry) => `${entry.id}: ${entry.before} -> ${entry.after} [${where(entry)}]`);
-    section("CHANGED", compared.changed, (entry) => `${entry.id}: ${entry.before} -> ${entry.after} [${where(entry)}]`);
+    section("GAINED", compared.gained, (entry) => `${entry.id}: ${entry.before} -> ${entry.after} [${lineLabel(entry)}]`);
+    section("LOST", compared.lost, (entry) => `${entry.id}: ${entry.before} -> ${entry.after} [${lineLabel(entry)}]`);
+    section("CHANGED", compared.changed, (entry) => `${entry.id}: ${entry.before} -> ${entry.after} [${lineLabel(entry)}]`);
     section("NOT COMPARED", compared.notCompared, (entry) => `${entry.id}: ${entry.reason}`);
 
     return `${out.join("\n")}\n`;
-}
-
-function byCodeUnit(left, right) {
-    return left < right ? -1 : left > right ? 1 : 0;
 }
 
 function fail(message) {
