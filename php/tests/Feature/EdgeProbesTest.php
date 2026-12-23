@@ -6,7 +6,7 @@ use App\Models\Part;
 use App\Models\RepairOrder;
 use App\Support\Edge\CacheableTtlProbe;
 use App\Support\Edge\CallableStore;
-use App\Support\Edge\ClockAwareDemo;
+use App\Support\Edge\DefaultClockDemo;
 use App\Support\Edge\HeavyItem;
 use App\Support\Edge\ImmutablePoint;
 use App\Support\Edge\InvoiceLineBuilder;
@@ -82,7 +82,7 @@ class EdgeProbesTest extends TestCase
 
     public function test_new_in_initializer_supplies_the_default_clock(): void
     {
-        $this->assertGreaterThan(0, (new ClockAwareDemo())->timestamp());
+        $this->assertGreaterThan(0, (new DefaultClockDemo())->timestamp());
     }
 
     public function test_static_closure_matches_every_priority_level(): void

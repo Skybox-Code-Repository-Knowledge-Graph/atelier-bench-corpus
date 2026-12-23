@@ -3478,7 +3478,7 @@
         {
             "id": "def-new-in-initializer",
             "surface": "definition",
-            "note": "Carried from the php lane (issue #223). The construction passes no argument, so the constructor's parameter default runs, and that default is itself a `new` expression. def-container-binding starts nine lines above on the standard calculator's construction and answers with that class; this task answers with the rush calculator's constructor.",
+            "note": "Carried from the php lane (issue #223). The construction passes no argument, so the constructor's parameter default runs, and that default is itself a `new` expression. def-container-binding starts nine lines above on the standard calculator's construction and answers with that class; this task answers with the rush calculator's constructor. The class statement is accepted beside it (known_sites); the class alone is not the answer.",
             "from": {
                 "file": "packages/core/src/container.js",
                 "needle": "return new Container(new RushInvoiceCalculator());",
@@ -3486,7 +3486,13 @@
             },
             "expect": {
                 "file": "packages/core/src/services/rushInvoiceCalculator.js",
-                "needle": "constructor(inner = new StandardInvoiceCalculator()) {"
+                "needle": "constructor(inner = new StandardInvoiceCalculator()) {",
+                "known_sites": [
+                    {
+                        "file": "packages/core/src/services/rushInvoiceCalculator.js",
+                        "needle": "export class RushInvoiceCalculator {"
+                    }
+                ]
             }
         },
         {
