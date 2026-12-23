@@ -513,7 +513,13 @@ jobs:
         run: |
           root="$RUNNER_TEMP/real/$REPO"
           out="real-$TOOL-$REPO"
-          node bench/score/score.mjs --root "$root" --answers "$out.json" > "$out.report.txt"
+          label="this repository was already indexed in an earlier skybox query-quality audit (decision on issue #242)."
+          {
+            if [[ "$TOOL" == skybox ]]; then
+              echo "Not held out for skybox: $label"
+            fi
+            node bench/score/score.mjs --root "$root" --answers "$out.json"
+          } > "$out.report.txt"
           node bench/score/score.mjs --root "$root" --answers "$out.json" --format json > "$out.report.json"
           node bench/score/failing.mjs --report "$out.report.json" > "$out.failing.txt"
           commit=$(git -C "$root" rev-parse --short=7 HEAD)
@@ -526,7 +532,7 @@ jobs:
             echo "### $title, repository $REPO at $commit, corpus ${GITHUB_SHA::7}"
             echo
             if [[ "$TOOL" == skybox ]]; then
-              echo "**Not held out for skybox:** this repository was already indexed in an earlier skybox query-quality audit (decision on issue #242)."
+              echo "**Not held out for skybox:** $label"
               echo
             fi
             echo "Hand-keyed tasks on a pinned open-source repository (bench/real/README.md). The protocols are those of the tool's lane jobs. Each line is one rule class and one protocol; the lines are separate measures and are never added up, nor added to a lane's or another repository's."
