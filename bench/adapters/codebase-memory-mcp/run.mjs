@@ -129,9 +129,13 @@ async function main(args) {
         return 0;
     } finally {
         if (!options["keep-work"]) {
-            // The tool can still be writing under its home when its last call has returned, so the
-            // directory is not empty at the first try (seen on django).
-            rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+            // The answers are written by now. On django the removal failed with ENOTEMPTY, also when it
+            // was tried again for 11 seconds: a directory left in /tmp is not a failed run.
+            try {
+                rmSync(work, { recursive: true, force: true });
+            } catch (error) {
+                process.stderr.write(`codebase-memory-mcp adapter: ${work} is not removed: ${error.message}\n`);
+            }
         }
     }
 }
