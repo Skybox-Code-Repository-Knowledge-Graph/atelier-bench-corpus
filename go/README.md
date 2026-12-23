@@ -89,7 +89,7 @@ cd go
 go mod download                # the pinned framework modules of go.sum (go build fetches them too)
 go build ./...
 go test ./...
-go run ./bench/verify          # 138 tasks, exit 0
+go run ./bench/verify          # 139 tasks, exit 0
 go run ./bench/verify --lint   # build + broken-fixture guard (each file must fail to parse) + go vet + module specifiers + gofmt
 go run ./cmd/atelier seed      # seeded: 3 customer(s), 4 order(s), 4 part(s), revenue 58325c, then one line per metric, the rule tally and one line per service row
 go run ./cmd/atelier export-report cash-flow [json|csv|md|...]   # the shared command; json unless a format is named
@@ -112,7 +112,7 @@ the `go.sum` line that locks its version's `go.mod`), and the package path of ea
 
 ## Ground truth
 
-`bench/tasks.json` carries 138 needle-based tasks, twelve of them ids carried from the common candidates of the python, php, rust, typescript and javascript lanes (issue #223: `def-dunder-format`, `refs-trait-usage`, `def-cross-crate-trait`, `def-closure-field`, `def-generic-pinned-method`, `impl-abstract-report`, `def-typed-dict-key`, `def-match-class-pattern`, `refs-format-reference`, `resolution-diamond-mro`, `card-complete-hub`, `resolution-calculate-through-binding`; shared ids, in no one-lane count). `bench/verify` resolves every `file` + `needle`
+`bench/tasks.json` carries 139 needle-based tasks, twelve of them ids carried from the common candidates of the python, php, rust, typescript and javascript lanes (issue #223: `def-dunder-format`, `refs-trait-usage`, `def-cross-crate-trait`, `def-closure-field`, `def-generic-pinned-method`, `impl-abstract-report`, `def-typed-dict-key`, `def-match-class-pattern`, `refs-format-reference`, `resolution-diamond-mro`, `card-complete-hub`, `resolution-calculate-through-binding`; shared ids, in no one-lane count). `bench/verify` resolves every `file` + `needle`
 pair to exactly one line, checks that each `repeated_sites` needle matches exactly its `lines`
 lines, and prints one `<id>: OK (from <file>:<line> -> <n> expect needles resolved)` line per task;
 its stdout contract is byte-identical to the other five lanes' verifiers, which
@@ -136,7 +136,7 @@ Lane-only extras:
 
 Lane-only ids, three numbers (rulings R13, R14, R19 and R20 of issue #223):
 
-- (a) one-lane ids in `bench/tasks.json`: **61** (64 at the wave-3 merge; two common candidates were then carried into typescript, and `def-method-value` took the shared id `def-first-class-callable`, see "After the cross-lane pass" and "Closing box B.1" below).
+- (a) one-lane ids in `bench/tasks.json` at the freeze: **61**, and 62 with the intake id below (64 at the wave-3 merge; two common candidates were then carried into typescript, and `def-method-value` took the shared id `def-first-class-callable`, see "After the cross-lane pass" and "Closing box B.1" below).
 - (b) of those, on a construct only Go has (the from or the answer sits on it; not a duplicate,
   not a common candidate): **34**, listed below.
 - (c) of those, also passing the R19 trace (a mechanism-blind resolver, receiver type then member
@@ -158,6 +158,11 @@ Lane-only ids, three numbers (rulings R13, R14, R19 and R20 of issue #223):
 `imp-blank-import-side-effect`, `resolution-package-path-vs-name`): 31 without them, above the floor
 of 30, and 19 of the 22 common candidates stay one-lane (below), so the section D lane-only row and
 box D.2 stay OPEN for this lane.
+
+Added after the freeze, as an intake (issue #262, [`bench/README.md`](../bench/README.md)), and sorted in none of the
+rows above: `def-defined-type-over-int`, the definition of `RepairStatus` (`type RepairStatus int`,
+`core/support/status.go`) asked from a parameter type. Its construct was already in the lane. It opens
+no box.
 
 R14 split of the 34 ids of (b) plus the route variants: language-specific unaided (the Go
 construct is on the from or the answer line) 19: `def-build-tag-gated`, `def-named-result-deferred`,
