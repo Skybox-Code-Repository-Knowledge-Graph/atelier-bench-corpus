@@ -282,7 +282,9 @@ jobs:
         if: matrix.lane == 'go'
         run: |
           (cd go && go mod download)
-          GOBIN="$RUNNER_TEMP/bin" go install golang.org/x/tools/gopls@v0.24.0
+          # gopls v0.24.0 is built with a newer Go than the lane's, which setup-go would refuse to
+          # fetch. The lane is still loaded with the go on PATH, 1.23.4.
+          GOTOOLCHAIN=auto GOBIN="$RUNNER_TEMP/bin" go install golang.org/x/tools/gopls@v0.24.0
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
       # typescript-language-server is pinned in both lanes' package-lock.json.
