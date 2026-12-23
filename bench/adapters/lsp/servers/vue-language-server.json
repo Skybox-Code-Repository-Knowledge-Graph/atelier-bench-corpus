@@ -53,7 +53,6 @@
         }
       ]
     },
-    "definition_links": true,
     "forward": {
       "notification": "tsserver/request",
       "command": "typescript.tsserverRequest",

@@ -3,7 +3,6 @@
 // `alpha` is declared on line 1 of src/app.txt. Each mode but "normal" misbehaves in one way. The
 // "health-" modes send what rust-analyzer says of itself in `experimental/serverStatus`, the "signal" modes
 // a notification of their own when they are ready. "asker" and "helper" are the two servers of a pair.
-// "links" gives line 1 to a client that takes links and line 3 to one that does not.
 
 import process from "node:process";
 
@@ -22,7 +21,6 @@ let latest = null;
 let configuration = null;
 let quiescent = true;
 let told = null;
-let links = null;
 let buffer = Buffer.alloc(0);
 
 function send(message, { split = false } = {}) {
@@ -53,7 +51,6 @@ function receive({ id, method, params, result }) {
     }
     asked.set(method, (asked.get(method) ?? 0) + 1);
     if (method === "initialize") {
-        links = params.capabilities.textDocument.definition.linkSupport;
         send({ id, result: { capabilities: { definitionProvider: true, hoverProvider: true, documentSymbolProvider: mode !== "lazy", referencesProvider: {}, ...(mode === "helper" ? { callHierarchyProvider: true } : {}) } } });
     } else if (method === "initialized") {
         send({ id: "settings", method: "workspace/configuration", params: { items: [{ section: "fake" }, { section: "fake.nested.key" }, { section: "absent" }] } });
@@ -130,9 +127,6 @@ function receive({ id, method, params, result }) {
             return;
         } else if (mode === "busy" && count % 2 === 1) {
             send({ id, error: { code: -32801, message: "content modified" } });
-        } else if (mode === "links") {
-            const { uri, range } = place(1);
-            send({ id, result: links ? [{ targetUri: uri, targetRange: range, targetSelectionRange: range }] : place(3) });
         } else {
             // Nothing on the first request: a server still loading. Only the second pass may count.
             send({ id, result: count === 1 || !quiescent ? null : place(1) });

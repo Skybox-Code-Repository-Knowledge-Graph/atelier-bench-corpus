@@ -5,8 +5,8 @@ import { spawn } from "node:child_process";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-/** What every server is told the client can do. The one part a configuration can change is `definition_links`. */
-const CAPABILITIES = {
+/** What every server is told the client can do. One fixed set, so no server is asked differently. */
+export const CAPABILITIES = {
     general: { positionEncodings: ["utf-16"] },
     window: { workDoneProgress: true },
     workspace: { configuration: true, workspaceFolders: true },
@@ -23,11 +23,6 @@ const CAPABILITIES = {
     },
     experimental: { serverStatusNotification: true },
 };
-
-export function capabilities({ definition_links: linkSupport = false }) {
-    const { textDocument } = CAPABILITIES;
-    return { ...CAPABILITIES, textDocument: { ...textDocument, definition: { ...textDocument.definition, linkSupport } } };
-}
 
 /** "Content modified" and "server cancelled": the replies LSP defines as "ask again". */
 const ASK_AGAIN = new Set([-32801, -32802]);

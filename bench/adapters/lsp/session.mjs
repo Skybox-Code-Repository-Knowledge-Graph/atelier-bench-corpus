@@ -6,7 +6,7 @@ import { join } from "node:path";
 import process from "node:process";
 
 import { askLsp, METHOD_NOT_FOUND, PROVIDERS } from "./ask.mjs";
-import { capabilities, LspClient, pathOf } from "./client.mjs";
+import { CAPABILITIES, LspClient, pathOf } from "./client.mjs";
 
 /**
  * Start the server on the lane's copy, with the one `beside` it if the configuration has one, warm up,
@@ -46,7 +46,7 @@ export async function askAll(config, lane, questions, { env, limits = {} }) {
                 clientInfo: { name: "atelier-bench-adapter", version: "1" },
                 rootUri: lane.rootUri,
                 workspaceFolders: [{ uri: lane.rootUri, name: "lane" }],
-                capabilities: capabilities(server.part),
+                capabilities: CAPABILITIES,
                 initializationOptions: server.part.initialization_options ?? {},
             });
             server.capabilities = initialized?.capabilities ?? {};
