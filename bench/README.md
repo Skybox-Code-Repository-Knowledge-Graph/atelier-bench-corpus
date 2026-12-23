@@ -10,7 +10,7 @@ What scores a tool against the lanes, and the rule by which a defect in a tool b
 | `matrix.json`, `check-matrix.mjs` | Every task id and the lanes that carry it. Generated with `--write`, never edited by hand |
 | `conformance/` | One small lane whose verifier report every lane's verifier must reproduce byte for byte |
 | [`adapters/`](adapters/README.md) | Ask one tool the corpus's questions and write down its replies |
-| [`score/`](score/README.md) | Compare the replies with the key, and compare two reports |
+| [`score/`](score/README.md) | Compare the replies with the key, compare two reports, list what a tool fails today |
 | [`real/`](real/README.md) | Tasks keyed by hand on pinned open-source repositories, each scored in its own column |
 
 The lanes' answer keys are in the lanes: `<lane>/bench/tasks.json`.
@@ -32,9 +32,9 @@ Whoever meets the defect files it, with the labels `intake` and `lane:<language>
 - **What the tool returned**, unedited.
 - **What the source says**: the right answer, with the line that proves it.
 
-One defect per issue. Before filing, look for a task that already asks the same thing. The artifact of
-a `score-tools` run holds the tool's verdict on every task of the lane. If a task asks it, the defect is
-already in, and the issue is not needed.
+One defect per issue. Before filing, look for a task that already asks the same thing: the failing
+lists below name every task the tool does not pass today. If one asks it, the defect is already in, and
+the issue is not needed.
 
 ### 2. The task
 
@@ -67,3 +67,10 @@ The defect comes first and the id is made for it. The two fit under these limits
   only the task points at is refused.
 
 The new id opens no box in any lane (point 1), and the grade of record is not retaken.
+
+### Failing lists
+
+Every `score-tools` run lists, per tool and lane, the tasks the tool does not pass, each with its
+verdict and the reason: folded in the job summary, and whole in the artifact as `*.failing.txt`.
+`score/failing.mjs` makes the list from a score report ([`score/README.md`](score/README.md), "What a
+tool fails today").

@@ -26,8 +26,10 @@ on:
 permissions:
   contents: read
 
+# One group per branch, so that runs of two branches never cancel each other. Within a branch a new
+# dispatch still replaces a run that is waiting.
 concurrency:
-  group: score-tools
+  group: score-tools-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -103,6 +105,7 @@ jobs:
         run: |
           node bench/score/score.mjs --lane "$LANE" --answers "skybox-$LANE.json" > "skybox-$LANE.report.txt"
           node bench/score/score.mjs --lane "$LANE" --answers "skybox-$LANE.json" --format json > "skybox-$LANE.report.json"
+          node bench/score/failing.mjs --report "skybox-$LANE.report.json" > "skybox-$LANE.failing.txt"
           counts=$(node -e 'const cs=require(process.argv[1]).summary.columns;console.log(cs.map((k)=>`${k.class==="exact"?"exact":"recall-only"}${k.protocol?", "+k.protocol:""}: ${k.asked} asked, ${k.notAsked} not asked, of ${k.scorable} scorable`).join("; "))' "$PWD/skybox-$LANE.report.json")
           {
             echo "### skybox ${SKYBOX_VERSION}, lane ${LANE}, scope lane, corpus ${GITHUB_SHA::7}"
@@ -112,6 +115,8 @@ jobs:
             echo '```'
             sed -n '/^surface /,$p' "skybox-$LANE.report.txt"
             echo '```'
+            echo
+            node bench/score/failing.mjs --report "skybox-$LANE.report.json" --format markdown
             echo
             echo "Per-task verdicts are in the artifact skybox-${LANE}."
           } >> "$GITHUB_STEP_SUMMARY"
@@ -158,6 +163,7 @@ jobs:
             skybox-${{ matrix.lane }}.json
             skybox-${{ matrix.lane }}.report.txt
             skybox-${{ matrix.lane }}.report.json
+            skybox-${{ matrix.lane }}.failing.txt
             skybox-${{ matrix.lane }}.baseline.json
             skybox-${{ matrix.lane }}.baseline.report.json
             skybox-${{ matrix.lane }}.compare.txt
@@ -218,6 +224,7 @@ jobs:
         run: |
           node bench/score/score.mjs --lane "$LANE" --answers "cbm-$LANE.json" > "cbm-$LANE.report.txt"
           node bench/score/score.mjs --lane "$LANE" --answers "cbm-$LANE.json" --format json > "cbm-$LANE.report.json"
+          node bench/score/failing.mjs --report "cbm-$LANE.report.json" > "cbm-$LANE.failing.txt"
           counts=$(node -e 'const cs=require(process.argv[1]).summary.columns;console.log(cs.map((k)=>`${k.class==="exact"?"exact":k.class==="behaviour"?"behaviour":"recall-only"}${k.protocol?", "+k.protocol:""}: ${k.asked} asked, ${k.notAsked} not asked, of ${k.scorable} scorable`).join("; "))' "$PWD/cbm-$LANE.report.json")
           {
             echo "### codebase-memory-mcp ${CBM_VERSION}, lane ${LANE}, scope lane, corpus ${GITHUB_SHA::7}"
@@ -227,6 +234,8 @@ jobs:
             echo '```'
             sed -n '/^surface /,$p' "cbm-$LANE.report.txt"
             echo '```'
+            echo
+            node bench/score/failing.mjs --report "cbm-$LANE.report.json" --format markdown
             echo
             echo "Per-task verdicts are in the artifact cbm-${LANE}."
           } >> "$GITHUB_STEP_SUMMARY"
@@ -240,6 +249,7 @@ jobs:
             cbm-${{ matrix.lane }}.json
             cbm-${{ matrix.lane }}.report.txt
             cbm-${{ matrix.lane }}.report.json
+            cbm-${{ matrix.lane }}.failing.txt
           if-no-files-found: ignore
 
   # The stock language server of each lane, under the position protocol (bench/adapters/README.md).
@@ -349,6 +359,7 @@ jobs:
         run: |
           node bench/score/score.mjs --lane "$LANE" --answers "lsp-stock-$LANE.json" > "lsp-stock-$LANE.report.txt"
           node bench/score/score.mjs --lane "$LANE" --answers "lsp-stock-$LANE.json" --format json > "lsp-stock-$LANE.report.json"
+          node bench/score/failing.mjs --report "lsp-stock-$LANE.report.json" > "lsp-stock-$LANE.failing.txt"
           counts=$(node -e 'const cs=require(process.argv[1]).summary.columns;console.log(cs.map((k)=>`${k.class==="recall"?"recall-only":k.class}, ${k.protocol}: ${k.pass} passed, ${k.asked} asked (${k.unsupported} unsupported, ${k.errors} errors), of ${k.scorable} scorable`).join("; "))' "$PWD/lsp-stock-$LANE.report.json")
           version=$(node -p 'const t=require(process.argv[1]).tool;[t.version,...Object.entries(t.components??{}).map(([name,version])=>`with ${name} ${version}`)].join(" ")' "$PWD/lsp-stock-$LANE.json")
           unsupported=$(node bench/adapters/lsp/unsupported.mjs "lsp-stock-$LANE.json" "lsp-stock-$LANE.report.json")
@@ -360,6 +371,8 @@ jobs:
             echo '```'
             sed -n '/^surface /,$p' "lsp-stock-$LANE.report.txt"
             echo '```'
+            echo
+            node bench/score/failing.mjs --report "lsp-stock-$LANE.report.json" --format markdown
             echo
             echo "Per-task verdicts are in the artifact lsp-stock-${LANE}."
           } >> "$GITHUB_STEP_SUMMARY"
@@ -373,6 +386,7 @@ jobs:
             lsp-stock-${{ matrix.lane }}.json
             lsp-stock-${{ matrix.lane }}.report.txt
             lsp-stock-${{ matrix.lane }}.report.json
+            lsp-stock-${{ matrix.lane }}.failing.txt
           if-no-files-found: ignore
 
   # The floor under the tools' numbers, not a tool: a line matcher from this repository, so there is
@@ -405,6 +419,7 @@ jobs:
         run: |
           node bench/score/score.mjs --lane "$LANE" --answers "name-only-$LANE.json" > "name-only-$LANE.report.txt"
           node bench/score/score.mjs --lane "$LANE" --answers "name-only-$LANE.json" --format json > "name-only-$LANE.report.json"
+          node bench/score/failing.mjs --report "name-only-$LANE.report.json" > "name-only-$LANE.failing.txt"
           {
             echo "### name-only baseline, lane ${LANE}, scope lane, corpus ${GITHUB_SHA::7}"
             echo
@@ -413,6 +428,8 @@ jobs:
             echo '```'
             sed -n '/^surface /,$p' "name-only-$LANE.report.txt"
             echo '```'
+            echo
+            node bench/score/failing.mjs --report "name-only-$LANE.report.json" --format markdown
             echo
             echo "Per-task verdicts are in the artifact name-only-${LANE}."
           } >> "$GITHUB_STEP_SUMMARY"
@@ -426,4 +443,5 @@ jobs:
             name-only-${{ matrix.lane }}.json
             name-only-${{ matrix.lane }}.report.txt
             name-only-${{ matrix.lane }}.report.json
+            name-only-${{ matrix.lane }}.failing.txt
           if-no-files-found: ignore
