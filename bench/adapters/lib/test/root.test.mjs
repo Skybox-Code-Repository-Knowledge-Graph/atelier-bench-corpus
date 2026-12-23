@@ -138,3 +138,24 @@ for (const [tool, { verdicts }] of Object.entries(ADAPTERS)) {
         assert.doesNotMatch(bytes, /warning|vendor/);
     });
 }
+
+test("codebase-memory-mcp: a work directory that cannot be removed is reported, and the run still succeeds", (t) => {
+    const { dir } = setUp(t, "codebase-memory-mcp");
+    // The stand-in leaves a read-only directory in the home the adapter gives it.
+    const binary = join(dir, "leaves-a-directory");
+    writeFileSync(binary, `#!/bin/sh\nif [ "$1" = cli ] && [ ! -d "$HOME/kept" ]; then mkdir "$HOME/kept" && touch "$HOME/kept/file" && chmod 555 "$HOME/kept"; fi\nexec "${join(dir, "codebase-memory-mcp")}" "$@"\n`);
+    chmodSync(binary, 0o755);
+    const temp = join(dir, "tmp");
+    mkdirSync(temp);
+
+    const root = indexedFixture(join(dir, "held-out"));
+    const args = ["--root", root, "--cbm", binary, "--version", ADAPTERS["codebase-memory-mcp"].version, "--out", join(dir, "answers.json")];
+    const asked = spawnSync(process.execPath, [join(REPO_ROOT, "bench", "adapters", "codebase-memory-mcp", "run.mjs"), ...args], { encoding: "utf8", env: { ...process.env, TMPDIR: temp } });
+    for (const work of readdirSync(temp)) {
+        chmodSync(join(temp, work, "home", "kept"), 0o755);
+    }
+
+    assert.equal(asked.status, 0, asked.stderr);
+    assert.match(asked.stderr, /atelier-cbm-\w+ is not removed: /);
+    assert.ok(existsSync(join(dir, "answers.json")));
+});

@@ -1,0 +1,93 @@
+# Real repositories
+
+Seven open-source repositories, each pinned to a commit, with tasks keyed by hand from its own tree
+(issue #242). The six lanes were written for this corpus, around known-hard resolution problems.
+These repositories were not, so a tool that does well on a lane and badly here has a gap the lanes
+do not show.
+
+| Name | Language | Repository | Commit | Licence (SPDX) | Licence file |
+| --- | --- | --- | --- | --- | --- |
+| `express` | javascript | [expressjs/express](https://github.com/expressjs/express) | `a3714473feb3d2908add734d340e7755fd85e0a3` | MIT | `LICENSE` |
+| `gin` | go | [gin-gonic/gin](https://github.com/gin-gonic/gin) | `dcaa4296d111981ffb31ac3eba90bb63e1eb5ab9` | MIT | `LICENSE` |
+| `django` | python | [django/django](https://github.com/django/django) | `1a001208b0b9d79b15b27ca04d94f31f3d55d5ea` | BSD-3-Clause | `LICENSE` |
+| `laravel` | php | [laravel/framework](https://github.com/laravel/framework) | `a659f095965b7afc2608217f16d7cd213169a24f` | MIT | `LICENSE.md` |
+| `nest` | typescript | [nestjs/nest](https://github.com/nestjs/nest) | `61b035108adfd216ac9e23c3a6689fa867b30aa6` | MIT | `LICENSE` |
+| `actix-web` | rust | [actix/actix-web](https://github.com/actix/actix-web) | `1ab8d6ac32c7001f65da9f6ce7aea0a86c16b653` | MIT OR Apache-2.0 | `LICENSE-MIT`, `LICENSE-APACHE` |
+| `laravel-rust-demo` | rust | [jonasvanderhaegen/laravel-rust-demo-app-with-spatie-crates](https://github.com/jonasvanderhaegen/laravel-rust-demo-app-with-spatie-crates) | `038046628667b8173a3fe71f1c0f2581ab76adb0` | MIT | `LICENSE.md` |
+
+`repos.json` holds the same table for the scripts. No source of these repositories is kept here: a
+task file quotes the lines its needles need, and nothing more.
+
+## What this set is not
+
+- **Not a test of size.** Scale is measured in issue #244.
+- **Not held out for skybox.** From the decision on issue #242: "Every repository on the list was already indexed in an earlier skybox query-quality audit. skybox scores here are reported with that label. The stock language servers and codebase-memory-mcp are unaffected. Questions where skybox must be measured blind belong to #241."
+- **Not a seventh lane.** The files are not in `bench/matrix.json` and have no grade.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `repos.json` | Name, URL, commit, licence and licence files of each repository |
+| `<name>/bench/tasks.json` | The tasks, in the lanes' format. `notes` states the counting rules that file uses |
+| `fetch.mjs` | Fetches one repository at its commit and lays its task file over it |
+| `check.mjs` | Checks every task file against its repository |
+| `test/` | Tests of the two scripts, on a small git repository made on the spot. No network |
+
+## Score a tool
+
+```
+node bench/real/fetch.mjs --name express --out /tmp/express
+node bench/adapters/name-only/run.mjs --root /tmp/express --out express.answers.json
+node bench/score/score.mjs --root /tmp/express --answers express.answers.json
+```
+
+`fetch.mjs` makes a lane-shaped directory, which every adapter and the scorer take as `--root`. It
+refuses an `--out` that is not empty, and a repository that has a `bench/tasks.json` of its own. The
+repository's dependencies are not installed. No key needs them: every answer lies in the repository.
+
+The adapters and the scorer read the copy of the key inside that directory. After editing a key, fetch
+again, or they ask and score the old one.
+
+## Results
+
+Each repository has its own column. A column is never added to another repository's or to a lane's,
+and the exact and recall-only lines inside it stay apart, as in every score report. A skybox column
+carries the label above.
+
+The `real` job of the `score-tools` workflow (manual runs and the weekly schedule) runs `check.mjs`,
+then scores skybox, codebase-memory-mcp and the name-only baseline on each repository. Every tool and
+repository has its own summary and its own artifact.
+
+## The keys
+
+- The tree at the pinned commit is the only source of a key: files read, and text searched for whole
+  words with every hit read. No code-navigation tool and no language server found or confirmed one.
+- A reference count is complete for the files the `notes` name. The note of the task, or the pull
+  request that added it, gives the search.
+- Tests, examples, generated and vendored files: each `notes` says which of them count.
+
+```
+node bench/real/check.mjs                  # fetches all of them
+node bench/real/check.mjs --name express
+node bench/real/check.mjs --name express --root /tmp/express
+```
+
+The key it reads is always `bench/real/<name>/bench/tasks.json`. `--root` gives the tree only, never the
+copy of the key inside it, and is refused when it is not a git checkout at the pinned commit or when a
+tracked file in it was changed.
+
+For each file it checks that:
+
+- every needle is on one line, and a repeated site on as many lines as it states;
+- ids are unique, no tool is named, and every surface issue #242 names is asked about;
+- every task can be scored: the answer built from the key passes, and an empty, partial or moved answer
+  fails;
+- an answer with one line too many fails, where the key states the whole answer. call_hierarchy and
+  hover keys state a part of it: in a call_hierarchy answer an extra line fails only when
+  `must_not_include` excludes it, and extra text in a hover answer cannot fail;
+- no answer of a definition, resolution, references or call_hierarchy task is the line the question is
+  asked from;
+- a hover text has at least 20 characters, not counting spaces around it, stands in a source file of
+  the repository, and is not on the line the question is asked from;
+- everything in `must_not_include` stands in a source file of the repository, or is in a path.

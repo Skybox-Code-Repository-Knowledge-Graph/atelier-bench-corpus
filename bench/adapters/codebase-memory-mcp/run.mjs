@@ -129,7 +129,13 @@ async function main(args) {
         return 0;
     } finally {
         if (!options["keep-work"]) {
-            rmSync(work, { recursive: true, force: true });
+            // The answers are written by now. On django the removal failed with ENOTEMPTY, also when it
+            // was tried again for 11 seconds: a directory left in /tmp is not a failed run.
+            try {
+                rmSync(work, { recursive: true, force: true });
+            } catch (error) {
+                process.stderr.write(`codebase-memory-mcp adapter: ${work} is not removed: ${error.message}\n`);
+            }
         }
     }
 }
