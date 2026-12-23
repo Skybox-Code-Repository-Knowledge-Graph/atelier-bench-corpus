@@ -4,7 +4,7 @@
 //   node bench/adapters/measure/report.mjs [--complete] <file.measure.json> ...
 //
 // One table each for speed, freshness and scale; a table without files is left out. With --complete, as
-// in CI, every lane and repository of every tool has a row, and one without a file says so.
+// in CI, every lane and repository of every tool has a row, and one without a file that can be read says so.
 
 import { readFileSync } from "node:fs";
 import process from "node:process";
@@ -65,6 +65,12 @@ function scaleMemory(run, runner) {
 /** What the tool itself reports it indexed. */
 const reported = (value) => value ?? "not reported";
 
+/** The file nodes, and beside them skybox's own line on what it indexed, quoted since skybox does not define it. */
+function fileCount({ files, reply }) {
+    const line = typeof reply === "string" ? /^Indexed: \d+ changed/m.exec(reply) : null;
+    return `${reported(files)}${line ? `, "${line[0]}"` : ""}`;
+}
+
 /** Stands for a file that a complete run would have; `have` says whether it is there. */
 function absent(files) {
     const tools = Object.keys(TOOLS);
@@ -95,7 +101,7 @@ export function render(files, { complete = false } = {}) {
     }
     const speedCells = (file) => [indexTime(file.index), megabytes(highest(file.index)), megabytes(file.server_memory), ...PROTOCOLS.map((protocol) => latency(file.latency[protocol]))];
     const freshnessCells = (file) => KINDS.map((kind) => freshness(file.freshness.find((entry) => entry.kind === kind)));
-    const scaleCells = ({ index: [run], runner }) => [`${run.error ? "failed after " : ""}${seconds(run.seconds)}`, scaleMemory(run, runner), runner.cpu, reported(run.files), reported(run.nodes), run.left_out ? `${run.left_out.files} files, ${run.left_out.directories} directories` : "not reported"];
+    const scaleCells = ({ index: [run], runner }) => [`${run.error ? "failed after " : ""}${seconds(run.seconds)}`, scaleMemory(run, runner), runner.cpu, fileCount(run), reported(run.nodes), run.left_out ? `${run.left_out.files} files, ${run.left_out.directories} directories` : "not reported"];
     if (lanes.length > 0) {
         out.push("### Speed", "", "Index: median (range) of three runs from nothing. Memory: peak of the process tree, with the most processes alive at once. Latency: p50 / p95 in ms per question (questions); with fewer than 20 questions the maximum stands in place of p95. Compare it within one protocol only.", "");
         out.push(table(
@@ -109,7 +115,7 @@ export function render(files, { complete = false } = {}) {
         ), "");
     }
     if (scale.length > 0) {
-        out.push("### Scale", "", "One index run on a checkout of the pinned commit. The two tools do not do the same work: skybox runs without its embeddings (`--no-embed`), codebase-memory-mcp in its default mode, `full`. Tracked: files tracked by git. Files, nodes and left out: as the tool's own reply counts them, and each counts in its own way.", "");
+        out.push("### Scale", "", "One index run on a checkout of the pinned commit. The two tools do not do the same work: skybox runs without its embeddings (`--no-embed`), codebase-memory-mcp in its default mode, `full`. Tracked: files tracked by git. Files, nodes and left out: as the tool's own reply counts them, and each counts in its own way. For skybox, Files is the file nodes of its graph and then, quoted, a second count from its reply that skybox does not define.", "");
         out.push(table(
             ["Repository", "Commit", "Tracked", "Tool", "Index", "Index memory", "CPU", "Files", "Nodes", "Left out"],
             scale.map((file) => row(file, [file.repository.name, `\`${file.repository.commit}\``, file.repository.files ?? "", toolLabel(file)], 6, scaleCells)),
@@ -118,8 +124,18 @@ export function render(files, { complete = false } = {}) {
     return `${out.join("\n")}\n`;
 }
 
+/** The measurement in `path`; none when it cannot be read, so that one bad file does not cost the others. */
+function read(path) {
+    try {
+        return [JSON.parse(readFileSync(path, "utf8"))];
+    } catch (error) {
+        process.stderr.write(`report: ${path} cannot be read: ${error.message}\n`);
+        return [];
+    }
+}
+
 if (process.argv[1]?.endsWith("report.mjs")) {
     const args = process.argv.slice(2);
-    const files = args.filter((arg) => arg !== "--complete").map((path) => JSON.parse(readFileSync(path, "utf8")));
+    const files = args.filter((arg) => arg !== "--complete").flatMap(read);
     process.stdout.write(render(files, { complete: args.includes("--complete") }));
 }

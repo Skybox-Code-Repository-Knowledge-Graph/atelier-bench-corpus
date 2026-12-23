@@ -20,6 +20,12 @@ test("a command gets its input, and its output and status come back", async () =
     assert.ok(seconds > 0);
 });
 
+test("a command that closes its output is not waited for after its exit", async () => {
+    const started = performance.now();
+    const { seconds } = await runToEnd("sh", ["-c", "echo done"], { env, limitMs: 10000 });
+    assert.ok(performance.now() - started - seconds * 1000 < 800);
+});
+
 test("a command that cannot start says why", async () => {
     const { status, stderr } = await runToEnd("/nonexistent/tool", [], { env, limitMs: 10000 });
     assert.equal(status, null);

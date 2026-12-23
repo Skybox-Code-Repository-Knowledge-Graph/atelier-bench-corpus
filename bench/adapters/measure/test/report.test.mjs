@@ -88,6 +88,26 @@ test("a complete report names every file that is missing", () => {
     assert.match(render([], { complete: true }), /no measurement file/);
 });
 
+test("a file that cannot be read counts as a missing one", (t) => {
+    const dir = mkdtempSync(join(tmpdir(), "atelier-report-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const paths = ["whole", "cut", "empty"].map((name) => join(dir, `${name}.measure.json`));
+    const go = { ...lane, tool: { name: "skybox", version: "1.0.0" } };
+    writeFileSync(paths[0], JSON.stringify(go));
+    writeFileSync(paths[1], JSON.stringify({ ...go, lane: "rust" }).slice(0, 200));
+    writeFileSync(paths[2], "");
+    const { status, stdout, stderr } = spawnSync(process.execPath, [join(import.meta.dirname, "..", "report.mjs"), "--complete", ...paths], { encoding: "utf8" });
+    assert.equal(status, 0, stderr);
+    assert.equal(stdout, render([go], { complete: true }));
+    assert.match(stderr, /cut\.measure\.json[^]*empty\.measure\.json/);
+});
+
+test("what skybox says it indexed stands beside its file nodes, in its own words", () => {
+    const reply = "Nodes: 70 total\n  File:     9\n\nIndexed: 7 changed, 0 unchanged (skipped), 0 re-embedded\n";
+    const text = render([scale("nestjs/nest", 10, { seconds: 4, memory: memory(50, 1), files: 9, nodes: 70, left_out: null, reply })]);
+    assert.ok(text.includes('| A CPU | 9, "Indexed: 7 changed" | 70 | not reported |'), text);
+});
+
 test("a table without files is left out", () => {
     assert.doesNotMatch(render([scale("nestjs/nest", 10, { seconds: 4, memory: null })]), /### (Speed|Freshness)/);
     assert.match(render([]), /No measurement file/);

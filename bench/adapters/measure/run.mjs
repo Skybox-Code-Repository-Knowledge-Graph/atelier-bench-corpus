@@ -85,7 +85,7 @@ function runner() {
 }
 
 /** One tool, started on copies and with state of its own; everything it writes is under `work`. */
-class Tool {
+export class Tool {
     constructor(driver, binary) {
         this.driver = driver;
         this.binary = binary;
@@ -206,4 +206,6 @@ function fail(message) {
 }
 
 // Last, since a class cannot be used above its declaration.
-process.exit(await main(process.argv.slice(2)));
+if (process.argv[1]?.endsWith("run.mjs")) {
+    process.exit(await main(process.argv.slice(2)));
+}

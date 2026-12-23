@@ -22,7 +22,7 @@ whether or not anything is measured.
 One JSON file per tool, per lane or repository, per run: `<tool>-<lane>.measure.json` or
 `scale-<tool>-<repository>.measure.json`, in the artifacts of the `score-tools` workflow.
 A measurement that fails or runs out of time costs its file and nothing else: the scored job stays as it
-is, and the table says "no measurement file" in that row.
+is, and the table says "no measurement file" in that row, as it does for a file that cannot be read.
 
 | Field | Meaning |
 | --- | --- |
@@ -150,12 +150,15 @@ embeddings, codebase-memory-mcp includes its semantic analysis. They also choose
 "Tracked" is the number of files git tracks at the commit. The other counts are the tool's own, from the
 reply of its index command, and "not reported" where the reply has none:
 
-- skybox reports the file nodes and all nodes of its graph. It does not say what it left out.
+- skybox reports the file nodes and all nodes of its graph. Its reply ends with a second, lower count, which
+  the table quotes beside the file nodes: "Indexed: 25116 changed" next to 29773 for next.js. skybox does not
+  define that count. It does not say what it left out either.
 - codebase-memory-mcp reports its nodes, and how many files and directories it left out, with a few examples
   of each. It gives no count of the files it indexed, and its count of files left out does not include
-  those inside a directory it left out. By its examples these are files with an ignored suffix (`.svg`,
-  `.ico`, `.jpg`, `.woff2`), files that `.gitignore` names, symbolic links, and directories by name
-  (`.git`, `.vscode`, `.claude`, `dist`, `vendor`).
+  those inside a directory it left out. The reasons its examples give are `ignored-suffix`, for example
+  `.svg`, `.png` or `.woff2`, and `symlink`. The directories are for example `.git`, `vendor`, `dist` and
+  `node_modules`. A general note in the reply says "Excluded by design (gitignore/.cbmignore/skip-lists)".
+  A reply that lists no directory is shown as 0 directories.
 
 A node is not the same thing in both graphs, so the counts show whether a tool skipped most of a
 repository, and not which graph is the richer.
