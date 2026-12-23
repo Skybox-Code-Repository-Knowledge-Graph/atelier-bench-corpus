@@ -1710,6 +1710,13 @@
             "note": "Carried from the javascript lane (issue #223). The quote command prices a draft order through the calculator the container holds. Two Calculate methods can answer it: the standard calculator's, which BindDefault binds, and the rush calculator's, which BindRush binds. The func type CalculatorFunc has a Calculate too and satisfies the interface, but no container is built with one, so this call never reaches it; impl-invoice-calculator asks who satisfies the interface and counts it there. tests/keyed_counts_more_test.go recounts the 2 from the values the container is built with.",
             "from": {"file": "app/commands/quote_repair.go", "needle": "price := state.Container.InvoiceCalculator().Calculate(draft)", "symbol": "Calculate"},
             "expect": {"exact_count": 2, "candidate": {"file": "core/services/standard.go", "needle": "func (c *StandardInvoiceCalculator) Calculate(order *models.RepairOrder) money.Money {"}, "known_sites": [{"file": "core/services/standard.go", "needle": "func (c *StandardInvoiceCalculator) Calculate(order *models.RepairOrder) money.Money {"}, {"file": "core/services/rush.go", "needle": "func (c *RushInvoiceCalculator) Calculate(order *models.RepairOrder) money.Money {"}]}
+        },
+        {
+            "id": "def-defined-type-over-int",
+            "surface": "definition",
+            "note": "An intake (issue #262). RepairStatus is a defined type whose underlying type is int: neither a struct nor an interface, and Go has no enum keyword to mark it. A parameter type names it. The answer is the type's own declaration, not the const block that lists its values and not one of its methods.",
+            "from": {"file": "core/reporting/formatter.go", "needle": "func (f *Formatter) StatusLine(status support.RepairStatus, since string) string {", "symbol": "RepairStatus"},
+            "expect": {"file": "core/support/status.go", "needle": "type RepairStatus int"}
         }
     ]
 }

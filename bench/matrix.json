@@ -420,6 +420,12 @@
         "javascript"
       ]
     },
+    "def-defined-type-over-int": {
+      "surface": "definition",
+      "lanes": [
+        "go"
+      ]
+    },
     "def-descriptor": {
       "surface": "definition",
       "lanes": [
