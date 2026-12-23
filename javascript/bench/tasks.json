@@ -293,7 +293,7 @@
         {
             "id": "def-static-block-init",
             "surface": "definition",
-            "note": "Money.ZERO is declared as an empty static field and assigned inside a static initialisation block; the block is the definition site.",
+            "note": "Money.ZERO is declared as an empty static field and assigned in a static initialisation block; the field declaration is the definition, and the assignment in the block is accepted beside it.",
             "from": {
                 "file": "packages/core/src/models/invoice.js",
                 "needle": "return this.paid ? Money.ZERO : this.total;",
@@ -301,7 +301,13 @@
             },
             "expect": {
                 "file": "packages/core/src/money.js",
-                "needle": "Money.ZERO = new Money(0);"
+                "needle": "    static ZERO;",
+                "known_sites": [
+                    {
+                        "file": "packages/core/src/money.js",
+                        "needle": "Money.ZERO = new Money(0);"
+                    }
+                ]
             }
         },
         {
@@ -2722,11 +2728,11 @@
         {
             "id": "def-computed-method-name",
             "surface": "definition",
-            "note": "The method key is the BOARD_REFRESH constant, so neither the declaration nor the call site spells a literal `refresh` token.",
+            "note": "The method key is the BOARD_REFRESH constant, so neither the declaration nor the call site spells a literal `refresh` token. No identifier names the method, so from.symbol is null; BOARD_REFRESH on this line is the constant, not the method.",
             "from": {
                 "file": "packages/core/tests/board.test.js",
                 "needle": "assert.deepEqual(board[BOARD_REFRESH]([2, 1]).booked, [1, 2]);",
-                "symbol": "BOARD_REFRESH"
+                "symbol": null
             },
             "expect": {
                 "file": "packages/core/src/support/slotBoard.js",
