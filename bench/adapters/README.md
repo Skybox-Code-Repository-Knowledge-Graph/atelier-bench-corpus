@@ -56,12 +56,101 @@ in separate columns, never blended.
   (which step found the subject) go in `note`.
 - **`file`**: for surfaces whose question names a file, not a symbol (`document_symbol`): the
   tool is asked about that file and its reply is listed as it stands.
+- **`position`**: for a tool that is asked at a place in a file, not by name: a language server. See
+  [The `position` protocol](#the-position-protocol).
 - Other assisted protocols (the adapter narrows candidates with the tool's own graph, for example)
   may come later, each with its own name and its own call budget, written here first.
 
 An answer file states its protocol per surface when it uses more than one
 (`"protocol": { "definition": "raw", "hover": "anchored", … }`). `note` is the adapter's remark on
 an answer; the scorer never reads it. `text` holds only text the tool returned.
+
+## The `position` protocol
+
+For language servers, over LSP on stdio ([`lsp/`](lsp/), issue #240). Each question is asked at
+`from.file`, the `from` line and the column of `from.symbol` (`from.occurrence` counts on that line).
+Columns are UTF-16 code units, the LSP default and the only encoding the adapter offers. One rule set
+serves every server; nothing below is decided per server.
+
+| Surface | Request | What becomes the answer |
+| --- | --- | --- |
+| `definition`, `resolution`, `import-precision`, and `direction` kind `declaration_merge` | `textDocument/definition` | the first line of every location (of a `LocationLink`, its `targetSelectionRange`) |
+| `references` | `textDocument/references` with `includeDeclaration: false` | the same |
+| `implementation`, `cardinality` | `textDocument/implementation` | the same |
+| `hover` | `textDocument/hover` | `text`: the contents, every part in the server's order |
+| `document_symbol` (protocol `file`) | `textDocument/documentSymbol` | `names`: every name in the reply, nested ones included, as the server spells it |
+| `call_hierarchy` | `textDocument/prepareCallHierarchy`, then `callHierarchy/incomingCalls` or `callHierarchy/outgoingCalls` for every item, by the question's `direction` | callers: one location per `fromRanges` entry, the call site; a caller without any is answered with its full range. callees: the line of the callee's name (`selectionRange`) |
+| `multi-parent` | `textDocument/prepareTypeHierarchy`, then `typeHierarchy/supertypes` for every item | the line of each supertype's name |
+| `direction` kinds `parent_of`, `used_by` | `prepareTypeHierarchy`, then `typeHierarchy/subtypes` and `typeHierarchy/supertypes` | subtypes in `locations`, supertypes in `reverse_locations` |
+| `direction` kind `child_of` | the same | supertypes in `locations`, subtypes in `reverse_locations` |
+| `parse-negative`, `diagnostics` (protocol `file`) | none; the server publishes them for an open file | `parse_errors`: the last `textDocument/publishDiagnostics` for the file, entries of severity Error or of no stated severity |
+
+- **`includeDeclaration` is `false` for every server.** The question is where a symbol is used, and
+  its declaration is not a use.
+- **Hierarchies are one step.** The adapter asks for direct supertypes and subtypes and never walks
+  further, and it never builds parents or callers out of other requests.
+- **`unsupported`**: the server does not advertise the request in its `initialize` reply, or answers it
+  with "method not found" (-32601). It is never a miss. Two more questions are `unsupported` for every
+  server: `direction` kind `uses_self`, since LSP has no request for the uses edges of a type, and a
+  question whose `from.symbol` is `null`, since it names no position. `direction` kinds `mro` and
+  `inherent_impl` are not asked; no rule scores them.
+- **An error reply is an `error`**, with the server's message. "Content modified" (-32801) and
+  "server cancelled" (-32802) are the two replies LSP defines as "ask again": the adapter does, at
+  most five times. An empty or `null` result is an answer: `locations: []`.
+- **A location outside the lane** (a standard library, a module cache) has no lane-relative path and is
+  counted in `unlocated`.
+- **Diagnostics are not all parse errors.** LSP does not mark which are, so a type error in the asked
+  file counts as well. The rule asks whether the server says the file is broken, no more than that.
+- **Timeouts.** A question has 120 seconds. One that runs out is an `error`. If the server exits,
+  every question it has not answered is an `error`. The run still writes its answer file and exits 0.
+
+### Warm-up
+
+The same steps for every server, so that none is asked while it is still loading:
+
+1. `initialize` with one fixed set of client capabilities, then `initialized`.
+2. Open every source file of the lane (`textDocument/didOpen`), sorted by path. A source file is one
+   whose extension the configuration gives a language id, outside the installed dependencies. A
+   server that answers only from the projects of its open files thus knows all of them.
+3. Wait until the server is quiet: no work-done progress is open, its last
+   `experimental/serverStatus`, if it sends any, says `quiescent`, and it has sent nothing for 10
+   seconds.
+4. Ask every question once and discard the replies, then wait until it is quiet again.
+5. Ask every question again, one at a time, in the order of `tasks.json`. These are the answers.
+
+A server that is not quiet within 15 minutes is not ready, and every question is an `error` saying so.
+
+### Installed dependencies
+
+A language server reads a project the way an editor does, after its install command. So this
+adapter, unlike the others, copies the lane with the dependency directories its install wrote:
+`node_modules`, `vendor` or `.venv`, as the configuration's `dependencies` names them. The rule is the
+same for every server. Go and Rust keep theirs outside the lane, in the module cache and the cargo
+registry, where the server finds them, and have nothing to copy. The directory must be installed
+before the run; one that is missing is named in a warning on stderr. `target` and `.git` are never
+copied.
+
+What this means beside the other tools: they are given the lane's own source only, so a question
+whose answer is inside a dependency (the php `vendor/` keys) is one a language server can answer and
+they cannot. On every other question a language server also has the types of the libraries the lane
+calls, which a tool that indexes source alone does not. That is the difference between the two kinds
+of tool and is not corrected for; it is a reason to read the columns side by side and never as one
+ranking.
+
+### Server configuration
+
+The server is described by a JSON file passed at run time, so any server can be run without a change
+here. `{root}` in a string stands for the lane's copy.
+
+| Field | Meaning |
+| --- | --- |
+| `name`, `version` | written to the answer file as `tool` |
+| `version_command` | an argument list whose output must contain `version`; a run against another version stops with exit 2 |
+| `command`, `args` | how to start it on stdio |
+| `languages` | extension (`.ts`) to LSP language id |
+| `dependencies` | directories the lane's install writes, copied with the lane. Optional |
+| `initialization_options` | sent in `initialize`. Optional |
+| `settings` | by section, the answers to `workspace/configuration`. Optional |
 
 ## What an adapter is pointed at
 
