@@ -148,6 +148,13 @@ function wrongAnswers(plan, answer, root) {
     if (plan.check === "contains") {
         return [["no text", { text: "" }], ["cut text", { text: plan.contains.slice(0, -1) }]];
     }
+    if (plan.check === "names") {
+        const { names } = answer;
+        return [["no name", { names: [] }], ["one name missing", { names: names.slice(1) }], ["one name too many", { names: [...names, names[0]] }]];
+    }
+    if (plan.check === "parse") {
+        return [["no parse error", { parse_errors: [] }]];
+    }
     const [first, ...rest] = answer.locations;
     const taken = new Set(answer.locations.map(({ file, line }) => `${file}:${line}`));
     if (plan.check === "sites") {

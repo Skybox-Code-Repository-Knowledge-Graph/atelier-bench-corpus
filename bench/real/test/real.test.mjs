@@ -117,6 +117,19 @@ test("a sound task file has no problems", (t) => {
     assert.deepEqual(checkRoot(target.out, "shop"), []);
 });
 
+/** Surfaces beyond the five, whose answers are names and parse errors instead of locations. */
+const symbolsOf = (names) => ({ id: "symbols-shop", surface: "document_symbol", from: at("function add("), expect: { symbols: names } });
+
+test("a file's symbols and its parse errors can be asked about too", (t) => {
+    const target = setUp(t);
+    const changed = manifest();
+    changed.tasks.push(symbolsOf(["total", "add", "Cart", "GiftCart", "first", "second"]));
+    changed.tasks.push({ id: "diag-shop", surface: "diagnostics", from: at("function add("), expect: { behavior: "reports the parse error" } });
+    writeFileSync(target.tasks, JSON.stringify(changed));
+    fetchRepository(target);
+    assert.deepEqual(checkRoot(target.out, "shop"), []);
+});
+
 /** One mistake per row: what is changed in the sound file, and the problem it must raise. */
 const MISTAKES = [
     ["a needle on two lines", (m) => { m.tasks[0].expect.needle = "sum"; }, /^def-add: .*found 2 times/],
