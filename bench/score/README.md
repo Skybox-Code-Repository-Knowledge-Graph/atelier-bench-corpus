@@ -175,7 +175,7 @@ For all four:
   key itself lists it.
 - A task that carries `exact_count` beside a target is `UNSCORABLE`, unless a rule below says what
   the count means for it. The count is not one thing: it is the number of declarations the key
-  lists in one task (`resolution/merged-name`) and a signature's parameter count in another (kind
+  lists in one task (`resolution/merged-name`, `resolution/dispatch`) and a signature's parameter count in another (kind
   `arity`, which stays `UNSCORABLE`).
 - `kind` and `resolution` are labels and are never scored. The kinds these four rules cover were
   reviewed against the lanes' `notes`. One, `build_generated`, is excluded (`KIND_UNSCORABLE` in
@@ -183,13 +183,15 @@ For all four:
 
 ### Counts beside a target
 
-Issue #135. Each of these was decided from the task's own `expect`, `note` and `from`, its lane's
-`notes`, and the lane's own language server, before any tool under test was measured on it.
+Issue #135. The two `declaration_merge` rules were decided from the task's own `expect`, `note` and
+`from`, its lane's `notes`, and the lane's own language server, before any tool under test was measured
+on them. `resolution/dispatch` rests on a decision of the repository's owner, given below.
 
 | Rule | Surface | Serves | Pass when | Class |
 | --- | --- | --- | --- | --- |
 | `resolution/merged-name` | `resolution` | kind `declaration_merge`, the merged name asked | every declaration of the name (`known_sites`) is returned, and nothing else | exact |
 | `resolution/merged-member` | `resolution` | kind `declaration_merge`, a member asked | the member's own declaration (`candidate`), inside the half that declares it, is returned, and nothing else | exact |
+| `resolution/dispatch` | `resolution` | no `kind`, and `exact_count` equal to the number of `known_sites` (two or more), the `candidate` among them, no other key but `must_not_include` | every declaration the call can dispatch to (`known_sites`) is returned, and nothing else | exact |
 
 - **Declaration merging.** The lane notes: "the name resolves to both declarations, a member resolves
   to the half that declares it". Which question a task asks is read from `from.symbol`: it is the
@@ -201,6 +203,18 @@ Issue #135. Each of these was decided from the task's own `expect`, `note` and `
   `exact_count` describe the name, another question, so they are not read and returning one of them
   beside the member fails. typescript-language-server 6.1.0 (TypeScript 5.9.3) answers both tasks
   exactly so.
+- **Run-time dispatch.** `resolution-calculate-through-binding`, in all six lanes: a call through the
+  container that the standard and the rush calculator can both answer. The lane notes say
+  `exact_count` counts the declarations the call can dispatch to, `known_sites` lists them and
+  `candidate` is the one the default binding reaches. Before the decision they did not say which of
+  these is the answer, and the key alone allowed two readings: the candidate, or both declarations. The
+  repository's owner decided it on issue #135 (2026-12-22): the answer is both, and the default binding
+  alone is incomplete. The php notes now say so. So the candidate alone fails, as do the contract's own declaration (alone or beside the
+  two) and the line asked from. The rule rests on that decision and not on a language server: in the
+  javascript lane typescript-language-server 6.1.0 returns only the `@typedef` property of the
+  contract, which fails, and the other five lanes' servers were not asked. A key of nearly this shape
+  (another count, a candidate that is not listed, a `kind`, one more key) is not served by the rule
+  and stays `UNSCORABLE`.
 
 Left `UNSCORABLE`, with the reason printed:
 
@@ -210,7 +224,6 @@ Left `UNSCORABLE`, with the reason printed:
 | python `def-overload` (`TARGET_COUNT_UNSCORABLE`) | the key's sources disagree on whether the stubs are part of the answer: the task's note ("the definition is the implementation, the stubs are known_sites"), the typescript `def-overload` note ("A tool that lists only one overload, or the implementation only, is incomplete") and the python lane notes ("exact_count gives the size of the answer, and known_sites ... list it"). An implementation-only answer is correct under one reading and incomplete under the other, and neither the lenient rule (stubs optional) nor the strict one (implementation and every stub) is stated by the key. pyright 1.1.414 answers the implementation and both stubs. A key question for the owner |
 | typescript `def-method-overload` (`TARGET_COUNT_UNSCORABLE`) | typescript-language-server 6.1.0 returns only the overload signature the call matches, not the implementation the key names, while the note asks for both signatures and the implementation |
 | typescript `def-overload` (`TARGET_COUNT_UNSCORABLE`) | the candidate is a parameter line inside the implementation signature, not the line that names it, and the server returns only the overload signature the call matches |
-| javascript `resolution-calculate-through-binding` (`TARGET_COUNT_UNSCORABLE`) | no `kind` says whether the answer is the default binding's implementation (the candidate) or both implementations (`exact_count` 2); the server returns neither, only the `@typedef` property of the contract |
 
 ### Key shapes no rule scores
 
