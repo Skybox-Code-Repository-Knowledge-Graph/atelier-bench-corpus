@@ -49,7 +49,8 @@ jobs:
   skybox:
     name: skybox (${{ matrix.lane }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # 20 for the scored part, 15 for the measurement after it.
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -162,8 +163,11 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # A run of its own, after the answers are scored: nothing it does can reach them.
+      # A run of its own, after the answers are scored: nothing it does can reach them, and a measurement
+      # that fails or takes too long leaves the job as it is. The measurements job says what is missing.
       - name: Measure (speed and freshness; never part of the score)
+        continue-on-error: true
+        timeout-minutes: 15
         run: >
           node bench/adapters/measure/run.mjs
           --tool skybox
@@ -192,7 +196,8 @@ jobs:
   codebase-memory-mcp:
     name: codebase-memory-mcp (${{ matrix.lane }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # 30 for the scored part, 15 for the measurement after it.
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -258,8 +263,11 @@ jobs:
             echo "Per-task verdicts are in the artifact cbm-${LANE}."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # A run of its own, after the answers are scored: nothing it does can reach them.
+      # A run of its own, after the answers are scored: nothing it does can reach them, and a measurement
+      # that fails or takes too long leaves the job as it is. The measurements job says what is missing.
       - name: Measure (speed and freshness; never part of the score)
+        continue-on-error: true
+        timeout-minutes: 15
         run: >
           node bench/adapters/measure/run.mjs
           --tool codebase-memory-mcp
@@ -575,7 +583,7 @@ jobs:
   scale:
     name: scale (${{ matrix.tool }}, ${{ matrix.repository }})
     runs-on: ubuntu-24.04
-    # One index run may take 60 minutes (INDEX_LIMIT_MS in measure/run.mjs), and a slower one is recorded.
+    # One index run may take 60 minutes (SCALE_INDEX_LIMIT_MS in measure/run.mjs), and a slower one is recorded.
     timeout-minutes: 75
     strategy:
       fail-fast: false
@@ -654,7 +662,7 @@ jobs:
       - name: One table each, apart from every accuracy table
         run: |
           shopt -s nullglob
-          node bench/adapters/measure/report.mjs collected/*.measure.json | tee measurements.md >> "$GITHUB_STEP_SUMMARY"
+          node bench/adapters/measure/report.mjs --complete collected/*.measure.json | tee measurements.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the tables
         uses: actions/upload-artifact@v7.0.1
