@@ -45,6 +45,7 @@ node bench/score/score.mjs --root /tmp/express --answers express.answers.json
 `fetch.mjs` makes a lane-shaped directory, which every adapter and the scorer take as `--root`. It
 refuses an `--out` that is not empty, and a repository that has a `bench/tasks.json` of its own. The
 repository's dependencies are not installed. No key needs them: every answer lies in the repository.
+What a language server is given all the same is stated [below](#the-language-servers).
 
 The adapters and the scorer read the copy of the key inside that directory. After editing a key, fetch
 again, or they ask and score the old one.
@@ -56,8 +57,47 @@ and the exact and recall-only lines inside it stay apart, as in every score repo
 carries the label above.
 
 The `real` job of the `score-tools` workflow (manual runs and the weekly schedule) runs `check.mjs`,
-then scores skybox, codebase-memory-mcp and the name-only baseline on each repository. Every tool and
-repository has its own summary and its own artifact.
+then scores skybox, codebase-memory-mcp, the name-only baseline and the stock language server of the
+repository's language on each repository. Every tool and repository has its own summary and its own
+artifact; those of the language servers are called `real-lsp-stock-<name>`.
+
+### The language servers
+
+Server, version, configuration and protocol are those of the lane jobs
+([`position`](../adapters/README.md#the-position-protocol)). Both jobs install the server with
+[`language-server`](../../.github/actions/language-server/action.yml), the only place its version is
+written besides its configuration file and the lanes' own lock files.
+
+A server gets the dependencies the repository's own lock file pins, installed without install scripts.
+Where there is no lock file nothing is installed, since that would fetch other versions from one day to
+the next. The job stops when an install has changed a tracked file.
+
+| Repository | Server | Installed for it | Job |
+| --- | --- | --- | --- |
+| `express` | typescript-language-server | No lock file: no dependencies. It has no TypeScript either, and the server brings none, so it gets the javascript lane's, 5.7.3 | 1 min |
+| `gin` | gopls | `go mod download` (`go.sum`), with Go 1.25.0, which its `go.mod` asks for | 2 min |
+| `django` | pyright | No lock file: nothing | 2 min |
+| `laravel` | phpactor | No lock file: nothing | 2 min |
+| `nest` | typescript-language-server | `npm ci --legacy-peer-deps --ignore-scripts` (`package-lock.json`), the command its `CONTRIBUTING.md` gives, with its own TypeScript 5.9.3. The projects under `sample/` have their own manifests and are not installed | 6 min |
+| `actix-web` | rust-analyzer | `cargo fetch --locked` (`Cargo.lock`), Rust 1.96.0 | 2 min |
+| `laravel-rust-demo` | rust-analyzer | `cargo fetch --locked` (`Cargo.lock`), Rust 1.100.1, which its `rust-toolchain.toml` names. The server is still the 1.96.0 one | 2 min |
+
+- **The missing dependencies change no verdict.** express, django and laravel were also asked with their
+  dependencies installed, at the versions of that day (December 2026). Every answer was the same but
+  one: a django callee list gained a line inside `asgiref`, and still passed.
+- **rust-analyzer loads the default features**, and runs build scripts and procedural macros, which
+  `cargo fetch` does not. Code behind any other feature is not analysed: `refs-normalize-path-function`
+  in actix-web asks about a module of `experimental-introspection` and gets no answer.
+- **typescript-language-server fetches type packages by itself** (`@types/node` for express), from the
+  npm registry and at no version stated here. `def-view-resolve-variable` fails for the place in
+  `@types/node` that the server returns beside the right one, so its verdict hangs on that download.
+- **A place in a dependency counts against an exact answer**, as in the lanes. `impl-render` in gin fails
+  for one type in `gin-contrib/sse` that does implement the interface; `impl-http-middleware` in
+  laravel-rust-demo gets 23 places from the framework's crates. A tool that is given the repository alone
+  never sees those.
+- **Ready means ready.** The warm-up waits for 10 seconds of silence. With 90 seconds the answers were
+  byte-identical on the six repositories other than nest, where the server still ran out of memory at the
+  time.
 
 ## The keys
 

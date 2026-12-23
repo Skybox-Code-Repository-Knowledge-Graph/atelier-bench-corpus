@@ -157,6 +157,11 @@ typescript-language-server has no compiler of its own: the TypeScript in the lan
 gives the answers. That is 5.9.3 in the typescript lane and 5.7.3 in the javascript lane, and the
 answer file states it in `tool.components`.
 
+Its one setting besides that path is `maxTsServerMemory`, 12 GB. The warm-up opens every source file,
+and on nest (bench/real) that is 1,904 files in some 40 projects: with Node's own limit, and with 8 GB,
+tsserver ran out of memory and exited, and every question was an `error`. It used 11 GB there. It is a
+limit, so the server takes no more than before where it needs less.
+
 ### Server configuration
 
 The server is described by a JSON file passed at run time, so any server can be run without a change
