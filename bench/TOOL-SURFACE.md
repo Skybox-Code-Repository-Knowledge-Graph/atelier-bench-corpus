@@ -34,10 +34,11 @@ E. Section E is therefore ticked under ruling R1, not literally.
 
 ## Framework extractors (ruling R2)
 
-Source, run on 2026-11-26:
+Source: the README inside the published package, read on 2026-12-23:
 
 ```
-npm view @skylence-ai/skybox@0.9.0 readme
+npm pack @skylence-ai/skybox@0.9.0
+tar -xzOf skylence-ai-skybox-0.9.0.tgz package/README.md
 ```
 
 Section "Supported languages", column "Framework extractors", the six rows for the languages this
@@ -52,7 +53,8 @@ corpus has a lane in, quoted as printed:
 | Python | FastAPI, Flask, Django, SQLAlchemy, Pydantic |
 | Go | net/http, gorilla/mux, chi, gin, echo, fiber, resty |
 
-The command's output matches the ruling's table row for row. The same printed table has rows for
+The package's table matches the ruling's row for row. (On 2026-11-26 it was read with
+`npm view @skylence-ai/skybox@0.9.0 readme`, which prints nothing today.) The same table has rows for
 Vue SFC, Svelte SFC (whose only extractor is "SvelteKit routes"), Astro SFC, Java, C#, Kotlin, Ruby
 and Dart; no lane is written in those languages, so they are outside section E.
 
