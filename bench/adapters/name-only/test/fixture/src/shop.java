@@ -75,3 +75,37 @@ class Spread
     extends Page {
     int unseen;
 }
+
+class Reports {
+    {
+        audit(1);
+    }
+
+    Sql rows(Lock lock) {
+        try (Cursor cursor = new Cursor("a")) {
+            open(cursor);
+        }
+        if (pages.add(new Entry(1))) {
+            stop(1);
+        } else if (pages.add(new Entry(2))) {
+            stop(2);
+        }
+        for (Entry entry : new Ledger(3)) {
+            stop(3);
+        }
+        while (pages.add(new Entry(4))) {
+            stop(4);
+        }
+        synchronized (new Entry(5)) {
+            stop(5);
+        }
+        return new Sql() {
+            {
+                SELECT("*");
+                WHERE("low > 0");
+            }
+
+            void after() {}
+        };
+    }
+}

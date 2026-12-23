@@ -28,8 +28,11 @@ const re = (source) => new RegExp(source, "u");
 
 const C_COMMENT = /^(?:\/\/|\/\*|\*(?:[\s/]|$))/;
 
+// A statement whose head can hold a `new T(...)` before its brace: that brace opens a block and no class.
+const JAVA_STATEMENT = "(?:\\}\\s*)?(?:else\\s+)?(?:try|if|for|while|switch|synchronized|catch)\\b";
+
 /** A line that opens the body of a java type: a declaration, or an anonymous class. */
-const JAVA_BODY = re(`^(?:${JAVA}(?:class|interface|@interface|enum|record)\\s.*|.*\\bnew\\s+[\\w.]+(?:<.*>)?\\(.*\\)\\s*)\\{$`);
+const JAVA_BODY = re(`^(?:${JAVA}(?:class|interface|@interface|enum|record)\\s.*|(?!${JAVA_STATEMENT}).*\\bnew\\s+[\\w.]+(?:<.*>)?\\(.*\\)\\s*)\\{$`);
 
 /**
  * One entry per language: the file extensions, what a comment line starts with, a trailing comment
@@ -38,7 +41,8 @@ const JAVA_BODY = re(`^(?:${JAVA}(?:class|interface|@interface|enum|record)\\s.*
  * line must match (`ownerTop`: and the owner is not indented); `top` accepts a line that is not
  * indented. A rule with both takes either, a rule with neither takes any line. The first rule that
  * matches a line decides its names. `within` names the sections of a file that are read, by the line
- * that opens one and the line that closes it; without it the whole file is.
+ * that opens one and the line that closes it; without it the whole file is. `initializers`: a lone
+ * `{` with no heading above it opens a block of its own, whose lines declare nothing.
  */
 const LANGUAGES = [
     {
@@ -120,6 +124,7 @@ const LANGUAGES = [
         extensions: [".java"],
         comment: C_COMMENT,
         trailing: /\s+\/\/.*$/,
+        initializers: true,
         rules: [
             { line: re(`^${JAVA}(?:class|interface|@interface|enum)\\s+(${ID})`) },
             { line: re(`^${JAVA}record\\s+(${ID})\\s*[(<]`) },
@@ -176,12 +181,16 @@ export function declarationsIn(file, lines) {
             return;
         }
         const indent = raw.length - raw.trimStart().length;
-        while (text !== "{" && owners.length > 0 && owners.at(-1).indent >= indent) {
+        // A brace on its own line opens the body of the line above it, which stays the owner, unless
+        // that line has ended or opened its own body: then the brace starts an initializer block.
+        const above = owners.at(-1);
+        const heading = text === "{" && !(language.initializers && above !== undefined
+            && (/[;}]$/.test(above.text) || (above.text.endsWith("{") && above.indent < indent)));
+        while (!heading && owners.length > 0 && owners.at(-1).indent >= indent) {
             owners.pop();
         }
         const owner = owners.at(-1);
-        // A brace on its own line opens the body of the line above it, which stays the owner.
-        if (text !== "{") {
+        if (!heading) {
             owners.push({ indent, text: text.replace(language.trailing, "") });
         }
 
