@@ -63,8 +63,10 @@ system the figure is `null`.
 - **The tree** is the started process, its descendants, and every process that carries the marker
   variable the measurement sets in the tool's environment. The marker finds a daemon that has detached
   itself: it is no longer a descendant, but it has inherited the environment.
-- **Shared pages count once per process** that maps them, so the sum is an upper bound where several
-  processes run one binary.
+- **The launcher counts.** Both tools are installed from npm, whose command is a node process that starts
+  the tool and waits for it. It is part of the tree, as it is for anyone who installs the tool that way.
+- **Resident is more than allocated.** Pages of a mapped file, such as an index, count while they are in
+  memory, and a page that several processes share counts once for each. The sum is an upper bound.
 - **A spike between two samples** is missed by the sum. The kernel keeps each process's own high-water
   mark (`VmHWM`), so for a process that started during the measurement the peak is never below that.
 

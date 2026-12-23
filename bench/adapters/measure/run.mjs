@@ -10,7 +10,7 @@
 // Exit 0 when a measurement file was written. Exit 2 when it could not be: a wrong binary, or a lane
 // the tool could not index.
 
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, tmpdir, totalmem } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import { McpStdioClient } from "../lib/mcp.mjs";
 import { questionOf } from "../lib/question.mjs";
 import { copyTarget, resolveTarget } from "../lib/target.mjs";
+import { runToEnd } from "./command.mjs";
 import { measureEdit, readEdits } from "./freshness.mjs";
 import { latencyByProtocol } from "./latency.mjs";
 import { MemoryWatch, newMarker } from "./memory.mjs";
@@ -103,24 +104,14 @@ class Tool {
     }
 
     /** Run the index command to its end: `{ seconds, memory }`, and `error` when it failed. */
-    index({ env, marker }, directory, project) {
+    async index({ env, marker }, directory, project) {
         const { args, input } = this.driver.indexCommand(directory, project);
-        return new Promise((done) => {
-            const watch = new MemoryWatch(marker).start();
-            const started = performance.now();
-            const child = spawn(this.binary, args, { env, timeout: INDEX_LIMIT_MS });
-            const output = { stdout: "", stderr: "" };
-            for (const stream of ["stdout", "stderr"]) {
-                child[stream].setEncoding("utf8").on("data", (chunk) => {
-                    output[stream] += chunk;
-                });
-            }
-            const end = (problem) => done({ seconds: (performance.now() - started) / 1000, memory: watch.stop(), ...(problem ? { error: problem } : {}) });
-            child.on("error", (error) => end(error.message));
-            child.on("close", (status, signal) => end(this.driver.indexProblem({ status: status ?? signal, ...output }, project)));
-            child.stdin.on("error", () => {});
-            child.stdin.end(input);
-        });
+        const watch = new MemoryWatch(marker).start();
+        const started = performance.now();
+        const result = await runToEnd(this.binary, args, { env, input, limitMs: INDEX_LIMIT_MS });
+        const seconds = (performance.now() - started) / 1000;
+        const problem = result.timedOut ? `not finished after ${INDEX_LIMIT_MS / 60000} minutes` : this.driver.indexProblem(result, project);
+        return { seconds, memory: watch.stop(), ...(problem ? { error: problem } : {}) };
     }
 
     /** Run `use(call)` with a server on the indexed `directory`. */
