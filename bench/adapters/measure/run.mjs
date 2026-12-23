@@ -11,7 +11,7 @@
 // the tool could not index.
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { cpus, tmpdir, totalmem } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
@@ -26,6 +26,7 @@ import { measureEdit, readEdits } from "./freshness.mjs";
 import { latencyByProtocol } from "./latency.mjs";
 import { MemoryWatch, newMarker } from "./memory.mjs";
 import { TOOLS } from "./tools.mjs";
+import { removeWork } from "./work.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FLAGS = ["--tool", "--binary", "--version", "--lane", "--repository", "--checkout", "--out"];
@@ -98,8 +99,7 @@ class Tool {
         try {
             return await use({ work, home, marker, env: { ...this.driver.environment(home), ...marker } });
         } finally {
-            // A daemon that is still shutting down can write while its directory is removed.
-            rmSync(work, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+            await removeWork(work);
         }
     }
 
