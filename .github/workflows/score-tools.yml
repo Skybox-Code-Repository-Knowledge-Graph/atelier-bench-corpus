@@ -431,8 +431,9 @@ jobs:
       fail-fast: false
       matrix:
         tool: [skybox, codebase-memory-mcp, name-only]
-        repo: [express, gin, django, laravel, nest, actix-web, laravel-rust-demo]
-        # The stock server of the repository's language, installed with that language's lane.
+        repo: [express, gin, django, laravel, nest, actix-web, laravel-rust-demo, koel, mybatis]
+        # The stock server of the repository's language, installed with that language's lane. koel (vue) and
+        # mybatis (java) have no lane, and no server yet.
         include:
           - { tool: lsp-stock, repo: express, lane: javascript, server: typescript-language-server }
           - { tool: lsp-stock, repo: gin, lane: go, server: gopls }
@@ -528,10 +529,15 @@ jobs:
         run: |
           root="$RUNNER_TEMP/real/$REPO"
           out="real-$TOOL-$REPO"
-          label="this repository was already indexed in an earlier skybox query-quality audit (decision on issue #242)."
+          # The field of repos.json decides the label (bench/real/README.md, "What this set is not").
+          if [[ $(node -p 'require("./bench/real/repos.json").find(({ name }) => name === process.env.REPO).held_out_for_skybox') == true ]]; then
+            held="Held out for skybox up to 0.10.0" label="no record of its use in developing skybox up to that version (checked 2026-12-23). Its tasks are public from their publication on, so a later version is not measured blind here."
+          else
+            held="Not held out for skybox" label="this repository was already indexed in an earlier skybox query-quality audit (decision on issue #242)."
+          fi
           {
             if [[ "$TOOL" == skybox ]]; then
-              echo "Not held out for skybox: $label"
+              echo "$held: $label"
             fi
             node bench/score/score.mjs --root "$root" --answers "$out.json"
           } > "$out.report.txt"
@@ -552,7 +558,7 @@ jobs:
             echo "### $title, repository $REPO at $commit, corpus ${GITHUB_SHA::7}"
             echo
             if [[ "$TOOL" == skybox ]]; then
-              echo "**Not held out for skybox:** $label"
+              echo "**$held:** $label"
               echo
             fi
             echo "Hand-keyed tasks on a pinned open-source repository (bench/real/README.md). The protocols are those of the tool's lane jobs. Each line is one rule class and one protocol; the lines are separate measures and are never added up, nor added to a lane's or another repository's.$note"

@@ -30,7 +30,7 @@ import { fetchRepository, readRepos, tasksPath } from "./fetch.mjs";
 export const SURFACES = ["definition", "references", "implementation", "call_hierarchy", "hover"];
 
 /** Tools and language servers. None of them may be named in a key (README, box B.6). */
-const TOOLS = /skybox|codebase[-_ ]memory|name-only|gopls|pyright|pylance|\bjedi\b|rust-analyzer|phpactor|intelephense|typescript-language-server|tsserver|ctags|sourcegraph|language server/i;
+const TOOLS = /skybox|codebase[-_ ]memory|name-only|gopls|pyright|pylance|\bjedi\b|rust-analyzer|phpactor|intelephense|typescript-language-server|tsserver|\bvolar\b|\bjdt\b|jdtls|ctags|sourcegraph|language server/i;
 
 /** Directories an adapter leaves out of the copy it gives a tool (SKIP_IN_COPY in adapters/lib/target.mjs). */
 const NOT_COPIED = new Set([".git", "node_modules", "target", "vendor", ".venv"]);
@@ -41,8 +41,8 @@ const ANSWERED_ELSEWHERE = new Set(["definition", "resolution", "references", "c
 /** The shortest hover text a key may state: several words, so that no other text holds it by chance. */
 const HOVER_MIN = 20;
 
-/** Source files of the seven repositories. The text of a hover and of an exclusion must stand in one: a tool returns no other. */
-const SOURCES = ["js", "mjs", "cjs", "ts", "tsx", "go", "py", "php", "rs"].map((extension) => `*.${extension}`);
+/** Source files of the pinned repositories. The text of a hover and of an exclusion must stand in one: a tool returns no other. */
+const SOURCES = ["js", "mjs", "cjs", "ts", "tsx", "go", "py", "php", "rs", "vue", "java"].map((extension) => `*.${extension}`);
 
 /** Every problem of a task file against a checkout of its repository; an empty list when it is sound. */
 export function checkRoot(root, { name, commit }, tasksFile = tasksPath(name)) {

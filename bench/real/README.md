@@ -1,19 +1,20 @@
 # Real repositories
 
-Seven open-source repositories, each pinned to a commit, with tasks keyed by hand from its own tree
-(issue #242). The six lanes were written for this corpus, around known-hard resolution problems.
-These repositories were not, so a tool that does well on a lane and badly here has a gap the lanes
-do not show.
+Open-source repositories, each pinned to a commit, with tasks keyed by hand from its own tree (issue
+#242; issue #271 adds Vue and Java, which no lane covers). The six lanes were written for this corpus,
+around known-hard resolution problems. These repositories were not, so a tool that does well on a lane
+and badly here has a gap the lanes do not show.
 
-| Name | Language | Repository | Commit | Licence (SPDX) | Licence file |
-| --- | --- | --- | --- | --- | --- |
-| `express` | javascript | [expressjs/express](https://github.com/expressjs/express) | `a3714473feb3d2908add734d340e7755fd85e0a3` | MIT | `LICENSE` |
-| `gin` | go | [gin-gonic/gin](https://github.com/gin-gonic/gin) | `dcaa4296d111981ffb31ac3eba90bb63e1eb5ab9` | MIT | `LICENSE` |
-| `django` | python | [django/django](https://github.com/django/django) | `1a001208b0b9d79b15b27ca04d94f31f3d55d5ea` | BSD-3-Clause | `LICENSE` |
-| `laravel` | php | [laravel/framework](https://github.com/laravel/framework) | `a659f095965b7afc2608217f16d7cd213169a24f` | MIT | `LICENSE.md` |
-| `nest` | typescript | [nestjs/nest](https://github.com/nestjs/nest) | `61b035108adfd216ac9e23c3a6689fa867b30aa6` | MIT | `LICENSE` |
-| `actix-web` | rust | [actix/actix-web](https://github.com/actix/actix-web) | `1ab8d6ac32c7001f65da9f6ce7aea0a86c16b653` | MIT OR Apache-2.0 | `LICENSE-MIT`, `LICENSE-APACHE` |
-| `laravel-rust-demo` | rust | [jonasvanderhaegen/laravel-rust-demo-app-with-spatie-crates](https://github.com/jonasvanderhaegen/laravel-rust-demo-app-with-spatie-crates) | `038046628667b8173a3fe71f1c0f2581ab76adb0` | MIT | `LICENSE.md` |
+| Name | Language | Repository | Commit | Licence (SPDX) | Licence file | Held out for skybox |
+| --- | --- | --- | --- | --- | --- | --- |
+| `express` | javascript | [expressjs/express](https://github.com/expressjs/express) | `a3714473feb3d2908add734d340e7755fd85e0a3` | MIT | `LICENSE` | no |
+| `gin` | go | [gin-gonic/gin](https://github.com/gin-gonic/gin) | `dcaa4296d111981ffb31ac3eba90bb63e1eb5ab9` | MIT | `LICENSE` | no |
+| `django` | python | [django/django](https://github.com/django/django) | `1a001208b0b9d79b15b27ca04d94f31f3d55d5ea` | BSD-3-Clause | `LICENSE` | no |
+| `laravel` | php | [laravel/framework](https://github.com/laravel/framework) | `a659f095965b7afc2608217f16d7cd213169a24f` | MIT | `LICENSE.md` | no |
+| `nest` | typescript | [nestjs/nest](https://github.com/nestjs/nest) | `61b035108adfd216ac9e23c3a6689fa867b30aa6` | MIT | `LICENSE` | no |
+| `actix-web` | rust | [actix/actix-web](https://github.com/actix/actix-web) | `1ab8d6ac32c7001f65da9f6ce7aea0a86c16b653` | MIT OR Apache-2.0 | `LICENSE-MIT`, `LICENSE-APACHE` | no |
+| `laravel-rust-demo` | rust | [jonasvanderhaegen/laravel-rust-demo-app-with-spatie-crates](https://github.com/jonasvanderhaegen/laravel-rust-demo-app-with-spatie-crates) | `038046628667b8173a3fe71f1c0f2581ab76adb0` | MIT | `LICENSE.md` | no |
+| `koel` | vue | [koel/koel](https://github.com/koel/koel) | `1cd9caa89911ddf6d781d5bed38111158c590b45` | MIT | `LICENSE.md` | yes |
 
 `repos.json` holds the same table for the scripts. No source of these repositories is kept here: a
 task file quotes the lines its needles need, and nothing more.
@@ -21,7 +22,12 @@ task file quotes the lines its needles need, and nothing more.
 ## What this set is not
 
 - **Not a test of size.** Scale is measured in issue #244.
-- **Not held out for skybox.** From the decision on issue #242: "Every repository on the list was already indexed in an earlier skybox query-quality audit. skybox scores here are reported with that label. The stock language servers and codebase-memory-mcp are unaffected. Questions where skybox must be measured blind belong to #241."
+- **Not held out for skybox, unless the table says so.** `held_out_for_skybox` in `repos.json` states it per
+  repository, and the job prints the label from there. It is `false` for the seven of issue #242. From the
+  decision on that issue: "Every repository on the list was already indexed in an earlier skybox query-quality audit. skybox scores here are reported with that label. The stock language servers and codebase-memory-mcp are unaffected. Questions where skybox must be measured blind belong to #241."
+- **Held out only up to a version.** Where the table says yes, there is no record of the repository's use in
+  developing skybox up to 0.10.0 (checked 2026-12-23). From publication on the tasks are public, so a later
+  version is not measured blind here.
 - **Not a seventh lane.** The files are not in `bench/matrix.json` and have no grade.
 
 ## Layout
@@ -54,12 +60,13 @@ again, or they ask and score the old one.
 
 Each repository has its own column. A column is never added to another repository's or to a lane's,
 and the exact and recall-only lines inside it stay apart, as in every score report. A skybox column
-carries the label above.
+says whether the repository was held out.
 
 The `real` job of the `score-tools` workflow (manual runs and the weekly schedule) runs `check.mjs`,
 then scores skybox, codebase-memory-mcp, the name-only baseline and the stock language server of the
-repository's language on each repository. Every tool and repository has its own summary and its own
-artifact; those of the language servers are called `real-lsp-stock-<name>`.
+repository's language, where [the table below](#the-language-servers) has one, on each repository. Every
+tool and repository has its own summary and its own artifact; those of the language servers are called
+`real-lsp-stock-<name>`.
 
 ### The language servers
 
@@ -70,7 +77,8 @@ between them.
 
 A server gets the dependencies the repository's own lock file pins, installed without install scripts.
 Where there is no lock file nothing is installed, since that would fetch other versions from one day to
-the next. The job stops when an install has changed a tracked file.
+the next. The job stops when an install has changed a tracked file. The repositories of issue #271 have no
+language-server column yet.
 
 | Repository | Server | Installed for it | Job |
 | --- | --- | --- | --- |
