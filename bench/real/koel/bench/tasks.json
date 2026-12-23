@@ -848,14 +848,13 @@
             }
         },
         {
-            "id": "impl-rewind-from-component",
+            "id": "impl-rewind",
             "surface": "implementation",
-            "note": "Asked at a call in a component, the second rewind of the line; the first is a function of the component. Search: whole word rewind.",
+            "note": "Asked at the abstract declaration. A component has a function of the same name that calls it. Search: whole word rewind.",
             "from": {
-                "file": "resources/assets/js/components/mini-player/MiniPlayer.vue",
-                "needle": "const rewind = () => playback('current')?.rewind(10)",
-                "symbol": "rewind",
-                "occurrence": 2
+                "file": "resources/assets/js/services/BasePlaybackService.ts",
+                "needle": "public abstract rewind(seconds: number): void",
+                "symbol": "rewind"
             },
             "expect": {
                 "exact_count": 2,
@@ -868,6 +867,9 @@
                         "file": "resources/assets/js/services/RadioPlaybackService.ts",
                         "needle": "public rewind(): void {"
                     }
+                ],
+                "must_not_include": [
+                    "components/mini-player/MiniPlayer.vue"
                 ]
             }
         },
