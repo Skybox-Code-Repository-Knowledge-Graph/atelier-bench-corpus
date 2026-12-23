@@ -64,10 +64,10 @@ const SCORE_TOOLS_PATH = join(REPO_ROOT, ".github", "workflows", "score-tools.ym
 // The language each lane is written in, as bench/TOOL-SURFACE.md's quoted list names it.
 const LANE_LANGUAGES = { php: "PHP", rust: "Rust", typescript: "TypeScript", javascript: "JavaScript", python: "Python", go: "Go" };
 const EXTRACTOR_CLASSES = new Set(["route parser", "ORM, schema or serialization", "other"]);
-// The framework extractors `npm view @skylence-ai/skybox@<version> readme` lists for each lane's
+// The framework extractors the README packed in `@skylence-ai/skybox@<version>` lists for each lane's
 // language (section "Supported languages", column "Framework extractors"; ruling R2), pinned with
-// that version. bench/TOOL-SURFACE.md quotes them; a version bump re-runs the command and updates
-// both this constant and the file.
+// that version. bench/TOOL-SURFACE.md quotes them and gives the commands that print that README; a
+// version bump re-runs them and updates both this constant and the file.
 const SKYBOX_EXTRACTORS = {
     version: "0.9.0",
     Rust: ["Axum routes", "Reqwest HTTP"],
@@ -296,10 +296,10 @@ function toolSurfaceProblem(lanes) {
         ? /inputs\.skybox_version \|\| '(\d+\.\d+\.\d+)'/.exec(readFileSync(SCORE_TOOLS_PATH, "utf8"))?.[1]
         : undefined;
     if (pinned === undefined || pinned !== installed) {
-        return `${where}: pinned version ${pinned ?? "(no \"Pinned version: `x.y.z`\" line)"} is not the one ${relative(SCORE_TOOLS_PATH)} installs (${installed ?? "none found"}); re-run the npm view command at that version and update the file`;
+        return `${where}: pinned version ${pinned ?? "(no \"Pinned version: `x.y.z`\" line)"} is not the one ${relative(SCORE_TOOLS_PATH)} installs (${installed ?? "none found"}); read the README packed in that version (${where} gives the commands) and update the file`;
     }
     if (installed !== SKYBOX_EXTRACTORS.version) {
-        return `${where}: ${relative(SCORE_TOOLS_PATH)} installs skybox ${installed}, but SKYBOX_EXTRACTORS in bench/check-matrix.mjs is the list of ${SKYBOX_EXTRACTORS.version}; re-run the npm view command at ${installed} and update both`;
+        return `${where}: ${relative(SCORE_TOOLS_PATH)} installs skybox ${installed}, but SKYBOX_EXTRACTORS in bench/check-matrix.mjs is the list of ${SKYBOX_EXTRACTORS.version}; read the README packed in ${installed} (${where} gives the commands) and update both`;
     }
 
     // A section's first table is the only one read (markdownTables), so it must be the table this

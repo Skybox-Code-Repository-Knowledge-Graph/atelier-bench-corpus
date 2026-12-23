@@ -207,7 +207,7 @@ Box B.1 for this lane: every id above is mapped, and `def-async-function`, which
 
 ## Indexer surfaces (checklist section E)
 
-What the tools under test ship for PHP (ruling R2, `npm view @skylence-ai/skybox@0.9.0 readme`, column "Framework extractors", committed as `bench/TOOL-SURFACE.md`): Laravel routes, Eloquent, Guzzle, Inertia (PHP side), Blade.
+What the tools under test ship for PHP (ruling R2, the README packed in the npm package `@skylence-ai/skybox@0.9.0`, column "Framework extractors", quoted in `bench/TOOL-SURFACE.md`): Laravel routes, Eloquent, Guzzle, Inertia (PHP side), Blade.
 
 ### E.1 Route parsers
 
