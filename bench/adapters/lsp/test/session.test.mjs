@@ -103,6 +103,43 @@ test("a server that hangs is stopped after three timeouts, and one that never ge
     assert.deepEqual(busy.answers["def-2"], { status: "error", detail: "not ready: still busy after 0.6s" });
 });
 
+test("a server that reports health \"error\" when it is done loading is not asked", async () => {
+    const { answers, problem } = await session("health-error", definitions(2));
+    // The server's own message, on one line and without the path of the copy.
+    const detail = "the server reports health \"error\": cannot load the workspace no manifest in .";
+    assert.deepEqual(answers, { "def-1": { status: "error", detail }, "def-2": { status: "error", detail } });
+    assert.match(problem, /reports health "error"/);
+});
+
+test("an error that turns up during the questions leaves no answer after it", async () => {
+    const { answers, problem } = await session("health-later", definitions(20));
+    // 20 requests in the first pass, 4 answered in the second; the error comes with the 25th.
+    const detail = "the server reports health \"error\": lost the workspace";
+    assert.deepEqual(answers["def-4"], { locations: [{ file: "src/app.txt", line: 1 }] });
+    assert.deepEqual(answers["def-5"], { status: "error", detail });
+    assert.deepEqual(answers["def-20"], answers["def-5"]);
+    assert.match(problem, /lost the workspace/);
+});
+
+test("an error that clears before the server is done loading is no failure", async () => {
+    const { answers, problem } = await session("health-cleared", definitions(2));
+    assert.equal(problem, undefined);
+    assert.deepEqual(answers["def-2"], { locations: [{ file: "src/app.txt", line: 1 }] });
+});
+
+test("a warning is told once per message and does not stop the run", async (t) => {
+    const written = t.mock.method(process.stderr, "write", () => true);
+    const { answers, problem } = await session("health-warning", definitions(2));
+    const lines = written.mock.calls.map(({ arguments: [text] }) => String(text)).filter((text) => text.includes("health"));
+    written.mock.restore();
+    assert.equal(problem, undefined);
+    assert.deepEqual(answers["def-2"], { locations: [{ file: "src/app.txt", line: 1 }] });
+    assert.deepEqual(lines, [
+        "lsp adapter: warning: the server reports health \"warning\": proc macros are off\n",
+        "lsp adapter: warning: the server reports health \"warning\": no build scripts\n",
+    ]);
+});
+
 test("a server that cannot be started is an error on every question", async () => {
     const config = { command: join(HERE, "absent"), args: [], languages: {} };
     const { answers } = await askAll(config, laneCopy(FIXTURE), definitions(1), { env: process.env, limits: LIMITS });

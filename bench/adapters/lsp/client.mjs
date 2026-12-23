@@ -48,6 +48,11 @@ export class LspClient {
         this.timeouts = 0;
         this.progress = new Set();
         this.quiescent = true;
+        /** Why the server cannot answer, by its own `health`; null when it does not say "error". */
+        this.unhealthy = null;
+        this.warned = new Set();
+        /** Set when the server first counts as ready. */
+        this.ready = false;
         this.lastHeard = Date.now();
         /** path to the last diagnostics the server published for it (pathOf) */
         this.diagnostics = new Map();
@@ -134,6 +139,7 @@ export class LspClient {
             }
         } else if (message.method === "experimental/serverStatus") {
             this.quiescent = message.params?.quiescent !== false;
+            this.#health(message.params ?? {});
         } else if (message.method === "textDocument/publishDiagnostics") {
             this.diagnostics.set(pathOf(message.params.uri), message.params.diagnostics ?? []);
         } else if (this.pending.has(message.id)) {
@@ -146,6 +152,19 @@ export class LspClient {
             } else {
                 resolve(message.result ?? null);
             }
+        }
+    }
+
+    /** `health` in rust-analyzer's `experimental/serverStatus` (bench/adapters/README.md, Warm-up). */
+    #health({ health, message = "" }) {
+        const text = String(message).replace(/\s+/g, " ").trim();
+        const said = `the server reports health "${health}"${text && `: ${text}`}`;
+        this.unhealthy = health === "error" ? said : null;
+        if (health === "warning" && !this.warned.has(said)) {
+            this.warned.add(said);
+            process.stderr.write(`lsp adapter: warning: ${said}\n`);
+        } else if (this.ready && this.unhealthy !== null) {
+            this.#stop(this.unhealthy);
         }
     }
 
@@ -201,7 +220,7 @@ export class LspClient {
         });
     }
 
-    /** Wait until the server is quiet (bench/adapters/README.md, Warm-up). Throws when it never is. */
+    /** Wait until the server is quiet (bench/adapters/README.md, Warm-up). Throws when it never is, or says it is broken. */
     async quiet() {
         const { silenceMs, quietMs } = this.limits;
         const from = Date.now();
@@ -214,6 +233,11 @@ export class LspClient {
             }
             await sleep(Math.min(100, silenceMs));
         }
+        if (this.unhealthy !== null) {
+            this.#stop(this.unhealthy);
+            throw new Error(this.unhealthy);
+        }
+        this.ready = true;
     }
 
     /** `shutdown` and `exit`, then whatever is left of the process group is killed. */
