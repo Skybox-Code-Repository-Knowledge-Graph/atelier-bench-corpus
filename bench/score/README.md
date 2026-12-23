@@ -459,6 +459,25 @@ groups: a tool that always answers the class fails the second, and a tool that a
 constructor fails the first. The scorer has no rule for this. Read a failure on these tasks against
 the task's note.
 
+## What a tool fails today
+
+`failing.mjs` lists the tasks one `score.mjs --format json` report shows as not passed.
+
+```
+node bench/score/failing.mjs --report go.report.json
+node bench/score/failing.mjs --report go.report.json --format markdown
+```
+
+Four verdicts are listed, each under its own heading with its count: `FAIL`, `ERROR`, `UNSUPPORTED` and
+`UNANSWERED`. They are the ones that count against a tool in "passed of scorable". `UNSCORABLE` and
+`UNRESOLVED` are left out, since they describe the key or the checkout. A row gives the id, the rule
+class and protocol, and the scorer's reason. Ids are sorted, so the lists of two runs can be diffed.
+
+`text` is the whole list. `markdown` is for a job summary: one fold, reasons cut at 240 characters and
+the list at 300 rows, with the number left out stated. The `score-tools` workflow writes both for every
+tool and lane, the text as `*.failing.txt` in the artifact. It exits 0 whatever the length of the list, and
+2, with one line on stderr, when the input is not a score report.
+
 ## Comparing two reports
 
 `compare.mjs` shows what changed between two `score.mjs --format json` reports of the same tool on
