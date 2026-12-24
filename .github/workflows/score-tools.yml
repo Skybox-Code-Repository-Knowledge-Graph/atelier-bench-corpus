@@ -431,7 +431,7 @@ jobs:
       fail-fast: false
       matrix:
         tool: [skybox, codebase-memory-mcp, name-only]
-        repo: [express, gin, django, laravel, nest, actix-web, laravel-rust-demo, koel, mybatis]
+        repo: [express, gin, django, laravel, nest, actix-web, laravel-rust-demo, koel, mybatis, petclinic]
         # The stock server of the repository's language, installed with that language's lane. vue and java
         # have no lane: their servers are installed alone.
         include:
@@ -616,6 +616,7 @@ jobs:
           - { repo: laravel-rust-demo, out: real-skybox-place-laravel-rust-demo }
           - { repo: koel, out: real-skybox-place-koel }
           - { repo: mybatis, out: real-skybox-place-mybatis }
+          - { repo: petclinic, out: real-skybox-place-petclinic }
     env:
       LANE: ${{ matrix.lane }}
       REPO: ${{ matrix.repo }}

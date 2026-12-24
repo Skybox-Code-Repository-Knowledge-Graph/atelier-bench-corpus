@@ -1,9 +1,10 @@
 # Real repositories
 
 Open-source repositories, each pinned to a commit, with tasks keyed by hand from its own tree (issue
-#242; issue #271 adds Vue and Java, which no lane covers). The six lanes were written for this corpus,
-around known-hard resolution problems. These repositories were not, so a tool that does well on a lane
-and badly here has a gap the lanes do not show.
+#242; issue #271 adds Vue and Java, which no lane covers, and issue #278 a second Java repository, a
+Spring application). The six lanes were written for this corpus, around known-hard resolution problems.
+These repositories were not, so a tool that does well on a lane and badly here has a gap the lanes do
+not show.
 
 | Name | Language | Repository | Commit | Licence (SPDX) | Licence file | Held out for skybox |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -16,6 +17,7 @@ and badly here has a gap the lanes do not show.
 | `laravel-rust-demo` | rust | [jonasvanderhaegen/laravel-rust-demo-app-with-spatie-crates](https://github.com/jonasvanderhaegen/laravel-rust-demo-app-with-spatie-crates) | `038046628667b8173a3fe71f1c0f2581ab76adb0` | MIT | `LICENSE.md` | no |
 | `koel` | vue | [koel/koel](https://github.com/koel/koel) | `1cd9caa89911ddf6d781d5bed38111158c590b45` | MIT | `LICENSE.md` | yes |
 | `mybatis` | java | [mybatis/mybatis-3](https://github.com/mybatis/mybatis-3) | `73a0c5d4d403efe0875c824a18717037966309ad` | Apache-2.0 | `LICENSE` | yes |
+| `petclinic` | java | [spring-projects/spring-petclinic](https://github.com/spring-projects/spring-petclinic) | `3be767b4d6ebde5e331302c546d31a3e6884737c` | Apache-2.0 | `LICENSE.txt` | yes |
 
 `repos.json` holds the same table for the scripts. No source of these repositories is kept here: a
 task file quotes the lines its needles need, and nothing more.
@@ -27,8 +29,9 @@ task file quotes the lines its needles need, and nothing more.
   repository, and the job prints the label from there. It is `false` for the seven of issue #242. From the
   decision on that issue: "Every repository on the list was already indexed in an earlier skybox query-quality audit. skybox scores here are reported with that label. The stock language servers and codebase-memory-mcp are unaffected. Questions where skybox must be measured blind belong to #241."
 - **Held out only up to a version.** Where the table says yes, there is no record of the repository's use in
-  developing skybox up to 0.10.0 (checked 2026-12-23). From publication on the tasks are public, so a later
-  version is not measured blind here.
+  developing skybox up to 0.10.0 for `koel` and `mybatis` (checked 2026-12-23) and up to 0.12.0 for
+  `petclinic` (checked 2026-12-24). From publication on the tasks are public, so a later version is not
+  measured blind here.
 - **Not a seventh lane.** The files are not in `bench/matrix.json`, and the lane checklist does not grade them.
   They have a profile and grade words of their own, in [`GRADING.md`](GRADING.md).
 
@@ -76,7 +79,7 @@ tool and repository has its own summary and its own artifact; those of the langu
 The `skybox-place` job of the same workflow asks skybox once more, by the place of each use
 ([`place`](../adapters/README.md#the-place-protocol)), and calls its artifacts `real-skybox-place-<name>`. It
 skips a skybox version that has no tool for it and says so in its summary. 0.12.0 is the first that
-has one, so no run by place is a held-out one, whatever the table above says.
+has one, so a run by place is a held-out one for `petclinic` at 0.12.0 alone, whatever the table above says.
 
 ### The language servers
 
@@ -88,7 +91,7 @@ between them.
 A server gets the dependencies the repository's own lock file pins, installed without install scripts.
 Where there is no lock file nothing is installed, since that would fetch other versions from one day to
 the next. The job stops when an install has changed a tracked file. No lane covers Vue or Java, so the
-servers of `koel` and `mybatis` run in this job alone.
+servers of `koel` and `mybatis` run in this job alone. `petclinic` is not asked through a server yet.
 
 | Repository | Server | Installed for it | Job |
 | --- | --- | --- | --- |
