@@ -68,12 +68,34 @@ test("found: nameLine is the answer, not the start of the node; without it start
         locations: [{ file: "vue/UserCard.vue", line: 1 }],
         note: "found: CALLS, scope-resolved, 0.9; 1 without nameLine",
     });
-    const { startLine, endLine, nameLine, nameColumn, ...bare } = row;
-    assert.deepEqual(await found(bare, { ...row, filePath: "a.py" }, row), {
-        locations: [{ file: "a.py", line: 6 }, { file: "b.py", line: 6 }],
-        unlocated: 1,
+    const { nameLine, nameColumn, ...bare } = row;
+    // In the order the tool gave them the rows are not sorted; the answer is.
+    assert.deepEqual(await found(row, { ...row, nameLine: 5 }, { ...row, filePath: "a.py" }, bare), {
+        locations: [{ file: "a.py", line: 6 }, { file: "b.py", line: 4 }, { file: "b.py", line: 5 }, { file: "b.py", line: 6 }],
         note: "found; 1 without nameLine",
     });
+});
+
+test("a row whose lines are missing or of another type is an error, never a miss or another line", async () => {
+    const row = { filePath: "b.py", startLine: 4, nameLine: 6 };
+    for (const wrong of [{ startLine: undefined }, { startLine: "4" }, { startLine: 0 }, { startLine: null }, { nameLine: "6" }, { nameLine: null }, { nameLine: 0 }, { nameLine: 6.5 }]) {
+        const reply = { status: "found", column: 1, declarations: [row, { ...row, ...wrong }] };
+        const { status, detail, ...rest } = await askPlace(question({ text: "f()", symbol: "f" }), fake(reply).call);
+        assert.equal(status, "error", JSON.stringify(wrong));
+        assert.match(detail, /found reply .*declarations/);
+        assert.deepEqual(rest, {});
+    }
+});
+
+test("a field that does not belong to the status is named in the note, and the answer stays", async () => {
+    const answer = async (reply) => askPlace(question({ text: "f()", symbol: "f" }), fake(reply).call);
+    const found = { status: "found", column: 1, declarations: [{ filePath: "b.py", startLine: 6, nameLine: 6 }] };
+    const locations = [{ file: "b.py", line: 6 }];
+    assert.deepEqual(await answer({ ...found, declarationsTotal: 9 }), { locations, note: "found; unexpected: declarationsTotal" });
+    assert.deepEqual(await answer({ ...found, candidates: [], moved: "yes" }), { locations, note: "found; unexpected: candidates, moved" });
+    assert.deepEqual(await answer({ ...RECORDED["unknown-no-edge"].reply, evidence: "import" }), { locations: [], note: "unknown: no-edge; unexpected: evidence" });
+    // Of several uses one can be unknown, and the reply then lists the symbols that share the name.
+    assert.deepEqual(await answer({ ...RECORDED.several.reply, sameName: [], sameNameTotal: 0 }), await answer(RECORDED.several.reply));
 });
 
 test("outside is an answer without a location in the lane", async () => {

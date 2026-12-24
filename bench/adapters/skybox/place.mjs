@@ -11,6 +11,15 @@ export const PLACE_TOOL = "definition";
 /** The protocol of each surface, as the answer file states it. */
 export const PLACE_PROTOCOL = Object.fromEntries([...ASKED_SURFACES].map((surface) => [surface, "place"]));
 
+/** The fields of a reply beside `status` and `column`, by status. `moved` never gets that far. */
+const FIELDS = {
+    found: ["edge", "reason", "confidence", "declarations"],
+    outside: ["evidence"],
+    candidates: ["edge", "reason", "candidates", "candidatesTotal"],
+    several: ["uses", "usesTotal", "sameName", "sameNameTotal"],
+    unknown: ["why", "message", "sameName", "sameNameTotal"],
+};
+
 /**
  * Ask one question. `call(tool, args)` returns `{ text, isError }` or throws on a transport failure.
  * Returns the answer, or undefined for a surface this protocol does not ask.
@@ -27,7 +36,10 @@ export async function askPlace(question, call) {
         if (isError) {
             throw new Error(`definition reported an error: ${text.slice(0, 300)}`);
         }
-        return answerOf(parse(text));
+        const reply = parse(text);
+        const answer = answerOf(reply);
+        const unexpected = Object.keys(reply).filter((field) => !["status", "column", ...FIELDS[reply.status]].includes(field));
+        return unexpected.length === 0 ? answer : { ...answer, note: `${answer.note}; unexpected: ${unexpected.join(", ")}` };
     } catch (error) {
         return { status: "error", detail: error.message };
     }
@@ -64,6 +76,8 @@ function answerOf(reply) {
         return reply[field];
     };
     const isText = (value) => typeof value === "string";
+    const isLine = (value) => Number.isInteger(value) && value >= 1;
+    const isRow = (row) => isText(row?.filePath) && isLine(row.startLine) && (row.nameLine === undefined || isLine(row.nameLine));
     const unchanged = (sign, changed) => {
         if (changed) {
             throw new Error(`definition says the asked file changed after it was indexed (${sign})`);
@@ -73,7 +87,7 @@ function answerOf(reply) {
 
     switch (reply?.status) {
         case "found":
-            return found(need("declarations", (rows) => Array.isArray(rows) && rows.length > 0 && rows.every((row) => isText(row?.filePath))), why(reply));
+            return found(need("declarations", (rows) => Array.isArray(rows) && rows.length > 0 && rows.every(isRow)), why(reply));
         case "outside":
             return { locations: [], unlocated: 1, note: `outside: ${need("evidence", isText)}` };
         case "candidates":
@@ -98,15 +112,9 @@ function why({ status, edge, reason, confidence }) {
 
 /** Every declaration at the line of its name, or where the tool gives none, at its first line. */
 function found(rows, note) {
-    const locations = rows
-        .map(({ filePath, nameLine, startLine }) => ({ file: filePath, line: nameLine ?? startLine }))
-        .filter(({ line }) => Number.isInteger(line))
-        .sort(byFileAndLine);
-    const unlocated = rows.length - locations.length;
     const unnamed = rows.filter(({ nameLine }) => nameLine === undefined).length;
     return {
-        locations,
-        ...(unlocated > 0 ? { unlocated } : {}),
+        locations: rows.map(({ filePath, nameLine, startLine }) => ({ file: filePath, line: nameLine ?? startLine })).sort(byFileAndLine),
         note: `${note}${unnamed > 0 ? `; ${unnamed} without nameLine` : ""}`,
     };
 }

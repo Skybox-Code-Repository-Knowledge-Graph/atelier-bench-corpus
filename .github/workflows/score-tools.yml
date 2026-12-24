@@ -701,11 +701,12 @@ jobs:
           read -ra target <<< "$TARGET"
           held="" label=""
           if [[ -n "$REPO" ]]; then
-            # The field of repos.json decides the label (bench/real/README.md, "What this set is not").
+            held="No version up to 0.11.0 has the tool, so no run by place is a held-out one."
+            # The field of repos.json decides the rest (bench/real/README.md, "What this set is not").
             if [[ $(node -p 'require("./bench/real/repos.json").find(({ name }) => name === process.env.REPO).held_out_for_skybox') == true ]]; then
-              held="Held out for skybox up to 0.10.0:" label="no record of its use in developing skybox up to that version (checked 2026-12-23). Its tasks are public from their publication on, so a later version is not measured blind here."
+              label="There is no record of this repository's use in developing skybox up to 0.10.0 (checked 2026-12-23), but its tasks are public from their publication on."
             else
-              held="Not held out for skybox:" label="this repository was already indexed in an earlier skybox query-quality audit (decision on issue #242)."
+              label="This repository was already indexed in an earlier skybox query-quality audit (decision on issue #242)."
             fi
           fi
           {
