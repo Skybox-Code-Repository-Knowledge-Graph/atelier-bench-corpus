@@ -1,0 +1,869 @@
+{
+    "version": 1,
+    "corpus": "atelier-bench-corpus",
+    "lane": "petclinic",
+    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. Asked at a call, the answer is the declaration the compiler picks from the static type of the receiver and the types of the arguments: one overload, never its siblings, and the method of the interface when the receiver is typed by an interface. A method called through a subclass that does not override it resolves to the class that declares it. What the framework makes at run time has no line and is not asked about: the class behind a repository interface, the proxy of a configuration class, the mock that takes the place of a bean, the call of a handler, of a binder or of a model attribute method. A repository interface that no class implements is a declaration like any other: a call of a derived query method, of a method with a query annotation or of a method that repeats one of the library is answered by the line in the interface, in a test that replaces the repository by a mock as well. Its implementations are not asked for, since the tree holds none. A method the library declares and the repository's interface does not repeat (save, saveAndFlush) has no line in the tree and is not asked about. Injection: the constructor parameter, the field and the type they name are read as plain Java. No annotation or configuration chooses between two candidates in this repository. Route strings, kind route_url: from.symbol is the path as it is written in the string, in a mapping annotation or in a test that sends the request, and the answer is the line that names the handler method, not the annotation above it. A path in a test is matched as the framework matches it: the prefix on the class is put before the path on the method, a value stands for a path variable, and the HTTP method of the request selects between two handlers of one path. View names, kind view_name: from.symbol is the name in the string that a handler returns, and the answer is the first line of the template src/main/resources/templates/<name>.html. This is the only kind of question whose answer lies in a file that is not Java. Message keys (typeMismatch.birthDate, telephone.invalid) are not asked about: each stands in every translation, so no one line is the answer. references tasks: a site is a line. exact_count is the number of lines that name the asked symbol (from.symbol) and resolve to the declaration on the from line, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). Counted: calls, those that set up or verify a mock included, import lines, type positions, class literals, new expressions (they name the class), and extends clauses, in src/main/java and src/test/java. Counted per overload: a call of another overload is no site. Not counted: the from line itself, the declaration of another overload, a longer name that contains the asked one, comments, strings, and lines that name a different declaration of the same name. A Javadoc tag that links the symbol, such as {@link PetValidator}, is in optional_sites: a tool may return it or not. Thymeleaf templates, property files and SQL are not searched and hold no site: a template reads a property (owner.lastName, visit['new']) and never names the accessor. Each count was made by a whole-word search of every .java file of the repository, every hit read and classified by hand. implementation tasks: exact_count counts the classes that extend the asked class, directly or through another class, test classes included, each at the line that holds the class name. multi-parent tasks: implementations lists the direct parents of the from declaration that the tree declares, one level up, and exact_count is extends_count plus implements_count. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. hover tasks: contains is a text from the Javadoc of the asked declaration, on one line of it, that stands nowhere else in the repository; a declaration that no line names is asked about at its own line. must_not_include names real look-alikes, a member or class of the same name elsewhere. The repository holds no generated and no vendored Java source, and no such file holds a site or an answer of a task here.",
+    "tasks": [
+        {
+            "id": "def-injected-query-method",
+            "surface": "definition",
+            "note": "The repository comes in through the constructor and is typed by an interface that no class implements. The method carries a query annotation.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+                "needle": "return this.types.findPetTypes();",
+                "symbol": "findPetTypes"
+            },
+            "expect": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/PetTypeRepository.java",
+                "needle": "List<PetType> findPetTypes();"
+            }
+        },
+        {
+            "id": "def-derived-query-method",
+            "surface": "definition",
+            "note": "The framework derives the query from the name of the method; the interface method is the only declaration there is.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+                "needle": "return owners.findByLastNameStartingWith(lastname, pageable);",
+                "symbol": "findByLastNameStartingWith"
+            },
+            "expect": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerRepository.java",
+                "needle": "Page<Owner> findByLastNameStartingWith(String lastName, Pageable pageable);"
+            }
+        },
+        {
+            "id": "def-find-by-id-redeclared",
+            "surface": "definition",
+            "note": "The library interface has a findById too; OwnerRepository declares it again, and that is the static type of the receiver.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java",
+                "needle": "Optional<Owner> optionalOwner = owners.findById(ownerId);",
+                "symbol": "findById"
+            },
+            "expect": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerRepository.java",
+                "needle": "Optional<Owner> findById(Integer id);"
+            }
+        },
+        {
+            "id": "def-mocked-paged-find-all",
+            "surface": "definition",
+            "note": "The field is replaced by a mock in this test and is still typed by the interface. Of its two overloads of findAll the argument, a Pageable, selects the one that returns a page.",
+            "from": {
+                "file": "src/test/java/org/springframework/samples/petclinic/vet/VetControllerTests.java",
+                "needle": "given(this.vets.findAll(any(Pageable.class)))",
+                "symbol": "findAll"
+            },
+            "expect": {
+                "file": "src/main/java/org/springframework/samples/petclinic/vet/VetRepository.java",
+                "needle": "Page<Vet> findAll(Pageable pageable) throws DataAccessException;"
+            }
+        },
+        {
+            "id": "def-injected-repository-type",
+            "surface": "definition",
+            "note": "The type of a constructor parameter that the container fills. Same package, so no import names it.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/PetTypeFormatter.java",
+                "needle": "public PetTypeFormatter(PetTypeRepository types) {",
+                "symbol": "PetTypeRepository"
+            },
+            "expect": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/PetTypeRepository.java",
+                "needle": "public interface PetTypeRepository extends JpaRepository<PetType, Integer> {"
+            }
+        },
+        {
+            "id": "def-inherited-id-on-owner",
+            "surface": "definition",
+            "note": "An accessor inherited over two levels: Owner extends Person, Person extends BaseEntity.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+                "needle": "if (!Objects.equals(owner.getId(), ownerId)) {",
+                "symbol": "getId"
+            },
+            "expect": {
+                "file": "src/main/java/org/springframework/samples/petclinic/model/BaseEntity.java",
+                "needle": "public Integer getId() {"
+            }
+        },
+        {
+            "id": "def-same-name-pagination-model",
+            "surface": "definition",
+            "note": "Two controllers have a private method of this name, with the parameters in another order.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/vet/VetController.java",
+                "needle": "return addPaginationModel(page, paginated, model);",
+                "symbol": "addPaginationModel"
+            },
+            "expect": {
+                "file": "src/main/java/org/springframework/samples/petclinic/vet/VetController.java",
+                "needle": "private String addPaginationModel(int page, Page<Vet> paginated, Model model) {",
+                "must_not_include": [
+                    "owner/OwnerController.java"
+                ]
+            }
+        },
+        {
+            "id": "def-validator-in-binder",
+            "surface": "definition",
+            "note": "Asked in a binder method. The class declares no constructor, so the class is the only declaration the expression can name.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+                "needle": "dataBinder.setValidator(new PetValidator());",
+                "symbol": "PetValidator"
+            },
+            "expect": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java",
+                "needle": "public class PetValidator implements Validator {"
+            }
+        },
+        {
+            "id": "def-method-named-like-variable",
+            "surface": "definition",
+            "note": "The second george of the line, the call. The first is the local variable declared here.",
+            "from": {
+                "file": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java",
+                "needle": "Owner george = george();",
+                "symbol": "george",
+                "occurrence": 2
+            },
+            "expect": {
+                "file": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java",
+                "needle": "private Owner george() {"
+            }
+        },
+        {
+            "id": "def-view-name-owners-list",
+            "surface": "definition",
+            "note": "The string names the template src/main/resources/templates/owners/ownersList.html; the answer is its first line.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+                "needle": "return \"owners/ownersList\";",
+                "symbol": "owners/ownersList"
+            },
+            "expect": {
+                "kind": "view_name",
+                "file": "src/main/resources/templates/owners/ownersList.html",
+                "needle": "<!DOCTYPE html>"
+            }
+        },
+        {
+            "id": "def-route-in-annotation",
+            "surface": "definition",
+            "note": "Asked at the route in the mapping annotation; the answer is the handler method under it.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/system/CrashController.java",
+                "needle": "@GetMapping(\"/oups\")",
+                "symbol": "/oups"
+            },
+            "expect": {
+                "kind": "route_url",
+                "file": "src/main/java/org/springframework/samples/petclinic/system/CrashController.java",
+                "needle": "public String triggerException() {"
+            }
+        },
+        {
+            "id": "def-route-get-not-post",
+            "surface": "definition",
+            "note": "A test sends a GET. The POST of the same route has a handler of its own.",
+            "from": {
+                "file": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java",
+                "needle": "mockMvc.perform(get(\"/owners/{ownerId}/edit\", TEST_OWNER_ID))",
+                "symbol": "/owners/{ownerId}/edit"
+            },
+            "expect": {
+                "kind": "route_url",
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+                "needle": "public String initUpdateOwnerForm() {"
+            }
+        },
+        {
+            "id": "def-route-with-class-prefix",
+            "surface": "definition",
+            "note": "The route is in two annotations: /owners/{ownerId} on the class, /pets/new on the method. OwnerController has a method of the same name for /owners/new.",
+            "from": {
+                "file": "src/test/java/org/springframework/samples/petclinic/owner/PetControllerTests.java",
+                "needle": "mockMvc.perform(get(\"/owners/{ownerId}/pets/new\", TEST_OWNER_ID))",
+                "symbol": "/owners/{ownerId}/pets/new"
+            },
+            "expect": {
+                "kind": "route_url",
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+                "needle": "public String initCreationForm(Owner owner, ModelMap model) {",
+                "must_not_include": [
+                    "owner/OwnerController.java"
+                ]
+            }
+        },
+        {
+            "id": "def-route-with-value",
+            "surface": "definition",
+            "note": "A GET with a value in the place of the variable: /owners/1 is served by the handler of /owners/{ownerId}.",
+            "from": {
+                "file": "src/test/java/org/springframework/samples/petclinic/PostgresIntegrationTests.java",
+                "needle": "ResponseEntity<String> result = restClient.get().uri(\"/owners/1\").retrieve().toEntity(String.class);",
+                "symbol": "/owners/1"
+            },
+            "expect": {
+                "kind": "route_url",
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+                "needle": "public ModelAndView showOwner(@PathVariable(\"ownerId\") int ownerId) {"
+            }
+        },
+        {
+            "id": "refs-find-by-last-name",
+            "surface": "references",
+            "note": "Search: git grep -nw findByLastNameStartingWith. 15 lines, one of them the declaration. Nine sites set up or verify a mock.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerRepository.java",
+                "needle": "Page<Owner> findByLastNameStartingWith(String lastName, Pageable pageable);",
+                "symbol": "findByLastNameStartingWith"
+            },
+            "expect": {
+                "exact_count": 14,
+                "known_sites": [
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+                        "needle": "return owners.findByLastNameStartingWith(lastname, pageable);"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java",
+                        "needle": "given(this.owners.findByLastNameStartingWith(eq(\"Franklin\"), any(Pageable.class)))"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java",
+                        "needle": "when(this.owners.findByLastNameStartingWith(anyString(), any(Pageable.class))).thenReturn(tasks);"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java",
+                        "needle": "given(this.owners.findByLastNameStartingWith(\"Franklin\", page))"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java",
+                        "needle": "verify(this.owners, times(3)).findByLastNameStartingWith(eq(\"Franklin\"), any(Pageable.class));"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java",
+                        "needle": "when(this.owners.findByLastNameStartingWith(eq(\"\"), any(Pageable.class))).thenReturn(tasks);"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java",
+                        "needle": "verify(this.owners).findByLastNameStartingWith(eq(\"\"), any(Pageable.class));"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java",
+                        "needle": "when(this.owners.findByLastNameStartingWith(eq(\"Unknown Surname\"), any(Pageable.class))).thenReturn(tasks);"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/service/ClinicServiceTests.java",
+                        "needle": "Page<Owner> owners = this.owners.findByLastNameStartingWith(\"Davis\", pageable);"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/service/ClinicServiceTests.java",
+                        "needle": "owners = this.owners.findByLastNameStartingWith(\"Daviss\", pageable);"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/service/ClinicServiceTests.java",
+                        "needle": "Page<Owner> owners = this.owners.findByLastNameStartingWith(\"Schultz\", pageable);"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/service/ClinicServiceTests.java",
+                        "needle": "\t\towners = this.owners.findByLastNameStartingWith(\"Schultz\", pageable);"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java",
+                        "needle": "when(this.owners.findByLastNameStartingWith(eq(\"Franklin\"), any(Pageable.class))).thenReturn(tasks);",
+                        "lines": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-get-pet-by-id",
+            "surface": "references",
+            "note": "The overload with an Integer; an int argument is boxed. Search: git grep -nw getPet. 19 lines: three declarations, three calls of the overload with two parameters, five of the one with a String.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/Owner.java",
+                "needle": "public Pet getPet(Integer id) {",
+                "symbol": "getPet"
+            },
+            "expect": {
+                "exact_count": 8,
+                "known_sites": [
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/Owner.java",
+                        "needle": "Pet pet = getPet(petId);"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+                        "needle": "return owner.getPet(petId);"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+                        "needle": "Pet existingPet = owner.getPet(id);"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java",
+                        "needle": "Pet pet = owner.getPet(petId);"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/service/ClinicServiceTests.java",
+                        "needle": "\t\tpet7 = owner6.getPet(7);"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/service/ClinicServiceTests.java",
+                        "needle": "Pet pet7 = owner6.getPet(7);",
+                        "lines": 3
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-get-pet-by-name",
+            "surface": "references",
+            "note": "The overload with one String; only tests call it. Search: git grep -nw getPet, as for refs-get-pet-by-id.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/Owner.java",
+                "needle": "public Pet getPet(String name) {",
+                "symbol": "getPet"
+            },
+            "expect": {
+                "exact_count": 5,
+                "known_sites": [
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/PetClinicConcurrencyTests.java",
+                        "needle": "assertThat(owner.getPet(duplicatePetName)).isNull();"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java",
+                        "needle": "george.getPet(\"Max\").getVisits().add(visit);"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/service/ClinicServiceTests.java",
+                        "needle": "pet = owner6.getPet(\"bowser\");"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/service/ClinicServiceTests.java",
+                        "needle": "assertThat(owner1.getPet(\"SamePetName\")).isNotNull();"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/service/ClinicServiceTests.java",
+                        "needle": "assertThat(owner2.getPet(\"samepetname\")).isNotNull();"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-is-new",
+            "surface": "references",
+            "note": "Declared in BaseEntity, called on Pet and on Owner. One line names it twice. Search: git grep -nw isNew. 7 lines, one of them the declaration.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/model/BaseEntity.java",
+                "needle": "public boolean isNew() {",
+                "symbol": "isNew"
+            },
+            "expect": {
+                "exact_count": 6,
+                "known_sites": [
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/Owner.java",
+                        "needle": "if (!existingPet.isNew() && !pet.isNew() && Objects.equals(existingPet.getId(), pet.getId())) {"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/Owner.java",
+                        "needle": "if (!pet.isNew()) {"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/Owner.java",
+                        "needle": "if (!ignoreNew || !pet.isNew()) {"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/Owner.java",
+                        "needle": ".append(\"new\", this.isNew())"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+                        "needle": "if (StringUtils.hasText(pet.getName()) && pet.isNew() && owner.getPet(pet.getName(), true) != null) {"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java",
+                        "needle": "if (pet.isNew() && pet.getType() == null) {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-pet-validator",
+            "surface": "references",
+            "note": "Search: git grep -nw PetValidator. 5 lines: the declaration, three sites and a Javadoc link.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java",
+                "needle": "public class PetValidator implements Validator {",
+                "symbol": "PetValidator"
+            },
+            "expect": {
+                "exact_count": 3,
+                "known_sites": [
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+                        "needle": "dataBinder.setValidator(new PetValidator());"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/owner/PetValidatorTests.java",
+                        "needle": "private PetValidator petValidator;"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/owner/PetValidatorTests.java",
+                        "needle": "petValidator = new PetValidator();"
+                    }
+                ],
+                "optional_sites": [
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/owner/PetValidatorTests.java",
+                        "needle": "* Test class for {@link PetValidator}"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-owner-repository",
+            "surface": "references",
+            "note": "Three controllers get it through the constructor, three tests replace it by a mock, two have it injected into a field. Search: git grep -nw OwnerRepository. 14 lines, one of them the declaration.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerRepository.java",
+                "needle": "public interface OwnerRepository extends JpaRepository<Owner, Integer> {",
+                "symbol": "OwnerRepository"
+            },
+            "expect": {
+                "exact_count": 13,
+                "known_sites": [
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+                        "needle": "private final OwnerRepository owners;"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+                        "needle": "public OwnerController(OwnerRepository owners) {"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+                        "needle": "private final OwnerRepository owners;"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+                        "needle": "public PetController(OwnerRepository owners, PetTypeRepository types) {"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java",
+                        "needle": "private final OwnerRepository owners;"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java",
+                        "needle": "public VisitController(OwnerRepository owners) {"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/PetClinicConcurrencyTests.java",
+                        "needle": "import org.springframework.samples.petclinic.owner.OwnerRepository;"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/PetClinicConcurrencyTests.java",
+                        "needle": "private OwnerRepository ownerRepository;"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java",
+                        "needle": "private OwnerRepository owners;"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/owner/PetControllerTests.java",
+                        "needle": "private OwnerRepository owners;"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/owner/VisitControllerTests.java",
+                        "needle": "private OwnerRepository owners;"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/service/ClinicServiceTests.java",
+                        "needle": "import org.springframework.samples.petclinic.owner.OwnerRepository;"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/service/ClinicServiceTests.java",
+                        "needle": "protected OwnerRepository owners;"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-pet-add-visit",
+            "surface": "references",
+            "note": "Owner has an addVisit with two parameters, called in VisitController and in a test. Search: git grep -nw addVisit. 6 lines.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/Pet.java",
+                "needle": "public void addVisit(Visit visit) {",
+                "symbol": "addVisit"
+            },
+            "expect": {
+                "exact_count": 2,
+                "known_sites": [
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/Owner.java",
+                        "needle": "pet.addVisit(visit);"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java",
+                        "needle": "pet.addVisit(visit);"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-set-last-name",
+            "surface": "references",
+            "note": "Declared in Person, called on Person, Owner and Vet; only tests call it by name. Search: git grep -nw setLastName. 10 lines, one of them the declaration.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/model/Person.java",
+                "needle": "public void setLastName(String lastName) {",
+                "symbol": "setLastName"
+            },
+            "expect": {
+                "exact_count": 9,
+                "known_sites": [
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/model/ValidatorTests.java",
+                        "needle": "person.setLastName(\"smith\");"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/model/ValidatorTests.java",
+                        "needle": "person.setLastName(\"\");"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java",
+                        "needle": "george.setLastName(\"Franklin\");"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java",
+                        "needle": "owner.setLastName(\"Doe\");"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/service/ClinicServiceTests.java",
+                        "needle": "owner.setLastName(\"Schultz\");"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/service/ClinicServiceTests.java",
+                        "needle": "owner.setLastName(newLastName);"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/vet/VetControllerTests.java",
+                        "needle": "james.setLastName(\"Carter\");"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/vet/VetControllerTests.java",
+                        "needle": "helen.setLastName(\"Leary\");"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/vet/VetTests.java",
+                        "needle": "vet.setLastName(\"Beeblebrox\");"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-find-all-vets",
+            "surface": "references",
+            "note": "The overload without a parameter. Three test methods have the name findAll as well. Search: git grep -nw findAll. 16 lines: two declarations, three test methods, two calls with a Pageable, nine sites.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/vet/VetRepository.java",
+                "needle": "Collection<Vet> findAll() throws DataAccessException;",
+                "symbol": "findAll"
+            },
+            "expect": {
+                "exact_count": 9,
+                "known_sites": [
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/vet/VetController.java",
+                        "needle": "vets.getVetList().addAll(this.vetRepository.findAll());"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/service/ClinicServiceTests.java",
+                        "needle": "Collection<Vet> vets = this.vets.findAll();"
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/vet/VetControllerTests.java",
+                        "needle": "given(this.vets.findAll()).willReturn(Lists.newArrayList(james(), helen()));"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/MySqlIntegrationTests.java",
+                        "needle": "vets.findAll();",
+                        "lines": 2
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/PetClinicIntegrationTests.java",
+                        "needle": "vets.findAll();",
+                        "lines": 2
+                    },
+                    {
+                        "file": "src/test/java/org/springframework/samples/petclinic/PostgresIntegrationTests.java",
+                        "needle": "vets.findAll();",
+                        "lines": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-person",
+            "surface": "implementation",
+            "note": "Both are entities.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/model/Person.java",
+                "needle": "public class Person extends BaseEntity {",
+                "symbol": "Person"
+            },
+            "expect": {
+                "exact_count": 2,
+                "implementations": [
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/Owner.java",
+                        "needle": "public class Owner extends Person {"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/vet/Vet.java",
+                        "needle": "public class Vet extends Person {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "parents-vet",
+            "surface": "multi-parent",
+            "note": "One level up only: Person extends BaseEntity, which is no direct parent.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/vet/Vet.java",
+                "needle": "public class Vet extends Person {",
+                "symbol": "Vet"
+            },
+            "expect": {
+                "exact_count": 1,
+                "extends_count": 1,
+                "implements_count": 0,
+                "implementations": [
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/model/Person.java",
+                        "needle": "public class Person extends BaseEntity {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-load-pet-with-visit",
+            "surface": "call_hierarchy",
+            "note": "A model attribute method: the framework calls it before each handler of the controller. The petId is an int, so getPet is the overload over Integer; addVisit is the method of Pet.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java",
+                "needle": "public Visit loadPetWithVisit(@PathVariable(\"ownerId\") int ownerId, @PathVariable(\"petId\") int petId,",
+                "symbol": "loadPetWithVisit"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerRepository.java",
+                        "needle": "Optional<Owner> findById(Integer id);"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/Owner.java",
+                        "needle": "public Pet getPet(Integer id) {"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/Pet.java",
+                        "needle": "public void addVisit(Visit visit) {"
+                    }
+                ],
+                "must_not_include": [
+                    "public void addVisit(Integer petId, Visit visit) {",
+                    "public Pet getPet(String name) {"
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-update-pet-details",
+            "surface": "call_hierarchy",
+            "note": "Two of the four are inherited: getId from BaseEntity, setName from NamedEntity.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+                "needle": "private void updatePetDetails(Owner owner, Pet pet) {",
+                "symbol": "updatePetDetails"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/model/BaseEntity.java",
+                        "needle": "public Integer getId() {"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/Owner.java",
+                        "needle": "public Pet getPet(Integer id) {"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/model/NamedEntity.java",
+                        "needle": "public void setName(String name) {"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/Owner.java",
+                        "needle": "public void addPet(Pet pet) {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-process-find-form",
+            "surface": "call_hierarchy",
+            "note": "A route handler. addPaginationModel is the method of this controller; VetController has one of the same name.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+                "needle": "public String processFindForm(@RequestParam(defaultValue = \"1\") int page, Owner owner, BindingResult result,",
+                "symbol": "processFindForm"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/model/Person.java",
+                        "needle": "public String getLastName() {"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+                        "needle": "private Page<Owner> findPaginatedForOwnersLastName(int page, String lastname) {"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+                        "needle": "private String addPaginationModel(int page, Model model, Page<Owner> paginated) {"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/model/BaseEntity.java",
+                        "needle": "public Integer getId() {"
+                    }
+                ],
+                "must_not_include": [
+                    "vet/VetController.java"
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-incoming-find-pet-types",
+            "surface": "call_hierarchy",
+            "note": "Two classes that get the repository injected; the tests call it too.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/PetTypeRepository.java",
+                "needle": "List<PetType> findPetTypes();",
+                "symbol": "findPetTypes"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+                        "needle": "return this.types.findPetTypes();"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/owner/PetTypeFormatter.java",
+                        "needle": "Collection<PetType> findPetTypes = this.types.findPetTypes();"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-incoming-specialties-internal",
+            "surface": "call_hierarchy",
+            "note": "Three methods of the same class.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/vet/Vet.java",
+                "needle": "protected Set<Specialty> getSpecialtiesInternal() {",
+                "symbol": "getSpecialtiesInternal"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/vet/Vet.java",
+                        "needle": "return getSpecialtiesInternal().stream()"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/vet/Vet.java",
+                        "needle": "return getSpecialtiesInternal().size();"
+                    },
+                    {
+                        "file": "src/main/java/org/springframework/samples/petclinic/vet/Vet.java",
+                        "needle": "getSpecialtiesInternal().add(specialty);"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hover-update-pet-details",
+            "surface": "hover",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+                "needle": "updatePetDetails(owner, pet);",
+                "symbol": "updatePetDetails"
+            },
+            "expect": {
+                "contains": "Updates the pet details if it exists or adds a new pet to the owner."
+            }
+        },
+        {
+            "id": "hover-get-pet-ignore-new",
+            "surface": "hover",
+            "note": "The overload with two parameters. The first sentence of its comment also stands above the overload with a String, so the text is that of the parameter the other one does not have.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+                "needle": "if (StringUtils.hasText(pet.getName()) && pet.isNew() && owner.getPet(pet.getName(), true) != null) {",
+                "symbol": "getPet"
+            },
+            "expect": {
+                "contains": "whether to ignore new pets (pets that are not saved yet)"
+            }
+        },
+        {
+            "id": "hover-entity-utils-get-by-id",
+            "surface": "hover",
+            "note": "A static generic method of a test helper.",
+            "from": {
+                "file": "src/test/java/org/springframework/samples/petclinic/service/ClinicServiceTests.java",
+                "needle": "Vet vet = EntityUtils.getById(vets, Vet.class, 3);",
+                "symbol": "getById"
+            },
+            "expect": {
+                "contains": "Look up the entity of the given class with the given id in the given collection."
+            }
+        },
+        {
+            "id": "hover-locale-resolver-bean",
+            "surface": "hover",
+            "note": "A bean method of a configuration class; no line of the repository calls it, so it is asked at its declaration.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/system/WebConfiguration.java",
+                "needle": "public LocaleResolver localeResolver() {",
+                "symbol": "localeResolver"
+            },
+            "expect": {
+                "contains": "Defaults to English if nothing is specified."
+            }
+        },
+        {
+            "id": "hover-cache-configuration",
+            "surface": "hover",
+            "note": "A configuration class that nothing names; asked at its declaration.",
+            "from": {
+                "file": "src/main/java/org/springframework/samples/petclinic/system/CacheConfiguration.java",
+                "needle": "class CacheConfiguration {",
+                "symbol": "CacheConfiguration"
+            },
+            "expect": {
+                "contains": "Enables caching. The caches and their Caffeine settings, including statistics, are set"
+            }
+        }
+    ]
+}
