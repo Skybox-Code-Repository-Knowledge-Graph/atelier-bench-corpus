@@ -1,0 +1,66 @@
+name: real
+
+# Checks the keys of the pinned repositories (bench/real), all of them, on every pull request that changes
+# them, the scorer or this file: each needle against the tree at the pinned commit, each verdict, and what
+# the coverage files of a language say together. No tool runs here and no secret is used. The scores are
+# in score-tools.yml.
+#
+# real-keys is to be a required check, so it runs on every pull request and passes at once on the others.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: real-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  keys:
+    name: real-keys
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # HEAD of a pull request is its merge commit, whose first parent is main without the change.
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 2
+
+      # A git that fails counts as a change, so an error never skips the check. A push to main always checks.
+      - name: Can the change decide a verdict
+        id: change
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && git diff --quiet HEAD^1 HEAD -- bench/real bench/score .github/workflows/real.yml; then
+            echo "Nothing under bench/real or bench/score changes: the keys stand as they were checked."
+            echo "check=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "check=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Node 22
+        if: steps.change.outputs.check == 'yes'
+        uses: actions/setup-node@v7.0.0
+        with:
+          node-version: "22"
+
+      # One directory per repository and pinned commit. A cache of older pins still holds the trees whose pin
+      # stands; check.mjs fetches the others, and refuses a tree that is not at the pinned commit.
+      - name: Cache the trees at their pinned commits
+        if: steps.change.outputs.check == 'yes'
+        uses: actions/cache@v6.1.0
+        with:
+          path: ${{ runner.temp }}/real
+          key: real-trees-${{ hashFiles('bench/real/repos.json') }}
+          restore-keys: real-trees-
+
+      - name: Check every key and every coverage file
+        if: steps.change.outputs.check == 'yes'
+        run: node bench/real/check.mjs --trees "$RUNNER_TEMP/real"

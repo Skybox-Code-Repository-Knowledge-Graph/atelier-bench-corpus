@@ -29,16 +29,20 @@ task file quotes the lines its needles need, and nothing more.
 - **Held out only up to a version.** Where the table says yes, there is no record of the repository's use in
   developing skybox up to 0.10.0 (checked 2026-12-23). From publication on the tasks are public, so a later
   version is not measured blind here.
-- **Not a seventh lane.** The files are not in `bench/matrix.json` and have no grade.
+- **Not a seventh lane.** The files are not in `bench/matrix.json`, and the lane checklist does not grade them.
+  They have a profile and grade words of their own, in [`GRADING.md`](GRADING.md).
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `repos.json` | Name, URL, commit, licence and licence files of each repository |
+| `repos.json` | Name, language, URL, commit, licence and licence files of each repository |
 | `<name>/bench/tasks.json` | The tasks, in the lanes' format. `notes` states the counting rules that file uses |
+| `<name>/bench/coverage.json` | Which constructs of the language the tasks ask about |
+| `constructs.json` | The constructs of a language that its sets should reach, from its documentation. Vue and Java so far |
+| `GRADING.md` | How the sets of a language are graded |
 | `fetch.mjs` | Fetches one repository at its commit and lays its task file over it |
-| `check.mjs` | Checks every task file against its repository |
+| `check.mjs` | Checks every task file against its repository, and the coverage file where there is one |
 | `test/` | Tests of the two scripts, on a small git repository made on the spot. No network |
 
 ## Score a tool
@@ -145,6 +149,7 @@ servers of `koel` and `mybatis` run in this job alone.
 
 ```
 node bench/real/check.mjs                  # fetches all of them
+node bench/real/check.mjs --trees /tmp/real # the same, and keeps the trees there for the next time
 node bench/real/check.mjs --name express
 node bench/real/check.mjs --name express --root /tmp/express
 ```
@@ -166,4 +171,13 @@ For each file it checks that:
   asked from;
 - a hover text has at least 20 characters, not counting spaces around it, stands in a source file of
   the repository, and is not on the line the question is asked from;
-- everything in `must_not_include` stands in a source file of the repository, or is in a path.
+- everything in `must_not_include` stands in a source file of the repository, or is in a path;
+- the coverage file, where the set has one, agrees with the key and with the list of its language
+  ([`GRADING.md`](GRADING.md#the-coverage-file)).
+
+For each language it checks that its sets cover the list together, and without `--name` that the directories here
+and `repos.json` name the same sets. It prints the figures `GRADING.md` asks for: the largest share of the
+tasks that one directory and one file have, and how many tasks exclude a look-alike.
+
+The job `real-keys` of the `real` workflow checks all sets on every pull request that changes `bench/real`,
+`bench/score` or the workflow, and passes at once on the others. It is the one to make a required check.
