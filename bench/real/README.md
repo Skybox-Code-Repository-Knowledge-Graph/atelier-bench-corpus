@@ -1,10 +1,10 @@
 # Real repositories
 
 Open-source repositories, each pinned to a commit, with tasks keyed by hand from its own tree (issue
-#242; issue #271 adds Vue and Java, which no lane covers, and issue #278 a second Java repository, a
-Spring application). The six lanes were written for this corpus, around known-hard resolution problems.
-These repositories were not, so a tool that does well on a lane and badly here has a gap the lanes do
-not show.
+#242; issue #271 adds Vue and Java, which no lane covers, and issue #278 a second repository for each: a
+Spring application and a Vue application with Pinia and a generated route table). The six lanes were
+written for this corpus, around known-hard resolution problems. These repositories were not, so a tool that
+does well on a lane and badly here has a gap the lanes do not show.
 
 | Name | Language | Repository | Commit | Licence (SPDX) | Licence file | Held out for skybox |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -18,6 +18,7 @@ not show.
 | `koel` | vue | [koel/koel](https://github.com/koel/koel) | `1cd9caa89911ddf6d781d5bed38111158c590b45` | MIT | `LICENSE.md` | yes |
 | `mybatis` | java | [mybatis/mybatis-3](https://github.com/mybatis/mybatis-3) | `73a0c5d4d403efe0875c824a18717037966309ad` | Apache-2.0 | `LICENSE` | yes |
 | `petclinic` | java | [spring-projects/spring-petclinic](https://github.com/spring-projects/spring-petclinic) | `3be767b4d6ebde5e331302c546d31a3e6884737c` | Apache-2.0 | `LICENSE.txt` | yes |
+| `soybean-admin` | vue | [soybeanjs/soybean-admin](https://github.com/soybeanjs/soybean-admin) | `af8c2d7a8474920a502bfd9a4aa481fb98790b61` | MIT | `LICENSE` | yes |
 
 `repos.json` holds the same table for the scripts. No source of these repositories is kept here: a
 task file quotes the lines its needles need, and nothing more.
@@ -30,7 +31,7 @@ task file quotes the lines its needles need, and nothing more.
   decision on that issue: "Every repository on the list was already indexed in an earlier skybox query-quality audit. skybox scores here are reported with that label. The stock language servers and codebase-memory-mcp are unaffected. Questions where skybox must be measured blind belong to #241."
 - **Held out only up to a version.** Where the table says yes, there is no record of the repository's use in
   developing skybox up to 0.10.0 for `koel` and `mybatis` (checked 2026-12-23) and up to 0.12.0 for
-  `petclinic` (checked 2026-12-24). From publication on the tasks are public, so a later version is not
+  `petclinic` and `soybean-admin` (checked 2026-12-24). From publication on the tasks are public, so a later version is not
   measured blind here.
 - **Not a seventh lane.** The files are not in `bench/matrix.json`, and the lane checklist does not grade them.
   They have a profile and grade words of their own, in [`GRADING.md`](GRADING.md).

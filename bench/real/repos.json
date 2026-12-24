@@ -8,5 +8,6 @@
     { "name": "laravel-rust-demo", "language": "rust", "url": "https://github.com/jonasvanderhaegen/laravel-rust-demo-app-with-spatie-crates.git", "commit": "038046628667b8173a3fe71f1c0f2581ab76adb0", "licence": "MIT", "licence_files": ["LICENSE.md"], "held_out_for_skybox": false },
     { "name": "koel", "language": "vue", "url": "https://github.com/koel/koel.git", "commit": "1cd9caa89911ddf6d781d5bed38111158c590b45", "licence": "MIT", "licence_files": ["LICENSE.md"], "held_out_for_skybox": true },
     { "name": "mybatis", "language": "java", "url": "https://github.com/mybatis/mybatis-3.git", "commit": "73a0c5d4d403efe0875c824a18717037966309ad", "licence": "Apache-2.0", "licence_files": ["LICENSE"], "held_out_for_skybox": true },
-    { "name": "petclinic", "language": "java", "url": "https://github.com/spring-projects/spring-petclinic.git", "commit": "3be767b4d6ebde5e331302c546d31a3e6884737c", "licence": "Apache-2.0", "licence_files": ["LICENSE.txt"], "held_out_for_skybox": true }
+    { "name": "petclinic", "language": "java", "url": "https://github.com/spring-projects/spring-petclinic.git", "commit": "3be767b4d6ebde5e331302c546d31a3e6884737c", "licence": "Apache-2.0", "licence_files": ["LICENSE.txt"], "held_out_for_skybox": true },
+    { "name": "soybean-admin", "language": "vue", "url": "https://github.com/soybeanjs/soybean-admin.git", "commit": "af8c2d7a8474920a502bfd9a4aa481fb98790b61", "licence": "MIT", "licence_files": ["LICENSE"], "held_out_for_skybox": true }
 ]
