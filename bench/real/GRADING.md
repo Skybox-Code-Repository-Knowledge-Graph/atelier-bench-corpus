@@ -14,8 +14,9 @@ directory made by `node bench/real/fetch.mjs --name <name> --out <tree>`.
 
 ## The grade words
 
-A grade is written with the prefix and with the sets it covers, as in "real-S (vue: koel) at `<commit>`".
-Never write a bare S for a real set, and never put the two kinds of grade in one column.
+A grade is written with the prefix, the sets it covers and the number of deliberate gaps, as in
+"real-S (vue: koel; 3 gaps) at `<commit>`". Never write a bare S for a real set, and never put the two kinds
+of grade in one column.
 
 | Grade | Rule |
 | --- | --- |
@@ -36,15 +37,16 @@ anything about a tool.
 ## 1. The set (each set of the language)
 
 - [ ] **1.1 The key is checked at the pinned commit on every pull request that touches it.** `real-keys`
-      (`.github/workflows/real.yml`) is a required check, and it passed on the last pull request that
-      changed `bench/real/<name>/`.
+      (`.github/workflows/real.yml`), which checks all sets, is a required check, and it passed on the last
+      pull request that changed `bench/real/<name>/`.
       *Evidence:* the link to that run, and `real-keys` in the output of
       `gh api repos/{owner}/{repo}/branches/main --jq .protection.required_status_checks.contexts`.
 - [ ] **1.2 The licence allows it.** The licence file at the pinned commit is the one `repos.json` names: MIT,
       BSD or Apache-2.0. The set quotes needles and hover texts and holds no other source.
       *Evidence:* the first lines of `git -C <tree> show HEAD:<licence file>`, and the files under
       `git ls-files bench/real/<name>`: the key and the coverage file, nothing else.
-- [ ] **1.3 The five surfaces are asked**: definition, references, implementation, call_hierarchy and hover.
+- [ ] **1.3 The set has at least 30 tasks and asks all five surfaces**: definition, references, implementation,
+      call_hierarchy and hover.
       *Evidence:* the line `node bench/real/check.mjs --name <name>` prints, with the count per surface.
 - [ ] **1.4 The notes define every kind and every count.** Each `kind` in the key, and each surface whose key
       states a count or a list, has a sentence in `notes` that lets a stranger arrive at the same number: what
@@ -63,13 +65,19 @@ node -p 'const kinds = (v) => v && typeof v === "object" ? [...(typeof v.kind ==
 `check.mjs` proves that a needle is on one line and that the key can be scored. It cannot tell a right answer
 from a wrong one. These boxes are read by people.
 
-- [ ] **2.1 Every key was confirmed by a blind second reader**, who wrote no key of the set. The reader got
-      `notes` and, of each task, `id`, `surface` and `from`, with its `kind` where it has one; not `expect`, and
-      not `note`, which often gives the answer away. They wrote down their own answer from the tree before
-      they opened the key. A disagreement was settled by reading the tree, and a changed key was read again.
-      *Evidence:* the reader's list, one line per id with their answer and "same" or "differs"; for each that
-      differs, the line of the tree that settled it; the commit of the key they read. A task added or changed
-      after that commit (`git diff <that commit> HEAD -- bench/real/<name>/bench/tasks.json`) is on a list of its own.
+- [ ] **2.1 Every key was confirmed by a blind second reader**, who wrote no key of the set. The author makes the
+      reader's copy. It numbers the tasks and gives of each `surface`, `from` and, where it has one, `kind`; not
+      `id`, `note` or `expect`. It gives `notes` without any sentence that answers a task ("the answer is the
+      registration in app.ts"): notes state rules, and what must stay in them although it answers one is
+      struck from the copy. The reader wrote down their own answers from the tree before they opened the key. A
+      disagreement was settled by reading the tree, and a changed key was read again.
+      A set that was in the tree before this profile (`0c6795a`) and was read blind with ids and full `notes` stays
+      read, except the tasks whose id or notes give the answer away. Those are read again from a copy as above.
+      *Evidence:* the reader's copy and list, one line per number with the task id, their answer and "same" or
+      "differs"; for each that differs, the line of the tree that settled it; the sentences struck from
+      `notes`; the commit of the key they read. For an older set, the tasks that were read again, and that the
+      other ids and `notes` were looked through for answers. A task added or changed after that commit
+      (`git diff <that commit> HEAD -- bench/real/<name>/bench/tasks.json`) is on a list of its own.
 - [ ] **2.2 Every `must_not_include` is a real look-alike**: something a search for the bare name would return.
       *Evidence:* each entry with its file and line, and what it has in common with the asked name.
 - [ ] **2.3 No key was bent to an answer.** The tree is the only source of a key, and no tool that navigates
@@ -84,31 +92,42 @@ from a wrong one. These boxes are read by people.
       task, a deliberate gap with its reason, or an absence with the search that found nothing, and every set
       has its [`coverage.json`](#the-coverage-file). A task sits on the construct it is listed under. A gap says
       why no fair key can be written (the declaration is in a dependency, two readers can defend two answers).
-      That nobody has written one yet is no reason.
-      *Evidence:* `check.mjs` passes for each set without the note "no coverage.json yet"; its line for the
-      language, copied into the grade with every gap and every construct in no tree; each absence searched again.
-- [ ] **3.2 Depth.** Over the sets together at least 40 definition, 12 resolution, 10 references, 5
-      implementation, 4 hover and 3 call_hierarchy tasks. These are the floors of D.1 in the checklist for the
-      surfaces a real set asks. All six lanes met them in their grades of record.
-      *Evidence:* the sums of the counts `check.mjs` prints.
+      That nobody has written one yet is no reason. Gaps are at most 20% of the constructs that a tree of the
+      language holds, and their number stands beside the grade.
+      *Evidence:* the notes `check.mjs` prints for the language, with no set "without a coverage.json"; for each
+      construct with a task, one task id and the line that carries the construct; each gap with "accepted" or
+      "refused" and why, where one refused gap leaves the box open; each absence searched again in every tree.
+- [ ] **3.2 Depth.** Over the sets together at least 95 tasks, among them 40 definition, 12 resolution, 10
+      references, 5 implementation, 4 hover and 3 call_hierarchy. These are the total and the floors of D.1 in the
+      checklist, for the surfaces a real set asks. All six lanes met them in their grades of record.
+      *Evidence:* the first note `check.mjs` prints for the language.
 - [ ] **3.3 Spread.** In each set at most 25% of the tasks are asked from one directory, at most 15% from one
-      file, and at most 25% are about one feature: a component with its children, or a class with its
-      subtypes and callers, whatever directory they stand in. In a repository with more than half of its source
-      files in one directory the first limit does not apply, the other two do.
+      file, and at most 25% are about one feature. In a repository with more than half of its source files in
+      one directory the first limit does not apply, the other two do.
+      A feature is a component with the components that only it uses, or a class with its subtypes. A task counts to
+      the feature that holds the declaration it is answered by; for references and call_hierarchy that is
+      the asked declaration. In koel `def-exposed-method` counts to the equalizer, because its answer is in
+      `EqualizerBands.vue`. `def-renamed-import` does not: it is asked in `EqualizerHeader.vue` and answered in
+      `config/audio.ts`.
       The most concentrated lanes ask 23% from one directory (typescript, 34 of 147) and 14% from one file
       (python, 19 of 137), counted at `0c6795a`.
       *Evidence:* the note `check.mjs` prints with both shares, and the largest feature with the ids counted to it.
-- [ ] **3.4 The surfaces are the ones the language's stock server has.** [The table below](#tool-surface) has a
-      row for the language, its version is that of `bench/adapters/lsp/servers/`, and each framework extractor
-      it names has a task or a gap with a reason.
+- [ ] **3.4 Tool surface.** [The table below](#tool-surface) has a row for the language, its version is that of
+      `bench/adapters/lsp/servers/`, and each framework extractor it names has a task or a gap with a reason.
+      The surfaces a set must ask are the five of 1.3. What the server has beyond them is listed there and
+      need not be asked.
       *Evidence:* the row, the `version` in the server's file, and the task ids.
+- [ ] **3.5 Look-alikes.** In each set every resolution task and at least 40% of the definition tasks exclude a
+      real look-alike (2.2) by `must_not_include`. 40% is the lowest share among the nine sets at `0c6795a`
+      (mybatis, 6 of 15). In the lanes it runs from 3% (go, 2 of 63) to 24% (python, 18 of 75).
+      *Evidence:* the note `check.mjs` prints with both shares.
 
 ## 4. The grader
 
-- [ ] **4.1 The grader wrote no key of any set of the language**, and corrected none. They may have been the
-      second reader of 2.1.
-      *Evidence:* who wrote the keys, from the pull requests that added or changed them, and the grader's own
-      statement. The author field of a commit does not settle it.
+- [ ] **4.1 The grader is neither an author nor the reader.** They wrote and corrected no key of any set of the
+      language, and they were not the second reader of 2.1.
+      *Evidence:* who wrote the keys, from the pull requests that added or changed them, who read them, and the
+      grader's own statement. The author field of a commit does not settle it.
 - [ ] **4.2 The grader read at least 20 keys of their own choice against the tree**, all kinds of surface
       among them, and at least 5 in each set. The lanes were graded on 16 to 21.
       *Evidence:* the ids, each with the lines read.
@@ -117,7 +136,7 @@ from a wrong one. These boxes are read by people.
 
 ## The construct lists
 
-[`constructs.json`](constructs.json) has a list for Vue and one for Java, 51 constructs each. They were taken
+[`constructs.json`](constructs.json) has a list for Vue, 52 constructs, and one for Java, 53. They were taken
 from the documentation of the languages, page by page, and not from koel or mybatis: the Vue guide and API
 reference, and the Java Language Specification for Java SE 25, with two entries from the API documentation of
 `java.base` for what a string or a proxy reaches at run time. `source` is the page or section.
@@ -126,15 +145,6 @@ A construct is on a list when it lets one place in the code name something decla
 is this declared" or "who uses it" has an answer a reader can point to. What has no such answer is left out: lifecycle
 hooks, `$event`, built-in components, operators. So is what the script language does by itself in a Vue
 file (a class, a renamed import): TypeScript's own list would hold it.
-
-`ask` says who can be asked:
-
-- `name`: the thing asked about is declared under a name of its own, which a symbol index can hold. A tool
-  that takes nothing but a name can be asked, and so can one that takes a position. (19 for Vue, 12 for Java.)
-- `position`: only a file and a position state the question. The thing has no declared name (a string, a keyword, a
-  default), its name means something only there (a local, a slot prop, a type parameter), or the name alone
-  does not choose (an overload, an override). A lookup by name can fail such a task without being wrong
-  about the name. (32 for Vue, 39 for Java.)
 
 Frameworks are not on the lists, apart from the two libraries the Vue guide itself gives a chapter: the router
 and Pinia. Components registered by a build plugin, or the routes and beans of Spring, go under `beyond` in the
@@ -145,14 +155,14 @@ pull request that gives the page of the documentation, never because a construct
 
 ## The coverage file
 
-`bench/real/<name>/bench/coverage.json` is written by the author of the set:
+`bench/real/<name>/bench/coverage.json` is written by the author of the set. The language is the one its entry
+in `repos.json` states.
 
 ```json
 {
-    "language": "vue",
     "constructs": {
         "slot-named": { "tasks": ["def-named-slot"] },
-        "attribute-fallthrough": { "gap": "the attribute has no declaration to key" },
+        "css-module": { "gap": "one class, declared in two style blocks: two readers can defend either" },
         "jsx": { "absent": "git ls-files '*.tsx' '*.jsx' prints nothing" }
     },
     "beyond": {
@@ -161,10 +171,14 @@ pull request that gives the page of the documentation, never because a construct
 }
 ```
 
-Each construct has exactly one of `tasks`, `gap` and `absent`. `beyond` holds the tasks about something the list does not
-have. `check.mjs` reports an id that is no task of the set, a task the file does not name, a construct that is not on
-the list, and one that no set of the language mentions. A second set may therefore leave out what the first
-one covers. A set without the file still passes, with a note.
+Each construct has exactly one of `tasks`, `gap` and `absent`. `beyond` holds the tasks about something the list does
+not have. `check.mjs` reports an id that is no task of the set, a task the file does not name, a task named under
+more than three constructs, and a construct that is not on the list.
+
+Then it reads the files of a language together. A set may leave out a construct that another set asks or gives as
+a gap. One that no set asks or gives as a gap must be `absent` in every set that has a file, since each tree needs its
+own search. A set without the file still passes, with a note, and until every set has one the absences are not
+counted as "in no tree".
 
 ## Tool surface
 

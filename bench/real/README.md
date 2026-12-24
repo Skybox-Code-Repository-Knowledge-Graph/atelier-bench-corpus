@@ -36,15 +36,14 @@ task file quotes the lines its needles need, and nothing more.
 
 | Path | What it is |
 | --- | --- |
-| `repos.json` | Name, URL, commit, licence and licence files of each repository |
+| `repos.json` | Name, language, URL, commit, licence and licence files of each repository |
 | `<name>/bench/tasks.json` | The tasks, in the lanes' format. `notes` states the counting rules that file uses |
-| `<name>/bench/coverage.json` | Which constructs of the language the tasks ask about. |
+| `<name>/bench/coverage.json` | Which constructs of the language the tasks ask about |
 | `constructs.json` | The constructs of a language that its sets should reach, from its documentation. Vue and Java so far |
 | `GRADING.md` | How the sets of a language are graded |
 | `fetch.mjs` | Fetches one repository at its commit and lays its task file over it |
 | `check.mjs` | Checks every task file against its repository, and the coverage file where there is one |
-| `touched.mjs` | Says which sets a pull request touches |
-| `test/` | Tests of the three scripts, on a small git repository made on the spot. No network |
+| `test/` | Tests of the two scripts, on a small git repository made on the spot. No network |
 
 ## Score a tool
 
@@ -150,6 +149,7 @@ servers of `koel` and `mybatis` run in this job alone.
 
 ```
 node bench/real/check.mjs                  # fetches all of them
+node bench/real/check.mjs --trees /tmp/real # the same, and keeps the trees there for the next time
 node bench/real/check.mjs --name express
 node bench/real/check.mjs --name express --root /tmp/express
 ```
@@ -175,8 +175,9 @@ For each file it checks that:
 - the coverage file, where the set has one, agrees with the key and with the list of its language
   ([`GRADING.md`](GRADING.md#the-coverage-file)).
 
-It also prints the largest share of the tasks that one directory and one file have.
+For each language it checks that its sets cover the list together, and without `--name` that the directories here
+and `repos.json` name the same sets. It prints the figures `GRADING.md` asks for: the largest share of the
+tasks that one directory and one file have, and how many tasks exclude a look-alike.
 
-The `real` workflow runs it on every pull request, for the sets the pull request touches: those with a changed file or
-a changed entry in `repos.json`, and all of them when the check itself changes (`touched.mjs` has the list). The job to
-make a required check is `real-keys`, which passes when every touched set does and when none is touched.
+The job `real-keys` of the `real` workflow checks all sets on every pull request that changes `bench/real`,
+`bench/score` or the workflow, and passes at once on the others. It is the one to make a required check.

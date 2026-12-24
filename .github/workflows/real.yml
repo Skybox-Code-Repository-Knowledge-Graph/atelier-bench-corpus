@@ -1,11 +1,11 @@
 name: real
 
-# Checks the keys of the pinned repositories (bench/real) on every pull request that touches them: each
-# needle against the tree at the pinned commit, each verdict, and the coverage file. No tool runs here
-# and no secret is used. The scores are in score-tools.yml.
+# Checks the keys of the pinned repositories (bench/real), all of them, on every pull request that changes
+# them, the scorer or this file: each needle against the tree at the pinned commit, each verdict, and what
+# the coverage files of a language say together. No tool runs here and no secret is used. The scores are
+# in score-tools.yml.
 #
-# real-keys is the one to make a required check. It runs on every pull request, also where no set is
-# touched, so a pull request never waits for a check that does not start.
+# real-keys is to be a required check, so it runs on every pull request and passes at once on the others.
 
 on:
   push:
@@ -24,79 +24,43 @@ defaults:
     shell: bash
 
 jobs:
-  touched:
-    name: real-touched
+  keys:
+    name: real-keys
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      sets: ${{ steps.touched.outputs.sets }}
+    timeout-minutes: 15
     steps:
-      # HEAD is the merge commit of the pull request, or the commit pushed to main. Its first parent is main without the change.
+      # HEAD of a pull request is its merge commit, whose first parent is main without the change.
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 2
 
-      - name: Node 22
-        uses: actions/setup-node@v7.0.0
-        with:
-          node-version: "22"
-
-      - name: Which sets are touched
-        id: touched
+      # A git that fails counts as a change, so an error never skips the check. A push to main always checks.
+      - name: Can the change decide a verdict
+        id: change
         run: |
-          sets="$(node bench/real/touched.mjs --base HEAD^1)"
-          echo "$sets"
-          echo "sets=$sets" >> "$GITHUB_OUTPUT"
-
-  key:
-    name: real-key (${{ matrix.set.name }})
-    needs: touched
-    if: needs.touched.outputs.sets != '[]'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        set: ${{ fromJSON(needs.touched.outputs.sets) }}
-    env:
-      REPO: ${{ matrix.set.name }}
-    steps:
-      - uses: actions/checkout@v7.0.1
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && git diff --quiet HEAD^1 HEAD -- bench/real bench/score .github/workflows/real.yml; then
+            echo "Nothing under bench/real or bench/score changes: the keys stand as they were checked."
+            echo "check=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "check=yes" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Node 22
+        if: steps.change.outputs.check == 'yes'
         uses: actions/setup-node@v7.0.0
         with:
           node-version: "22"
 
-      # One entry per pinned commit, so it never goes stale. The copy of the key in it may be old:
-      # check.mjs does not read it, and refuses a tree that is not the pinned commit.
-      - name: Cache the tree at its pinned commit
-        id: tree
+      # One directory per repository and pinned commit. A cache of older pins still holds the trees whose pin
+      # stands; check.mjs fetches the others, and refuses a tree that is not at the pinned commit.
+      - name: Cache the trees at their pinned commits
+        if: steps.change.outputs.check == 'yes'
         uses: actions/cache@v6.1.0
         with:
-          path: ${{ runner.temp }}/real/${{ matrix.set.name }}
-          key: real-${{ matrix.set.name }}-${{ matrix.set.commit }}
+          path: ${{ runner.temp }}/real
+          key: real-trees-${{ hashFiles('bench/real/repos.json') }}
+          restore-keys: real-trees-
 
-      - name: Fetch the repository by the SHA of that commit
-        if: steps.tree.outputs.cache-hit != 'true'
-        run: node bench/real/fetch.mjs --name "$REPO" --out "$RUNNER_TEMP/real/$REPO"
-
-      - name: Check the key and the coverage file
-        run: node bench/real/check.mjs --name "$REPO" --root "$RUNNER_TEMP/real/$REPO"
-
-  keys:
-    name: real-keys
-    needs: [touched, key]
-    if: always()
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    env:
-      TOUCHED: ${{ needs.touched.result }}
-      SETS: ${{ needs.touched.outputs.sets }}
-      KEY: ${{ needs.key.result }}
-    steps:
-      - name: Every touched set passed, or none was touched
-        run: |
-          echo "touched: $TOUCHED $SETS, keys: $KEY"
-          [[ "$TOUCHED" == success ]]
-          [[ "$KEY" == success || ( "$KEY" == skipped && "$SETS" == "[]" ) ]]
+      - name: Check every key and every coverage file
+        if: steps.change.outputs.check == 'yes'
+        run: node bench/real/check.mjs --trees "$RUNNER_TEMP/real"
