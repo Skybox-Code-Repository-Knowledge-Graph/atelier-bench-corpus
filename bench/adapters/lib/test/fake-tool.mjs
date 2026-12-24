@@ -39,7 +39,7 @@ if (args[0] === "--version") {
             return;
         }
         const text = method === "tools/call" ? skybox(params.name, params.arguments) : null;
-        const result = text === null ? {} : { content: [{ type: "text", text }], isError: text.startsWith("Symbol not found") };
+        const result = method === "tools/list" ? toolsPage(params) : text === null ? {} : { content: [{ type: "text", text }], isError: text.startsWith("Symbol not found") };
         process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", id, result })}\n`);
     });
 } else {
@@ -48,12 +48,25 @@ if (args[0] === "--version") {
     process.stdout.write(`${JSON.stringify(envelope)}\n`);
 }
 
+/** The tools FAKE_TOOLS names, one to a page, so that a client that reads one page misses the rest. */
+function toolsPage({ cursor = "0" }) {
+    const names = process.env.FAKE_TOOLS.split(",");
+    const next = Number(cursor) + 1;
+    return { tools: [{ name: names[next - 1] }], ...(next < names.length ? { nextCursor: String(next) } : {}) };
+}
+
 function skybox(name, { repo, name: symbol, query }) {
     if (name === "skybox_guide") {
         return "guide_ack: gack_0123abcd";
     }
     if (repo !== indexedName(process.env.SKYBOX_HOME)) {
         return `Repository "${repo}" not found`;
+    }
+    if (name === "definition") {
+        const row = { uid: "Function:src/app.txt:alpha:1", name: "alpha", kind: "Function", filePath: "src/app.txt", startLine: 1, endLine: 1, nameLine: 1, nameColumn: 1 };
+        const reply = symbol === "alpha" ? { status: "found", column: 1, reason: "declaration", declarations: [row] }
+            : { status: "unknown", why: "no-edge", message: "The index does not know what this use refers to.", sameName: [], sameNameTotal: 0 };
+        return JSON.stringify(reply, null, 2);
     }
     if (name === "context") {
         return symbol === "alpha" ? JSON.stringify({ callees: [], id: "Function:src/app.txt:alpha:1", name: "alpha" }) : "Symbol not found in index";

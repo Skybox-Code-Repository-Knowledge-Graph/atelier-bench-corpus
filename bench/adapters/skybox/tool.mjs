@@ -28,6 +28,18 @@ export function indexProblem({ status, stdout, stderr }) {
     return status === 0 ? null : `skybox index exited ${status}: ${(stderr || stdout || "").slice(-600)}`;
 }
 
+/** The names of the tools a server lists, from every page of the list. */
+export async function toolNames(client) {
+    const names = [];
+    let cursor;
+    do {
+        const page = await client.request("tools/list", cursor === undefined ? {} : { cursor });
+        names.push(...page.tools.map(({ name }) => name));
+        cursor = page.nextCursor;
+    } while (cursor);
+    return names;
+}
+
 /** `call(tool, args)` for one indexed project, on a server that has just been started. */
 export async function openSession(client, project) {
     const guide = (await client.callTool("skybox_guide", {})).text;

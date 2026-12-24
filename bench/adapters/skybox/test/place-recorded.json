@@ -1,0 +1,334 @@
+{
+  "found": {
+    "args": {
+      "file": "py/use.py",
+      "line": 1,
+      "name": "rate"
+    },
+    "text": "from py.deco import Till, rate",
+    "reply": {
+      "status": "found",
+      "column": 27,
+      "edge": "IMPORTS",
+      "confidence": 1,
+      "declarations": [
+        {
+          "uid": "Function:py/deco.py:rate:1",
+          "name": "rate",
+          "kind": "Function",
+          "filePath": "py/deco.py",
+          "startLine": 10,
+          "endLine": 11,
+          "nameLine": 10,
+          "nameColumn": 5
+        }
+      ]
+    }
+  },
+  "found-overloads": {
+    "args": {
+      "file": "ts/use.ts",
+      "line": 8,
+      "name": "pick",
+      "column": 25
+    },
+    "text": "    const s = 'é'; pick(pick(s));",
+    "reply": {
+      "status": "found",
+      "column": 25,
+      "edge": "CALLS",
+      "reason": "name-only",
+      "confidence": 0.3,
+      "declarations": [
+        {
+          "uid": "Function:ts/over.ts:pick:1",
+          "name": "pick",
+          "kind": "Function",
+          "filePath": "ts/over.ts",
+          "startLine": 1,
+          "endLine": 1,
+          "nameLine": 1,
+          "nameColumn": 17
+        },
+        {
+          "uid": "Function:ts/over.ts:pick:1",
+          "name": "pick",
+          "kind": "Function",
+          "filePath": "ts/over.ts",
+          "startLine": 2,
+          "endLine": 2,
+          "nameLine": 2,
+          "nameColumn": 17
+        },
+        {
+          "uid": "Function:ts/over.ts:pick:1",
+          "name": "pick",
+          "kind": "Function",
+          "filePath": "ts/over.ts",
+          "startLine": 3,
+          "endLine": 5,
+          "nameLine": 3,
+          "nameColumn": 17
+        }
+      ]
+    }
+  },
+  "found-component": {
+    "args": {
+      "file": "vue/Page.vue",
+      "line": 8,
+      "name": "UserCard"
+    },
+    "text": "  <UserCard :id=\"n\" />",
+    "reply": {
+      "status": "found",
+      "column": 4,
+      "edge": "CALLS",
+      "reason": "scope-resolved",
+      "confidence": 0.9,
+      "declarations": [
+        {
+          "uid": "Component:vue/UserCard.vue:UserCard",
+          "name": "UserCard",
+          "kind": "Component",
+          "filePath": "vue/UserCard.vue",
+          "startLine": 1
+        }
+      ]
+    }
+  },
+  "found-declaration": {
+    "args": {
+      "file": "php/Board.php",
+      "line": 8,
+      "name": "filter"
+    },
+    "text": "    public string $filter = '';",
+    "reply": {
+      "status": "found",
+      "column": 20,
+      "reason": "declaration",
+      "declarations": [
+        {
+          "uid": "Property:Board:filter:php/Board.php:App",
+          "name": "filter",
+          "kind": "Property",
+          "filePath": "php/Board.php",
+          "startLine": 8,
+          "endLine": 8,
+          "nameLine": 8,
+          "nameColumn": 20
+        }
+      ]
+    }
+  },
+  "outside": {
+    "args": {
+      "file": "cart/cart.go",
+      "line": 13,
+      "name": "Println"
+    },
+    "text": "\tfmt.Println(strings.ToUpper(\"é Sum\"), money.Sum(xs))",
+    "reply": {
+      "status": "outside",
+      "column": 6,
+      "evidence": "import"
+    }
+  },
+  "candidates": {
+    "args": {
+      "file": "cart/cart.go",
+      "line": 14,
+      "name": "Sum",
+      "column": 31
+    },
+    "text": "\treturn money.Sum(xs) + money.Sum(nil)",
+    "reply": {
+      "status": "candidates",
+      "column": 31,
+      "edge": "CALLS",
+      "reason": "name-only",
+      "candidates": [
+        {
+          "uid": "Function:money/money.go:Sum:1",
+          "name": "Sum",
+          "kind": "Function",
+          "filePath": "money/money.go",
+          "startLine": 4,
+          "endLine": 10,
+          "nameLine": 4,
+          "nameColumn": 6
+        }
+      ],
+      "candidatesTotal": 1
+    }
+  },
+  "several": {
+    "args": {
+      "file": "cart/cart.go",
+      "line": 14,
+      "name": "Sum"
+    },
+    "text": "\treturn money.Sum(xs) + money.Sum(nil)",
+    "reply": {
+      "status": "several",
+      "uses": [
+        {
+          "status": "candidates",
+          "column": 15,
+          "edge": "CALLS",
+          "reason": "name-only",
+          "candidates": [
+            {
+              "uid": "Function:money/money.go:Sum:1",
+              "name": "Sum",
+              "kind": "Function",
+              "filePath": "money/money.go",
+              "startLine": 4,
+              "endLine": 10,
+              "nameLine": 4,
+              "nameColumn": 6
+            }
+          ],
+          "candidatesTotal": 1
+        },
+        {
+          "status": "candidates",
+          "column": 31,
+          "edge": "CALLS",
+          "reason": "name-only",
+          "candidates": [
+            {
+              "uid": "Function:money/money.go:Sum:1",
+              "name": "Sum",
+              "kind": "Function",
+              "filePath": "money/money.go",
+              "startLine": 4,
+              "endLine": 10,
+              "nameLine": 4,
+              "nameColumn": 6
+            }
+          ],
+          "candidatesTotal": 1
+        }
+      ],
+      "usesTotal": 2
+    }
+  },
+  "unknown-no-edge": {
+    "args": {
+      "file": "php/Board.php",
+      "line": 13,
+      "name": "page"
+    },
+    "text": "        return $this->filter . $page;",
+    "reply": {
+      "status": "unknown",
+      "column": 33,
+      "why": "no-edge",
+      "message": "The index does not know what this use refers to.",
+      "sameName": [],
+      "sameNameTotal": 0
+    }
+  },
+  "unknown-not-on-line": {
+    "args": {
+      "file": "cart/cart.go",
+      "line": 7,
+      "name": "money"
+    },
+    "text": "\t\"example.test/shop/money\"",
+    "reply": {
+      "status": "unknown",
+      "why": "not-on-line",
+      "message": "The name does not stand on this line, or only in a comment or a string.",
+      "sameName": [
+        {
+          "uid": "Folder:money",
+          "name": "money",
+          "kind": "Folder",
+          "filePath": "money"
+        },
+        {
+          "uid": "Module:money/money.go:money",
+          "name": "money",
+          "kind": "Module",
+          "filePath": "money/money.go",
+          "startLine": 1,
+          "endLine": 1,
+          "nameLine": 1,
+          "nameColumn": 9
+        }
+      ],
+      "sameNameTotal": 2
+    }
+  },
+  "unknown-not-indexed": {
+    "args": {
+      "file": "nofile.go",
+      "line": 1,
+      "name": "x"
+    },
+    "text": "",
+    "reply": {
+      "status": "unknown",
+      "why": "not-indexed",
+      "message": "The index has no such file. Give the path relative to the repository root.",
+      "sameName": [],
+      "sameNameTotal": 0
+    }
+  },
+  "moved": {
+    "args": {
+      "file": "py/use.py",
+      "line": 2,
+      "name": "rate"
+    },
+    "text": "from py.deco import Till, rate",
+    "reply": {
+      "status": "found",
+      "column": 27,
+      "edge": "IMPORTS",
+      "confidence": 1,
+      "declarations": [
+        {
+          "uid": "Function:py/deco.py:rate:1",
+          "name": "rate",
+          "kind": "Function",
+          "filePath": "py/deco.py",
+          "startLine": 10,
+          "endLine": 11,
+          "nameLine": 10,
+          "nameColumn": 5
+        }
+      ],
+      "moved": true
+    }
+  },
+  "unknown-file-changed": {
+    "args": {
+      "file": "py/use.py",
+      "line": 1,
+      "name": "rate"
+    },
+    "text": "from py.deco import Till, rate  # changed",
+    "reply": {
+      "status": "unknown",
+      "why": "file-changed",
+      "message": "This line, or the expression it belongs to, changed since the file was indexed.",
+      "sameName": [
+        {
+          "uid": "Function:py/deco.py:rate:1",
+          "name": "rate",
+          "kind": "Function",
+          "filePath": "py/deco.py",
+          "startLine": 10,
+          "endLine": 11,
+          "nameLine": 10,
+          "nameColumn": 5
+        }
+      ],
+      "sameNameTotal": 1
+    }
+  }
+}
