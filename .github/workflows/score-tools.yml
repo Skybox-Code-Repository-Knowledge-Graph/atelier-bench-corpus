@@ -616,6 +616,7 @@ jobs:
           - { repo: laravel-rust-demo, out: real-skybox-place-laravel-rust-demo }
           - { repo: koel, out: real-skybox-place-koel }
           - { repo: mybatis, out: real-skybox-place-mybatis }
+          - { repo: petclinic, out: real-skybox-place-petclinic }
     env:
       LANE: ${{ matrix.lane }}
       REPO: ${{ matrix.repo }}

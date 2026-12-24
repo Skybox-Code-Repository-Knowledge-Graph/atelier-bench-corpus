@@ -79,7 +79,7 @@ tool and repository has its own summary and its own artifact; those of the langu
 The `skybox-place` job of the same workflow asks skybox once more, by the place of each use
 ([`place`](../adapters/README.md#the-place-protocol)), and calls its artifacts `real-skybox-place-<name>`. It
 skips a skybox version that has no tool for it and says so in its summary. 0.12.0 is the first that
-has one, so no run by place is a held-out one, whatever the table above says.
+has one, so a run by place is a held-out one for `petclinic` at 0.12.0 alone, whatever the table above says.
 
 ### The language servers
 
