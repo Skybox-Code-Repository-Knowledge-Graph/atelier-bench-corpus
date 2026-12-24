@@ -27,9 +27,9 @@ of grade in one column.
 
 **What real-S proves, and what it does not.** A real-S set shows that its keys are true of code nobody wrote for
 a benchmark, that two people read each of them from the source, and that the questions reach every construct
-on the language's list that the pinned repositories hold. A lane at S proves things a real set cannot. Its
-code was written so that each hard case is there, with a look-alike beside it, and so that a shared question
-has the same meaning in six languages; its source parses, installs from a lock file and runs its own tests in
+on the language's list that the pinned repositories hold, but for the gaps counted beside the grade.
+A lane at S proves things a real set cannot. Its code was written so that each hard case is there, with a
+look-alike beside it, and so that a shared question has the same meaning in six languages; its source parses, installs from a lock file and runs its own tests in
 CI. A real set takes what its repositories happen to hold: a construct in none of them stays unproven, however
 good the grade, and a score on it cannot be compared with a score in another language. Neither grade says
 anything about a tool.
@@ -90,13 +90,15 @@ from a wrong one. These boxes are read by people.
 
 - [ ] **3.1 Coverage.** Every construct of the language's list in [`constructs.json`](constructs.json) has a
       task, a deliberate gap with its reason, or an absence with the search that found nothing, and every set
-      has its [`coverage.json`](#the-coverage-file). A task sits on the construct it is listed under. A gap says
-      why no fair key can be written (the declaration is in a dependency, two readers can defend two answers).
-      That nobody has written one yet is no reason. Gaps are at most 20% of the constructs that a tree of the
-      language holds, and their number stands beside the grade.
+      has its [`coverage.json`](#the-coverage-file). A task sits on a construct when
+      misreading that construct gives a wrong answer to it. A gap says why no fair key can be written (the
+      declaration is in a dependency, two readers can defend two answers). That nobody has written one yet is no
+      reason. Gaps are at most 20% of the constructs that a tree of the language holds, and their number stands
+      beside the grade.
       *Evidence:* the notes `check.mjs` prints for the language, with no set "without a coverage.json"; for each
-      construct with a task, one task id and the line that carries the construct; each gap with "accepted" or
-      "refused" and why, where one refused gap leaves the box open; each absence searched again in every tree.
+      construct with a task, one task id, the line that carries the construct and, in a few words, what the wrong
+      answer would be; each gap with "accepted" or "refused" and why, where one refused gap leaves the
+      box open; each absence searched again in every tree.
 - [ ] **3.2 Depth.** Over the sets together at least 95 tasks, among them 40 definition, 12 resolution, 10
       references, 5 implementation, 4 hover and 3 call_hierarchy. These are the total and the floors of D.1 in the
       checklist, for the surfaces a real set asks. All six lanes met them in their grades of record.
@@ -104,11 +106,11 @@ from a wrong one. These boxes are read by people.
 - [ ] **3.3 Spread.** Over the sets together at most 25% of the tasks are asked from one directory, at most 15%
       from one file, and at most 25% are about one feature. Each set's own three figures stand beside them,
       without a limit.
-      A feature is a component with the components that only it uses, or a class with its subtypes. A task counts to
-      the feature that holds the declaration it is answered by; for references and call_hierarchy that is
-      the asked declaration. In koel `def-exposed-method` counts to the equalizer, because its answer is in
-      `EqualizerBands.vue`. `def-renamed-import` does not: it is asked in `EqualizerHeader.vue` and answered in
-      `config/audio.ts`.
+      A feature is a component with the components that only it uses, a class with its subtypes, or a module (a
+      composable, a store) with what only it uses. A task counts to the feature that holds the declaration it is
+      answered by; for references, implementation and call_hierarchy that is the asked declaration.
+      In koel `def-exposed-method` counts to the equalizer, because its answer is in `EqualizerBands.vue`.
+      `def-renamed-import` does not: it is asked in `EqualizerHeader.vue` and answered in `config/audio.ts`.
       The most concentrated lanes ask 23% from one directory (typescript, 34 of 147) and 14% from one file
       (python, 19 of 137), counted at `0c6795a`.
       *Evidence:* the note with both shares that `check.mjs` prints for the language and the one it prints for

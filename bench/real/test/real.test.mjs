@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { checkCoverage, checkLanguage, checkLayout, checkRoot, coveragePath, lookAlikes, spread } from "../check.mjs";
+import { checkCoverage, checkLanguage, checkLayout, checkRoot, coveragePath, keepTree, lookAlikes, spread } from "../check.mjs";
 import { fetchRepository, readRepos, tasksPath } from "../fetch.mjs";
 
 const REAL = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -346,7 +346,17 @@ test("a directory without an entry, and an entry without a key or a language, ar
     assert.deepEqual(checkLayout(real), ["attic/ has no entry in repos.json", "kiosk is in repos.json and has no bench/tasks.json", "depot states no language in repos.json"]);
 });
 
-test("constructs.json gives each construct once, with its page and how it can be asked", () => {
+test("a kept tree is fetched once, and a fetch that fails leaves no directory in its place", (t) => {
+    const target = setUp(t);
+    assert.throws(() => keepTree({ ...target, repo: { ...target.repo, commit: "0".repeat(40) } }), /git fetch failed/);
+    assert.equal(existsSync(target.out), false);
+    keepTree(target);
+    writeFileSync(join(target.out, "kept"), "");
+    keepTree(target);
+    assert.ok(existsSync(join(target.out, "kept")));
+});
+
+test("constructs.json gives each construct once, with its page", () => {
     for (const [language, { documentation, constructs }] of Object.entries(JSON.parse(readFileSync(join(REAL, "constructs.json"), "utf8")))) {
         assert.ok(documentation, language);
         assert.equal(new Set(constructs.map(({ id }) => id)).size, constructs.length, language);

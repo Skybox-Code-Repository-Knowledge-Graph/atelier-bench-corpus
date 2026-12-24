@@ -415,13 +415,29 @@ function report(heading, problems, notes) {
     return problems.length > 0;
 }
 
+/** Fetch a tree that is to be kept, unless it is there. A fetch that throws leaves no directory, so the next run fetches again. */
+export function keepTree(target) {
+    if (existsSync(target.out)) {
+        return;
+    }
+    try {
+        fetchRepository(target);
+    } catch (error) {
+        rmSync(target.out, { recursive: true, force: true });
+        throw error;
+    }
+}
+
 /** Check one set in its tree: `--root`, one kept under `--trees`, or one fetched for this check. */
 function checkSet(repo, options) {
     const work = options.root === undefined && options.trees === undefined ? mkdtempSync(join(tmpdir(), "atelier-real-")) : null;
     const root = work ?? resolve(options.root ?? join(options.trees, `${repo.name}-${repo.commit}`));
     try {
-        if (work !== null || (options.trees !== undefined && !existsSync(root))) {
-            fetchRepository({ repo, tasks: tasksPath(repo.name), out: root });
+        const target = { repo, tasks: tasksPath(repo.name), out: root };
+        if (work !== null) {
+            fetchRepository(target);
+        } else if (options.trees !== undefined) {
+            keepTree(target);
         }
         const problems = [
             ...checkRoot(root, repo),
