@@ -39,7 +39,7 @@
             ]
         },
         "hidden-member": {
-            "absent": "a script over every .java file that compares the fields and static methods of each type with those of its superclasses in the repository finds only serialVersionUID, which is private in every class that has it"
+            "absent": "a script over every .java file that compares the fields and static methods of each type with those of its superclasses in the repository finds only serialVersionUID and log (DefaultVFS and JBoss6VFS against VFS); both are private in every superclass that has them, and a private member is not hidden"
         },
         "inherited-member": {
             "tasks": [
