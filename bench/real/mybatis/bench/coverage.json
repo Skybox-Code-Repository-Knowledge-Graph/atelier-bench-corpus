@@ -1,0 +1,319 @@
+{
+    "constructs": {
+        "overload-by-type": {
+            "tasks": [
+                "def-register-array-overload",
+                "def-get-type-handler-by-jdbc-type",
+                "def-create-sql-source-from-node",
+                "def-nullable-result-by-index",
+                "def-static-overload-get-log",
+                "resolution-apply-if-supplier"
+            ]
+        },
+        "overload-by-arity": {
+            "tasks": [
+                "def-query-six-argument-overload",
+                "def-bounded-generic-method-by-arity"
+            ]
+        },
+        "overload-varargs": {
+            "tasks": [
+                "def-sql-where-varargs"
+            ]
+        },
+        "override": {
+            "tasks": [
+                "def-delegate-query-interface",
+                "refs-executor-create-cache-key"
+            ]
+        },
+        "override-generic": {
+            "tasks": [
+                "def-generic-override-handle-result"
+            ]
+        },
+        "abstract-method": {
+            "tasks": [
+                "impl-do-query-cursor",
+                "hierarchy-query-from-database"
+            ]
+        },
+        "hidden-member": {
+            "absent": "a script over every .java file that compares the fields and static methods of each type with those of its superclasses in the repository finds only serialVersionUID, which is private in every class that has it"
+        },
+        "inherited-member": {
+            "tasks": [
+                "def-inherited-resolve-class"
+            ]
+        },
+        "super-access": {
+            "tasks": [
+                "def-super-create-sql-source",
+                "resolution-super-method-reference"
+            ]
+        },
+        "superclass": {
+            "tasks": [
+                "impl-base-wrapper",
+                "parents-parameter-mapping-token-handler"
+            ]
+        },
+        "interface-implementors": {
+            "tasks": [
+                "impl-sql-node",
+                "impl-node-handler",
+                "impl-executor",
+                "impl-sql-session",
+                "impl-object-factory",
+                "impl-some-interface"
+            ]
+        },
+        "interface-default-method": {
+            "tasks": [
+                "def-overridden-default-method",
+                "hover-resolve-method"
+            ]
+        },
+        "interface-constant": {
+            "tasks": [
+                "def-interface-constant"
+            ]
+        },
+        "sealed-type": {
+            "absent": "git grep -nwE 'sealed|permits|non-sealed' -- '*.java' prints nothing"
+        },
+        "member-type": {
+            "tasks": [
+                "resolution-nested-token-handler",
+                "refs-param-map",
+                "resolution-nested-statement-type",
+                "resolution-strict-map",
+                "resolution-nested-vfs",
+                "resolution-superclass-vfs"
+            ]
+        },
+        "static-member": {
+            "tasks": [
+                "def-static-overload-get-log",
+                "hierarchy-incoming-wrap-to-map",
+                "hover-log-factory-marker"
+            ]
+        },
+        "enclosing-instance": {
+            "tasks": [
+                "def-enclosing-instance-field",
+                "def-enclosing-class-configuration"
+            ]
+        },
+        "local-class": {
+            "tasks": [
+                "def-local-class",
+                "def-local-class-in-bound"
+            ]
+        },
+        "anonymous-class": {
+            "tasks": [
+                "impl-sql-session",
+                "resolution-parameter-beside-method"
+            ]
+        },
+        "shadowed-name": {
+            "tasks": [
+                "resolution-nested-field-local-cache",
+                "resolution-local-over-field-result-handler",
+                "resolution-parameter-over-field"
+            ]
+        },
+        "constructor-choice": {
+            "tasks": [
+                "resolution-xpath-parser-constructor"
+            ]
+        },
+        "constructor-invocation": {
+            "tasks": [
+                "def-this-call-by-arity",
+                "def-this-call-object-argument",
+                "def-this-call-cast-argument"
+            ]
+        },
+        "constructor-default": {
+            "tasks": [
+                "def-local-class"
+            ]
+        },
+        "enum-constant": {
+            "tasks": [
+                "def-enum-constant-select",
+                "refs-statement-type-prepared"
+            ]
+        },
+        "enum-constant-body": {
+            "tasks": [
+                "impl-enum-constant-bodies",
+                "refs-do-action"
+            ]
+        },
+        "enum-constant-label": {
+            "tasks": [
+                "def-enum-constant-in-case-label"
+            ]
+        },
+        "record-accessor": {
+            "tasks": [
+                "def-record-accessor"
+            ]
+        },
+        "record-constructor": {
+            "tasks": [
+                "def-record-canonical-constructor"
+            ]
+        },
+        "annotation-type": {
+            "tasks": [
+                "refs-map-key-annotation"
+            ]
+        },
+        "annotation-element": {
+            "tasks": [
+                "def-annotation-element-value",
+                "def-annotation-element-in-use",
+                "def-signature-method-element",
+                "refs-options-use-generated-keys"
+            ]
+        },
+        "annotation-single-element": {
+            "gap": "the use holds no name for the element: at the name of the annotation the answer is the annotation type, and at the value two readers can defend two answers, the element or what the string means"
+        },
+        "annotation-repeatable": {
+            "tasks": [
+                "resolution-nested-container-annotation"
+            ]
+        },
+        "type-parameter": {
+            "tasks": [
+                "def-type-parameter-of-class"
+            ]
+        },
+        "type-variable-member": {
+            "tasks": [
+                "def-type-variable-member"
+            ]
+        },
+        "intersection-bound": {
+            "tasks": [
+                "def-type-parameter-intersection-bound",
+                "def-type-variable-member"
+            ]
+        },
+        "import-same-name": {
+            "tasks": [
+                "resolution-cglib-proxy-factory",
+                "refs-cglib-proxy-factory",
+                "resolution-class-literal-result-map"
+            ]
+        },
+        "import-on-demand": {
+            "absent": "git grep -nP '^\\s*import\\s+(static\\s+)?[\\w.]+\\.\\*' -- '*.java' prints nothing"
+        },
+        "import-static": {
+            "tasks": [
+                "def-static-import-method",
+                "def-static-import-placeholder"
+            ]
+        },
+        "import-static-on-demand": {
+            "absent": "git grep -nP '^\\s*import\\s+(static\\s+)?[\\w.]+\\.\\*' -- '*.java' prints nothing"
+        },
+        "import-module": {
+            "absent": "git grep -nP '^\\s*import\\s+module' -- '*.java' prints nothing"
+        },
+        "module-directive": {
+            "absent": "git ls-files | grep -E '(^|/)module-info\\.java$' prints nothing"
+        },
+        "module-service": {
+            "absent": "git ls-files | grep -E '(^|/)module-info\\.java$|META-INF/services' prints nothing"
+        },
+        "lambda-implementation": {
+            "tasks": [
+                "def-select-with-lambda"
+            ]
+        },
+        "lambda-parameter": {
+            "tasks": [
+                "def-method-on-lambda-parameter",
+                "def-method-on-generic-lambda-parameter"
+            ]
+        },
+        "method-reference": {
+            "tasks": [
+                "def-method-reference-nullable-on-foreach",
+                "def-unbound-method-reference",
+                "def-this-method-reference",
+                "resolution-super-method-reference"
+            ]
+        },
+        "constructor-reference": {
+            "tasks": [
+                "def-constructor-reference"
+            ]
+        },
+        "inferred-receiver": {
+            "tasks": [
+                "def-inferred-receiver"
+            ]
+        },
+        "local-var": {
+            "gap": "the tree has one var, in src/test/java/org/apache/ibatis/testcontainers/OracleTestContainer.java, and its type and the methods called on it are declared in a dependency"
+        },
+        "pattern-variable": {
+            "tasks": [
+                "def-pattern-variable-after-if"
+            ]
+        },
+        "record-pattern": {
+            "absent": "git grep -nP '(instanceof|case)\\s+\\w[\\w.]*(<[^>]*>)?\\s*\\(' -- '*.java' prints nothing"
+        },
+        "class-literal": {
+            "tasks": [
+                "resolution-class-literal-result-map"
+            ]
+        },
+        "reflective-name": {
+            "tasks": [
+                "def-provider-method-by-string",
+                "def-signature-method-by-string",
+                "def-method-source-by-string"
+            ]
+        },
+        "proxy-handler": {
+            "tasks": [
+                "impl-invocation-handler",
+                "hierarchy-incoming-intercept"
+            ]
+        }
+    },
+    "beyond": {
+        "a call that carries the name of the method around it": [
+            "def-load-pair-load",
+            "hierarchy-load-pair-load"
+        ],
+        "a method at the end of a builder chain": [
+            "def-result-map-builder-build"
+        ],
+        "the calls and references of a plain method or field": [
+            "refs-apply-current-namespace",
+            "refs-null-cache-key",
+            "refs-get-mapped-statement-names",
+            "refs-flush-statements-with-flag",
+            "refs-default-method-user",
+            "hierarchy-incoming-resolve-return-type"
+        ],
+        "the Javadoc of a method": [
+            "hover-get-named-params",
+            "hover-apply-transaction-timeout"
+        ],
+        "a static constant of the enclosing class": [
+            "resolution-outer-constant-write-replace"
+        ]
+    }
+}
