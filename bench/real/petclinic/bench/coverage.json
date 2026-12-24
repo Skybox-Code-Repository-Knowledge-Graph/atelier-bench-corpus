@@ -1,10 +1,41 @@
 {
-    "language": "java",
     "constructs": {
         "overload-by-type": { "tasks": ["refs-get-pet-by-id", "refs-get-pet-by-name"] },
         "overload-by-arity": { "tasks": ["def-mocked-paged-find-all", "refs-find-all-vets", "hover-get-pet-ignore-new"] },
         "inherited-member": { "tasks": ["def-inherited-id-on-owner", "refs-is-new", "refs-set-last-name", "hierarchy-update-pet-details"] },
-        "constructor-default": { "tasks": ["def-validator-in-binder"] }
+        "superclass": { "tasks": ["impl-person", "parents-vet"] },
+        "static-member": { "tasks": ["hover-entity-utils-get-by-id"] },
+        "constructor-default": { "tasks": ["def-validator-in-binder"] },
+        "import-static-on-demand": { "gap": "the two such imports, in OwnerControllerTests and VetControllerTests, bring in members of a test library, whose declarations are not in the tree" },
+        "overload-varargs": { "absent": "git grep -nF '...' -- '*.java' finds comments and one string, no parameter" },
+        "override": { "absent": "git grep -n -A1 '@Override' -- '*.java' finds nine methods; each overrides one of the JDK or of a library, none one of the tree" },
+        "abstract-method": { "absent": "git grep -nw abstract -- '*.java' finds one class, EntityUtils, and no method; no class implements an interface of the tree" },
+        "hidden-member": { "absent": "git grep -nw extends -- '*.java' gives the superclasses BaseEntity, NamedEntity, Person and, in a test, PetType; git grep -nw static on their files finds nothing and their fields are private" },
+        "super-access": { "absent": "git grep -nw super -- '*.java' finds nothing" },
+        "interface-implementors": { "absent": "git grep -nw interface -- '*.java' finds three declarations, the repositories; git grep -nw implements names library interfaces only" },
+        "interface-default-method": { "absent": "git grep -nw default -- '*.java' finds two strings and a comment" },
+        "interface-constant": { "absent": "git grep -nw interface -- '*.java' finds three declarations, the repositories, and they hold methods only" },
+        "sealed-type": { "absent": "git grep -nwE 'sealed|permits' -- '*.java' finds nothing" },
+        "local-class": { "absent": "git grep -nw class -- '*.java': every declaration inside another type is a member of it, none stands in a block" },
+        "constructor-invocation": { "absent": "git grep -nw super and git grep -nE 'this *[(]' -- '*.java' find no call of a constructor" },
+        "enum-constant": { "absent": "git grep -nwE 'enum|switch|case' -- '*.java' finds nothing; the constants in use are a library's" },
+        "enum-constant-body": { "absent": "git grep -nwE 'enum|switch|case' -- '*.java' finds nothing" },
+        "enum-constant-label": { "absent": "git grep -nwE 'enum|switch|case' -- '*.java' finds nothing" },
+        "record-accessor": { "absent": "git grep -nw record -- '*.java' finds nothing" },
+        "record-constructor": { "absent": "git grep -nw record -- '*.java' finds nothing" },
+        "record-pattern": { "absent": "git grep -nw record -- '*.java' finds nothing" },
+        "annotation-type": { "absent": "git grep -n '@interface' -- '*.java' finds nothing; every annotation in use is a library's" },
+        "annotation-element": { "absent": "git grep -n '@interface' -- '*.java' finds nothing; every annotation in use is a library's" },
+        "annotation-single-element": { "absent": "git grep -n '@interface' -- '*.java' finds nothing; every annotation in use is a library's" },
+        "annotation-repeatable": { "absent": "git grep -n '@interface' -- '*.java' finds nothing; every annotation in use is a library's" },
+        "intersection-bound": { "absent": "git grep -nF ' & ' -- '*.java' finds nothing" },
+        "import-on-demand": { "absent": "git grep -nE '^import .*[*];' -- '*.java' finds two lines, both static imports" },
+        "import-module": { "absent": "git grep -n '^import module' -- '*.java' finds nothing" },
+        "module-directive": { "absent": "git ls-files '*module-info.java' prints nothing" },
+        "module-service": { "absent": "git ls-files '*module-info.java' prints nothing" },
+        "lambda-implementation": { "absent": "git grep -nw interface -- '*.java' finds three declarations, the repositories, none of them functional; the lambdas (git grep -n -e '->') all go to a library or the JDK" },
+        "constructor-reference": { "absent": "git grep -nF '::new' -- '*.java' finds nothing" },
+        "proxy-handler": { "absent": "git grep -niE 'proxy|InvocationHandler' -- '*.java' finds the element proxyBeanMethods twice and nothing else" }
     },
     "beyond": {
         "the type of a constructor parameter or a field that the container fills": ["def-injected-repository-type", "refs-owner-repository"],
@@ -22,10 +53,8 @@
         "a binder method and the validator class it sets": ["def-validator-in-binder", "refs-pet-validator"],
         "a configuration class": ["hover-cache-configuration"],
         "a bean method": ["hover-locale-resolver-bean"],
-        "a class and the classes that extend it, in the entity hierarchy": ["impl-person", "parents-vet"],
         "methods of one name in unrelated classes": ["def-same-name-pagination-model", "refs-pet-add-visit"],
         "a variable and a method of one name on one line": ["def-method-named-like-variable"],
-        "a method called in its own class only": ["hover-update-pet-details", "hierarchy-incoming-specialties-internal"],
-        "a static generic method of a test helper": ["hover-entity-utils-get-by-id"]
+        "a method called in its own class only": ["hover-update-pet-details", "hierarchy-incoming-specialties-internal"]
     }
 }

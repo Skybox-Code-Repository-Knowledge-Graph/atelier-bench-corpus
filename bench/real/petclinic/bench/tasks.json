@@ -15,7 +15,10 @@
             },
             "expect": {
                 "file": "src/main/java/org/springframework/samples/petclinic/owner/PetTypeRepository.java",
-                "needle": "List<PetType> findPetTypes();"
+                "needle": "List<PetType> findPetTypes();",
+                "must_not_include": [
+                    "owner/PetTypeFormatter.java"
+                ]
             }
         },
         {
@@ -57,7 +60,10 @@
             },
             "expect": {
                 "file": "src/main/java/org/springframework/samples/petclinic/vet/VetRepository.java",
-                "needle": "Page<Vet> findAll(Pageable pageable) throws DataAccessException;"
+                "needle": "Page<Vet> findAll(Pageable pageable) throws DataAccessException;",
+                "must_not_include": [
+                    "Collection<Vet> findAll() throws DataAccessException;"
+                ]
             }
         },
         {
@@ -131,7 +137,10 @@
             },
             "expect": {
                 "file": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java",
-                "needle": "private Owner george() {"
+                "needle": "private Owner george() {",
+                "must_not_include": [
+                    "Owner george = george();"
+                ]
             }
         },
         {
@@ -176,7 +185,10 @@
             "expect": {
                 "kind": "route_url",
                 "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
-                "needle": "public String initUpdateOwnerForm() {"
+                "needle": "public String initUpdateOwnerForm() {",
+                "must_not_include": [
+                    "public String processUpdateOwnerForm(@Valid Owner owner, BindingResult result,"
+                ]
             }
         },
         {
