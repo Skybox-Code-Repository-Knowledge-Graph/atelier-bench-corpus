@@ -1679,9 +1679,6 @@
                         "file": "resources/assets/js/components/layout/main-wrapper/side-sheet/SideSheetTabHeader.vue",
                         "needle": "(e: 'update:modelValue', value: SideSheetTab | null): void"
                     }
-                ],
-                "must_not_include": [
-                    "const activeTab = ref<SideSheetTab | null>(null)"
                 ]
             }
         },

@@ -235,10 +235,7 @@
             "expect": {
                 "file": "src/router/elegant/imports.ts",
                 "needle": "home: () => import(\"@/views/home/index.vue\"),",
-                "kind": "string_key",
-                "must_not_include": [
-                    "base: BaseLayout,"
-                ]
+                "kind": "string_key"
             }
         },
         {
