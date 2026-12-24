@@ -29,7 +29,8 @@ task file quotes the lines its needles need, and nothing more.
 - **Held out only up to a version.** Where the table says yes, there is no record of the repository's use in
   developing skybox up to 0.10.0 (checked 2026-12-23). From publication on the tasks are public, so a later
   version is not measured blind here.
-- **Not a seventh lane.** The files are not in `bench/matrix.json` and have no grade.
+- **Not a seventh lane.** The files are not in `bench/matrix.json`, and the lane checklist does not grade them.
+  They have a profile and grade words of their own, in [`GRADING.md`](GRADING.md).
 
 ## Layout
 
@@ -37,9 +38,13 @@ task file quotes the lines its needles need, and nothing more.
 | --- | --- |
 | `repos.json` | Name, URL, commit, licence and licence files of each repository |
 | `<name>/bench/tasks.json` | The tasks, in the lanes' format. `notes` states the counting rules that file uses |
+| `<name>/bench/coverage.json` | Which constructs of the language the tasks ask about. |
+| `constructs.json` | The constructs of a language that its sets should reach, from its documentation. Vue and Java so far |
+| `GRADING.md` | How the sets of a language are graded |
 | `fetch.mjs` | Fetches one repository at its commit and lays its task file over it |
-| `check.mjs` | Checks every task file against its repository |
-| `test/` | Tests of the two scripts, on a small git repository made on the spot. No network |
+| `check.mjs` | Checks every task file against its repository, and the coverage file where there is one |
+| `touched.mjs` | Says which sets a pull request touches |
+| `test/` | Tests of the three scripts, on a small git repository made on the spot. No network |
 
 ## Score a tool
 
@@ -166,4 +171,12 @@ For each file it checks that:
   asked from;
 - a hover text has at least 20 characters, not counting spaces around it, stands in a source file of
   the repository, and is not on the line the question is asked from;
-- everything in `must_not_include` stands in a source file of the repository, or is in a path.
+- everything in `must_not_include` stands in a source file of the repository, or is in a path;
+- the coverage file, where the set has one, agrees with the key and with the list of its language
+  ([`GRADING.md`](GRADING.md#the-coverage-file)).
+
+It also prints the largest share of the tasks that one directory and one file have.
+
+The `real` workflow runs it on every pull request, for the sets the pull request touches: those with a changed file or
+a changed entry in `repos.json`, and all of them when the check itself changes (`touched.mjs` has the list). The job to
+make a required check is `real-keys`, which passes when every touched set does and when none is touched.

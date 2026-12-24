@@ -1,0 +1,102 @@
+name: real
+
+# Checks the keys of the pinned repositories (bench/real) on every pull request that touches them: each
+# needle against the tree at the pinned commit, each verdict, and the coverage file. No tool runs here
+# and no secret is used. The scores are in score-tools.yml.
+#
+# real-keys is the one to make a required check. It runs on every pull request, also where no set is
+# touched, so a pull request never waits for a check that does not start.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: real-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  touched:
+    name: real-touched
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      sets: ${{ steps.touched.outputs.sets }}
+    steps:
+      # HEAD is the merge commit of the pull request, or the commit pushed to main. Its first parent is main without the change.
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Node 22
+        uses: actions/setup-node@v7.0.0
+        with:
+          node-version: "22"
+
+      - name: Which sets are touched
+        id: touched
+        run: |
+          sets="$(node bench/real/touched.mjs --base HEAD^1)"
+          echo "$sets"
+          echo "sets=$sets" >> "$GITHUB_OUTPUT"
+
+  key:
+    name: real-key (${{ matrix.set.name }})
+    needs: touched
+    if: needs.touched.outputs.sets != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        set: ${{ fromJSON(needs.touched.outputs.sets) }}
+    env:
+      REPO: ${{ matrix.set.name }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Node 22
+        uses: actions/setup-node@v7.0.0
+        with:
+          node-version: "22"
+
+      # One entry per pinned commit, so it never goes stale. The copy of the key in it may be old:
+      # check.mjs does not read it, and refuses a tree that is not the pinned commit.
+      - name: Cache the tree at its pinned commit
+        id: tree
+        uses: actions/cache@v6.1.0
+        with:
+          path: ${{ runner.temp }}/real/${{ matrix.set.name }}
+          key: real-${{ matrix.set.name }}-${{ matrix.set.commit }}
+
+      - name: Fetch the repository by the SHA of that commit
+        if: steps.tree.outputs.cache-hit != 'true'
+        run: node bench/real/fetch.mjs --name "$REPO" --out "$RUNNER_TEMP/real/$REPO"
+
+      - name: Check the key and the coverage file
+        run: node bench/real/check.mjs --name "$REPO" --root "$RUNNER_TEMP/real/$REPO"
+
+  keys:
+    name: real-keys
+    needs: [touched, key]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      TOUCHED: ${{ needs.touched.result }}
+      SETS: ${{ needs.touched.outputs.sets }}
+      KEY: ${{ needs.key.result }}
+    steps:
+      - name: Every touched set passed, or none was touched
+        run: |
+          echo "touched: $TOUCHED $SETS, keys: $KEY"
+          [[ "$TOUCHED" == success ]]
+          [[ "$KEY" == success || ( "$KEY" == skipped && "$SETS" == "[]" ) ]]
