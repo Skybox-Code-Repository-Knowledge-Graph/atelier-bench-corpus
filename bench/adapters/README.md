@@ -59,6 +59,8 @@ in separate columns, never blended.
   tool is asked about that file and its reply is listed as it stands.
 - **`position`**: for a tool that is asked at a place in a file, not by name: a language server. See
   [The `position` protocol](#the-position-protocol).
+- **`place`**: for a tool that takes a file, a line and a name, and a column only where the name stands on
+  the line more than once. See [The `place` protocol](#the-place-protocol).
 - Other assisted protocols (the adapter narrows candidates with the tool's own graph, for example)
   may come later, each with its own name and its own call budget, written here first.
 
@@ -220,6 +222,54 @@ server reaches the second: it sends the `notification` with `[id, command, argum
 `command` (`workspace/executeCommand`) with that command and those arguments, and sends the `body` of what
 comes back as the `reply` notification, `[id, body]`, with `null` when the command failed. A notification
 of another shape is dropped.
+
+## The `place` protocol
+
+For skybox, whose `definition` tool takes a file, a line and a name ([`skybox/place.mjs`](skybox/place.mjs)).
+`run.mjs --protocol place` asks it; without the flag the adapter asks as it always did. A place run is a run
+of its own, with its own answer file: it asks `definition`, `resolution` and `import-precision` and leaves
+every other surface out. Those three are also in the `raw` run, so two runs in one file would count a task
+twice. These rules were written before the first scored run.
+
+**The question** is the one a language server gets under `position`, asked with one call and no second try:
+
+- `file`, `line` and `name` are `from.file`, the `from` line and `from.symbol`.
+- `column` is sent only when the name stands more than once on the line, which is when a task states
+  `from.occurrence`. The tool says that it needs none otherwise. It counts characters from 1, a tab as one,
+  so the adapter converts from the UTF-16 units that `position` sends.
+- A PHP `$name` is asked as `name`, one column further on. That is how skybox itself writes the name of a
+  variable or a property, and `raw` drops the `$` as well. In other languages a `$` is part of the name and stays.
+- A segment of an import path is asked like any other name. The tool's description takes the name "as it
+  stands there" and makes no exception, so when it does not know the segment, that is its answer.
+- The relation kinds and namespace imports that `raw` leaves out are asked: a bare name cannot put those
+  questions, a place can.
+- A `null` symbol is `unsupported`, as under `position`: `name` is required and there is none.
+
+**The answer**, by the `status` of the reply:
+
+| `status` | What becomes the answer |
+| --- | --- |
+| `found` | every row of `declarations`, at its `nameLine`, the line the name stands on. A row without one (a Vue component has none) is answered at its `startLine`, and `note` counts it |
+| `outside` | no location, and 1 in `unlocated`, which is how `position` counts a place outside the lane |
+| `candidates` | no location: the tool says it could not decide. Reason and number of candidates go into `note`, the candidates themselves nowhere |
+| `several` | no location. The tool saw the name more than once where the corpus counts one; `note` says so |
+| `unknown` | no location: a miss, never `unsupported`. The tool's reason goes into `note` |
+
+Any other status, a missing field and a reply flagged as an error are each an `error` that says what came. So
+are `moved` and the reason `file-changed`. The tool compares the asked file with what it indexed, and the
+adapter's copy does not change in between; a reply that says it did speaks about the run, not about the use.
+
+**What still differs from `position`:**
+
+- skybox gets the lane's own source, a language server also the installed dependencies.
+- A language server is always sent the column.
+- A language server has no way to say "one of these". What it is unsure about is in its answer and can fail
+  it, or pass. skybox's `candidates` count as no answer even when the right one is among them.
+- `position` also asks `direction` of kind `declaration_merge`, and the surfaces that are not a definition
+  lookup. `place` does not.
+
+A skybox without the tool is not asked. The adapter reads `tools/list` before it indexes, never the version
+number, and stops with exit 3 and no answer file.
 
 ## What an adapter is pointed at
 
