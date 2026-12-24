@@ -90,7 +90,7 @@ export function isPathSegment(text, symbol, occurrence = 1) {
  * Locations in a total order, so two runs over the same index write the same answer file: by file,
  * then line, then end line (a location without one sorts first).
  */
-function byFileAndLine(left, right) {
+export function byFileAndLine(left, right) {
     if (left.file !== right.file) {
         return left.file < right.file ? -1 : 1;
     }
