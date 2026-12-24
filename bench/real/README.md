@@ -15,10 +15,10 @@ does well on a lane and badly here has a gap the lanes do not show.
 | `nest` | typescript | [nestjs/nest](https://github.com/nestjs/nest) | `61b035108adfd216ac9e23c3a6689fa867b30aa6` | MIT | `LICENSE` | no |
 | `actix-web` | rust | [actix/actix-web](https://github.com/actix/actix-web) | `1ab8d6ac32c7001f65da9f6ce7aea0a86c16b653` | MIT OR Apache-2.0 | `LICENSE-MIT`, `LICENSE-APACHE` | no |
 | `laravel-rust-demo` | rust | [jonasvanderhaegen/laravel-rust-demo-app-with-spatie-crates](https://github.com/jonasvanderhaegen/laravel-rust-demo-app-with-spatie-crates) | `038046628667b8173a3fe71f1c0f2581ab76adb0` | MIT | `LICENSE.md` | no |
-| `koel` | vue | [koel/koel](https://github.com/koel/koel) | `1cd9caa89911ddf6d781d5bed38111158c590b45` | MIT | `LICENSE.md` | yes |
-| `mybatis` | java | [mybatis/mybatis-3](https://github.com/mybatis/mybatis-3) | `73a0c5d4d403efe0875c824a18717037966309ad` | Apache-2.0 | `LICENSE` | yes |
-| `petclinic` | java | [spring-projects/spring-petclinic](https://github.com/spring-projects/spring-petclinic) | `3be767b4d6ebde5e331302c546d31a3e6884737c` | Apache-2.0 | `LICENSE.txt` | yes |
-| `soybean-admin` | vue | [soybeanjs/soybean-admin](https://github.com/soybeanjs/soybean-admin) | `af8c2d7a8474920a502bfd9a4aa481fb98790b61` | MIT | `LICENSE` | yes |
+| `koel` | vue | [koel/koel](https://github.com/koel/koel) | `1cd9caa89911ddf6d781d5bed38111158c590b45` | MIT | `LICENSE.md` | up to 0.10.0 |
+| `mybatis` | java | [mybatis/mybatis-3](https://github.com/mybatis/mybatis-3) | `73a0c5d4d403efe0875c824a18717037966309ad` | Apache-2.0 | `LICENSE` | up to 0.10.0 |
+| `petclinic` | java | [spring-projects/spring-petclinic](https://github.com/spring-projects/spring-petclinic) | `3be767b4d6ebde5e331302c546d31a3e6884737c` | Apache-2.0 | `LICENSE.txt` | up to 0.12.0 |
+| `soybean-admin` | vue | [soybeanjs/soybean-admin](https://github.com/soybeanjs/soybean-admin) | `af8c2d7a8474920a502bfd9a4aa481fb98790b61` | MIT | `LICENSE` | up to 0.12.0 |
 
 `repos.json` holds the same table for the scripts. No source of these repositories is kept here: a
 task file quotes the lines its needles need, and nothing more.
@@ -29,10 +29,10 @@ task file quotes the lines its needles need, and nothing more.
 - **Not held out for skybox, unless the table says so.** `held_out_for_skybox` in `repos.json` states it per
   repository, and the job prints the label from there. It is `false` for the seven of issue #242. From the
   decision on that issue: "Every repository on the list was already indexed in an earlier skybox query-quality audit. skybox scores here are reported with that label. The stock language servers and codebase-memory-mcp are unaffected. Questions where skybox must be measured blind belong to #241."
-- **Held out only up to a version.** Where the table says yes, there is no record of the repository's use in
-  developing skybox up to 0.10.0 for `koel` and `mybatis` (checked 2026-12-23) and up to 0.12.0 for
-  `petclinic` and `soybean-admin` (checked 2026-12-24). From publication on the tasks are public, so a later version is not
-  measured blind here.
+- **Held out only up to a version.** Where the table names a version, there is no record of the repository's
+  use in developing skybox up to that one, on the day `repos.json` gives as `checked`. From publication on the
+  tasks are public, so a later version is not measured blind here. `held-out.mjs` compares the version a job
+  scores with the one in the table.
 - **Not a seventh lane.** The files are not in `bench/matrix.json`, and the lane checklist does not grade them.
   They have a profile and grade words of their own, in [`GRADING.md`](GRADING.md).
 
@@ -47,7 +47,8 @@ task file quotes the lines its needles need, and nothing more.
 | `GRADING.md` | How the sets of a language are graded |
 | `fetch.mjs` | Fetches one repository at its commit and lays its task file over it |
 | `check.mjs` | Checks every task file against its repository, and the coverage file where there is one |
-| `test/` | Tests of the two scripts, on a small git repository made on the spot. No network |
+| `held-out.mjs` | Says whether a skybox version is measured blind on a repository |
+| `test/` | Tests of the scripts, on a small git repository made on the spot. No network |
 
 ## Score a tool
 
@@ -69,7 +70,7 @@ again, or they ask and score the old one.
 
 Each repository has its own column. A column is never added to another repository's or to a lane's,
 and the exact and recall-only lines inside it stay apart, as in every score report. A skybox column
-says whether the repository was held out.
+says whether the repository was held out for the version it scores.
 
 The `real` job of the `score-tools` workflow (manual runs and the weekly schedule) runs `check.mjs`,
 then scores skybox, codebase-memory-mcp, the name-only baseline and the stock language server of the
@@ -80,7 +81,7 @@ tool and repository has its own summary and its own artifact; those of the langu
 The `skybox-place` job of the same workflow asks skybox once more, by the place of each use
 ([`place`](../adapters/README.md#the-place-protocol)), and calls its artifacts `real-skybox-place-<name>`. It
 skips a skybox version that has no tool for it and says so in its summary. 0.12.0 is the first that
-has one, so a run by place is a held-out one for `petclinic` at 0.12.0 alone, whatever the table above says.
+has one, so a run by place is held out only on a repository whose version in the table is 0.12.0 or later.
 
 ### The language servers
 

@@ -534,15 +534,11 @@ jobs:
         run: |
           root="$RUNNER_TEMP/real/$REPO"
           out="real-$TOOL-$REPO"
-          # The field of repos.json decides the label (bench/real/README.md, "What this set is not").
-          if [[ $(node -p 'require("./bench/real/repos.json").find(({ name }) => name === process.env.REPO).held_out_for_skybox') == true ]]; then
-            held="Held out for skybox up to 0.10.0" label="no record of its use in developing skybox up to that version (checked 2026-12-23). Its tasks are public from their publication on, so a later version is not measured blind here."
-          else
-            held="Not held out for skybox" label="this repository was already indexed in an earlier skybox query-quality audit (decision on issue #242)."
-          fi
+          # The field of repos.json and the version scored decide the label (bench/real/README.md, "What this set is not").
+          held=$(node bench/real/held-out.mjs --name "$REPO" --version "$SKYBOX_VERSION")
           {
             if [[ "$TOOL" == skybox ]]; then
-              echo "$held: $label"
+              echo "$held"
             fi
             node bench/score/score.mjs --root "$root" --answers "$out.json"
           } > "$out.report.txt"
@@ -563,7 +559,7 @@ jobs:
             echo "### $title, repository $REPO at $commit, corpus ${GITHUB_SHA::7}"
             echo
             if [[ "$TOOL" == skybox ]]; then
-              echo "**$held:** $label"
+              echo "**${held/: /:** }"
               echo
             fi
             echo "Hand-keyed tasks on a pinned open-source repository (bench/real/README.md). The protocols are those of the tool's lane jobs. Each line is one rule class and one protocol; the lines are separate measures and are never added up, nor added to a lane's or another repository's.$note"
@@ -617,6 +613,7 @@ jobs:
           - { repo: koel, out: real-skybox-place-koel }
           - { repo: mybatis, out: real-skybox-place-mybatis }
           - { repo: petclinic, out: real-skybox-place-petclinic }
+          - { repo: soybean-admin, out: real-skybox-place-soybean-admin }
     env:
       LANE: ${{ matrix.lane }}
       REPO: ${{ matrix.repo }}
@@ -700,19 +697,14 @@ jobs:
           TARGET: ${{ steps.ask.outputs.target }}
         run: |
           read -ra target <<< "$TARGET"
-          held="" label=""
+          held=""
           if [[ -n "$REPO" ]]; then
-            held="0.12.0 is the first version with the tool, so no run by place is a held-out one."
-            # The field of repos.json decides the rest (bench/real/README.md, "What this set is not").
-            if [[ $(node -p 'require("./bench/real/repos.json").find(({ name }) => name === process.env.REPO).held_out_for_skybox') == true ]]; then
-              label="There is no record of this repository's use in developing skybox up to 0.10.0 (checked 2026-12-23), but its tasks are public from their publication on."
-            else
-              label="This repository was already indexed in an earlier skybox query-quality audit (decision on issue #242)."
-            fi
+            # As in the real job.
+            held=$(node bench/real/held-out.mjs --name "$REPO" --version "$SKYBOX_VERSION")
           fi
           {
             if [[ -n "$held" ]]; then
-              echo "$held $label"
+              echo "$held"
             fi
             node bench/score/score.mjs "${target[@]}" --answers "$OUT.json"
           } > "$OUT.report.txt"
@@ -723,7 +715,7 @@ jobs:
             echo "### $TITLE"
             echo
             if [[ -n "$held" ]]; then
-              echo "**$held** $label"
+              echo "**${held/: /:** }"
               echo
             fi
             echo "Protocol place (definition, resolution, import-precision): one call of skybox's \`definition\` tool with the file, the line and the name of the use, and the column where the name stands on the line more than once. What the tool calls candidates or unknown is no answer. A run of its own: these surfaces are in the raw run too, and the two are never added up. No other surface is asked here."
