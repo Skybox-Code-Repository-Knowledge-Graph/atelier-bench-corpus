@@ -57,7 +57,9 @@ export const RELATION_QUESTIONS = new Set([
 ]);
 
 const NOT_FOUND = /^Symbol not found in index/m;
-const AMBIGUOUS = /^Ambiguous: (\d+) symbols? match\. Candidates:\s*$/m;
+// Up to 0.10.0 the count is followed by "Candidates:" alone. 0.11.0 puts a hint between the two, and
+// for a capped list says how many of the count it lists: that number is what the rows are held to.
+const AMBIGUOUS = /^Ambiguous: (\d+) symbols? match(?:\.|(?: \(listing the first (\d+), definitions before namespaces, folders and sections\))?\. Pass `uid` \(first column\), or narrow with `kind` \(third column\) or `file_path`\.) Candidates:\s*$/m;
 
 /** Is this tool text one of skybox's negative answers, which it flags as errors? */
 export function isNegativeAnswer(text) {
@@ -98,7 +100,8 @@ function byFileAndLine(left, right) {
 /**
  * Parse a `context` reply. Returns one of:
  *   { kind: "not-found" }
- *   { kind: "ambiguous", candidates: [{ id, file, startLine, endLine }] }   file or lines may be null
+ *   { kind: "ambiguous", candidates: [{ id, file, startLine, endLine }], total? }   file or lines may be null
+ *     (total: how many symbols match, when the reply says it lists fewer)
  *   { kind: "resolved", id }
  *   { kind: "unknown", text }
  */
@@ -127,7 +130,8 @@ export function parseContextReply(text) {
             const file = cells[cells.length - 3].trim() || null;
             candidates.push({ id: cells[0].trim(), file, startLine, endLine });
         }
-        return { kind: "ambiguous", expected: Number(ambiguous[1]), candidates };
+        const total = ambiguous[2] === undefined ? {} : { total: Number(ambiguous[1]) };
+        return { kind: "ambiguous", expected: Number(ambiguous[2] ?? ambiguous[1]), ...total, candidates };
     }
 
     try {
@@ -139,6 +143,11 @@ export function parseContextReply(text) {
         // fall through
     }
     return { kind: "unknown", text: text.slice(0, 300) };
+}
+
+/** How many candidates a note names: a capped list also says how many there are. */
+function candidateCount({ candidates, total }) {
+    return total > candidates.length ? `${candidates.length} of ${total}` : `${candidates.length}`;
 }
 
 /** Parse the one-row markdown table a `cypher` lookup by id returns into { file, startLine, endLine }. */
@@ -309,7 +318,7 @@ async function askRaw(question, call) {
         return {
             locations: located.map((candidate) => locationOf(candidate.file, candidate.startLine, candidate.endLine)).sort(byFileAndLine),
             unlocated: reply.candidates.length - located.length,
-            note: `ambiguous: ${reply.candidates.length} candidates`,
+            note: `ambiguous: ${candidateCount(reply)} candidates`,
         };
     }
 
@@ -377,7 +386,7 @@ async function askAnchored(question, call) {
     let ids;
     if (reply.kind === "ambiguous") {
         if (!usedFile) {
-            return { ...empty, note: `ambiguous: ${reply.candidates.length} candidates, none declared in ${file}` };
+            return { ...empty, note: `ambiguous: ${candidateCount(reply)} candidates, none declared in ${file}` };
         }
         const inFile = reply.candidates.filter((candidate) => candidate.file === file && candidate.startLine);
         // skybox can model one declaration as several nodes (a JSX component and its function):
@@ -388,7 +397,7 @@ async function askAnchored(question, call) {
             .sort((left, right) => ((left.endLine ?? left.startLine) - left.startLine) - ((right.endLine ?? right.startLine) - right.startLine))[0];
         ids = starting.length > 0 ? starting : covering ? [covering.id] : [];
         if (ids.length === 0) {
-            return { ...empty, note: `ambiguous: ${reply.candidates.length} candidates, none at ${file}:${line}` };
+            return { ...empty, note: `ambiguous: ${candidateCount(reply)} candidates, none at ${file}:${line}` };
         }
     } else if (reply.kind === "resolved") {
         ids = [reply.id];

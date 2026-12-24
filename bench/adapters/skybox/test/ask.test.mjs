@@ -156,6 +156,64 @@ test("skybox flags its negative answers as errors: those are answers, anything e
     assert.equal(flaggedCypher.status, "error");
 });
 
+// Recorded from skybox 0.11.0 on the go lane: context({name: "Formatter"}), flagged isError.
+const AMBIGUOUS_011 = `Ambiguous: 2 symbols match. Pass \`uid\` (first column), or narrow with \`kind\` (third column) or \`file_path\`. Candidates:
+Struct:core/billing/formatter.go:Formatter, Formatter, Struct, core/billing/formatter.go, 13, 15
+Struct:core/reporting/formatter.go:Formatter, Formatter, Struct, core/reporting/formatter.go, 12, 14`;
+
+test("the ambiguous reply of skybox 0.11.0 is read as the one before it, raw and anchored", async () => {
+    const flagged = { context: { text: AMBIGUOUS_011, isError: true } };
+    const asked = question({ symbol: "Formatter", text: "billing.Formatter{}" });
+
+    const raw = await askSkybox(asked, fake(flagged).call);
+    assert.deepEqual(raw, {
+        locations: [
+            { file: "core/billing/formatter.go", line: 13, end_line: 15 },
+            { file: "core/reporting/formatter.go", line: 12, end_line: 14 },
+        ],
+        unlocated: 0,
+        note: "ambiguous: 2 candidates",
+    });
+
+    const from = { symbol: "Formatter", file: "core/billing/formatter.go", line: 13, text: "type Formatter struct {" };
+    const anchored = await askSkybox(question(from, "hover"), fake({ ...flagged, cypher: "| v |\n| --- |\n| doc |\n\n*1 row(s)*" }).call);
+    assert.equal(anchored.status, undefined);
+    assert.match(anchored.note, /anchored in core\/billing\/formatter\.go to Struct:core\/billing\/formatter\.go:Formatter$/);
+
+    for (const text of [
+        AMBIGUOUS_011.replace("2 symbols", "3 symbols"),
+        AMBIGUOUS_011.replace("first column", "second column"),
+    ]) {
+        const answer = await askSkybox(asked, fake({ context: { text, isError: true } }).call);
+        assert.equal(answer.status, "error");
+    }
+});
+
+// Recorded from skybox 0.11.0 on the rust lane: context({name: "new"}), more symbols than it lists.
+const CAPPED_011 = `Ambiguous: 109 symbols match (listing the first 10, definitions before namespaces, folders and sections). Pass \`uid\` (first column), or narrow with \`kind\` (third column) or \`file_path\`. Candidates:
+Method:RecalculateInventory:new:1:crates/atelier-app/src/jobs.rs, new, Method, crates/atelier-app/src/jobs.rs, 16, 18
+Method:NotFoundError:new:2:crates/atelier-core/src/errors.rs, new, Method, crates/atelier-core/src/errors.rs, 17, 22
+Method:Note:new:4:crates/atelier-core/src/models/note.rs, new, Method, crates/atelier-core/src/models/note.rs, 25, 33
+Method:Part:new:4:crates/atelier-core/src/models/part.rs, new, Method, crates/atelier-core/src/models/part.rs, 19, 34
+Method:Label:new:2:crates/atelier-core/src/models/label.rs, new, Method, crates/atelier-core/src/models/label.rs, 22, 28
+Method:Device:new:4:crates/atelier-core/src/models/device.rs, new, Method, crates/atelier-core/src/models/device.rs, 16, 29
+Method:Grid:new:0:crates/atelier-bench/src/support/grid.rs, new, Method, crates/atelier-bench/src/support/grid.rs, 10, 14
+Method:Invoice:new:3:crates/atelier-core/src/models/invoice.rs, new, Method, crates/atelier-core/src/models/invoice.rs, 15, 22
+Method:LabelStore:new:1:crates/atelier-core/src/support/lender.rs, new, Method, crates/atelier-core/src/support/lender.rs, 20, 22
+Method:Customer:new:3:crates/atelier-core/src/models/customer.rs, new, Method, crates/atelier-core/src/models/customer.rs, 17, 25`;
+
+test("a capped list of skybox 0.11.0 is held against the number it says it lists", async () => {
+    const asked = question({ symbol: "new", text: "Grid::new()" });
+    const answer = await askSkybox(asked, fake({ context: { text: CAPPED_011, isError: true } }).call);
+    assert.equal(answer.status, undefined);
+    assert.equal(answer.locations.length, 10);
+    assert.equal(answer.note, "ambiguous: 10 of 109 candidates");
+
+    const short = CAPPED_011.replace("first 10", "first 11");
+    const refused = await askSkybox(asked, fake({ context: { text: short, isError: true } }).call);
+    assert.equal(refused.detail, "ambiguous reply announced 11 candidates, 10 parsed");
+});
+
 test("null symbols are unsupported; path segments, other surfaces and missing symbols are not asked", async () => {
     const { call, calls } = fake({});
     assert.equal((await askSkybox(question({ symbol: null }), call)).status, "unsupported");
