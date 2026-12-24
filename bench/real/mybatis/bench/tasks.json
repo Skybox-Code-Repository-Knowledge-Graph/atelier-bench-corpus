@@ -2,7 +2,7 @@
     "version": 1,
     "lane": "mybatis",
     "corpus": "atelier-bench-corpus",
-    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. Asked at a call, the answer is the declaration the compiler picks from the static type of the receiver and the types of the arguments: the method of the interface when the receiver is typed by an interface, and one overload, never its siblings. A method called through a subclass that does not override it resolves to the class that declares it. references tasks: a site is a line. exact_count is the number of lines that name the asked symbol (from.symbol) and resolve to the declaration on the from line, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). Counted: calls, method references (Type::method), import lines, type positions and type arguments, casts, instanceof, class literals, new expressions (they name the class), and extends and implements clauses, in src/main/java and src/test/java. Counted per overload: a call of another overload is no site. A call that resolves to an override of the asked method is a site of the override, not of the asked method. Not counted: the from line itself, the declaration of a constructor (it names the constructor, not the class), the declaration of an override, comments, strings, and lines that name a different declaration of the same name. A Javadoc tag that links the symbol, such as {@link ParamMap}, is in optional_sites: a tool may return it or not. Files that are not Java (XML mappers and configurations, the documentation under src/site) are not searched and hold no site. Each count was made by a whole-word search of every .java file of the repository, every hit read and classified by hand. implementation tasks: exact_count counts the concrete classes, test classes included, that implement the interface directly, through a superclass or through another interface, each at the line that holds the class name; a nested class counts like any other, and an anonymous class counts at the line of its new expression. optional_sites names the abstract classes on the way. A lambda or a method reference that stands for the interface declares no class and is not counted; no interface asked about here has one. A field that a mock annotation fills (@Mock) is no implementation. multi-parent tasks: implementations lists the direct parents of the from declaration, one level up, and exact_count is extends_count plus implements_count. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. hover tasks: contains is a sentence of the Javadoc of the asked declaration that stands nowhere else in the repository. must_not_include names real look-alikes, a member or class of the same name elsewhere. The repository holds no vendored Java source, and code that is generated at run time (the mapper and lazy-loading proxies) has no file. No generated or vendored file holds a site or an answer of a task here.",
+    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. Asked at a call, the answer is the declaration the compiler picks from the static type of the receiver and the types of the arguments: the method of the interface when the receiver is typed by an interface, and one overload, never its siblings. A method called through a subclass that does not override it resolves to the class that declares it. The answer is never the import that brings a name in, a static import included. A this(...) call names a constructor and X::new does too; the answer is the declaration of that constructor, not of the class. A new expression of a class that declares no constructor names the class. A type parameter is declared where the header of its class or method names it. A record component, its accessor and the canonical constructor are declared at the record header, unless the record writes the accessor or that constructor out; no record asked about here does. An element of an annotation is declared at its method in the annotation type, for a call that reads it as for a use that gives it a value. A lambda parameter without a written type has the type that the interface behind the lambda gives it. A variable that an instanceof pattern binds is declared on the line of the instanceof. A constant in a case label belongs to the enum type of the switch. Kind string_key: a string that MyBatis or JUnit resolves to a Java method, in the method element of a provider annotation or of @Signature and in @MethodSource. The answer is the method of the class or interface named beside it (for @Signature the interface method, not an override of it), or, where no class is named, the method of the test class itself. The pages under src/site that print the same method are no answer. references tasks: a site is a line. exact_count is the number of lines that name the asked symbol (from.symbol) and resolve to the declaration on the from line, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). Counted: calls, method references (Type::method), import lines, type positions and type arguments, casts, instanceof, class literals, new expressions (they name the class), and extends and implements clauses, in src/main/java and src/test/java. A use of an annotation (@MapKey) is a site of the annotation type, and an element = value in a use is a site of that element. A use that gives the value without a name, as @MapKey(\"id\") does, names the type and not the element value. Counted per overload: a call of another overload is no site. A call that resolves to an override of the asked method is a site of the override, not of the asked method. Not counted: the from line itself, the declaration of a constructor (it names the constructor, not the class), the declaration of an override, comments, strings, and lines that name a different declaration of the same name. A Javadoc tag that links the symbol, such as {@link ParamMap}, is in optional_sites: a tool may return it or not. Files that are not Java (XML mappers and configurations, the documentation under src/site) are not searched and hold no site. No task asks from or for a statement in an XML mapper, although MyBatis binds it to an interface method: the set is about Java, and this is a deliberate gap. Each count was made by a whole-word search of every .java file of the repository, every hit read and classified by hand. implementation tasks: exact_count counts the concrete classes, test classes included, that implement the interface directly, through a superclass or through another interface, each at the line that holds the class name; a nested class counts like any other, and an anonymous class counts at the line of its new expression. optional_sites names the abstract classes on the way. A lambda or a method reference that stands for the interface declares no class and is not counted; no interface asked about here has one. A field that a mock annotation fills (@Mock) is no implementation. An interface of the JDK has no declaration in the repository, so it is asked at a use; the count is of the classes in the repository, and an implementor in the JDK or in a dependency is no answer. Asked at an abstract method, the answer is the methods that override it in the concrete classes, each at the line that holds the method name. Asked at an enum, it is the constants that have a body, since such a body declares an anonymous class that extends the enum; each counts at the line of the constant. multi-parent tasks: implementations lists the direct parents of the from declaration, one level up, and exact_count is extends_count plus implements_count. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. hover tasks: contains is a sentence of the Javadoc of the asked declaration that stands nowhere else in the repository. must_not_include names real look-alikes, a member or class of the same name elsewhere. The repository holds no vendored Java source, and code that is generated at run time (the mapper and lazy-loading proxies) has no file. No generated or vendored file holds a site or an answer of a task here.",
     "tasks": [
         {
             "id": "def-query-six-argument-overload",
@@ -1117,6 +1117,718 @@
             },
             "expect": {
                 "contains": "Update a query timeout to apply a transaction timeout."
+            }
+        },
+        {
+            "id": "def-annotation-element-value",
+            "surface": "definition",
+            "note": "An element of an annotation type, read by a call. Many annotation types of the package declare value().",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/binding/MapperMethod.java",
+                "needle": "mapKey = mapKeyAnnotation.value();",
+                "symbol": "value"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/annotations/MapKey.java",
+                "needle": "String value();",
+                "must_not_include": [
+                    "annotations/Param.java"
+                ]
+            }
+        },
+        {
+            "id": "def-annotation-element-in-use",
+            "surface": "definition",
+            "note": "Asked at the name of an element in a use of the annotation. Configuration has a field of the same name.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/builder/AnnotationMapperBuilderTest.java",
+                "needle": "@Options(useGeneratedKeys = true, keyColumn = \"key_column\", keyProperty = \"keyProperty\")",
+                "symbol": "useGeneratedKeys"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/annotations/Options.java",
+                "needle": "boolean useGeneratedKeys() default false;",
+                "must_not_include": [
+                    "session/Configuration.java"
+                ]
+            }
+        },
+        {
+            "id": "def-provider-method-by-string",
+            "surface": "definition",
+            "note": "The method that a provider annotation names by a string, in the class given as type.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/binding/BoundBlogMapper.java",
+                "needle": "@SelectProvider(type = BoundBlogSql.class, method = \"selectBlogsSql\")",
+                "symbol": "selectBlogsSql"
+            },
+            "expect": {
+                "kind": "string_key",
+                "file": "src/test/java/org/apache/ibatis/binding/BoundBlogSql.java",
+                "needle": "public String selectBlogsSql() {"
+            }
+        },
+        {
+            "id": "def-signature-method-by-string",
+            "surface": "definition",
+            "note": "The interface method that @Signature names by a string and argument classes. Two classes override it.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/plugin/PluginTest.java",
+                "needle": "@Intercepts(@Signature(type = StatementHandler.class, method = \"prepare\", args = { Connection.class, Integer.class }))",
+                "symbol": "prepare"
+            },
+            "expect": {
+                "kind": "string_key",
+                "file": "src/main/java/org/apache/ibatis/executor/statement/StatementHandler.java",
+                "needle": "Statement prepare(Connection connection, Integer transactionTimeout) throws SQLException;",
+                "must_not_include": [
+                    "statement/BaseStatementHandler.java",
+                    "statement/RoutingStatementHandler.java"
+                ]
+            }
+        },
+        {
+            "id": "def-signature-method-element",
+            "surface": "definition",
+            "note": "The annotation element that the reflective lookup reads: the second method on the line. The first is the local variable declared there.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/plugin/Plugin.java",
+                "needle": "Method method = sig.type().getMethod(sig.method(), sig.args());",
+                "symbol": "method",
+                "occurrence": 2
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/plugin/Signature.java",
+                "needle": "String method();",
+                "must_not_include": [
+                    "annotations/SelectProvider.java"
+                ]
+            }
+        },
+        {
+            "id": "def-enclosing-instance-field",
+            "surface": "definition",
+            "note": "A field of the enclosing instance, named through SqlSessionManager.this in an inner class.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/session/SqlSessionManager.java",
+                "needle": "final SqlSession sqlSession = SqlSessionManager.this.localSqlSession.get();",
+                "symbol": "localSqlSession"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/session/SqlSessionManager.java",
+                "needle": "private final ThreadLocal<SqlSession> localSqlSession = new ThreadLocal<>();"
+            }
+        },
+        {
+            "id": "def-local-class",
+            "surface": "definition",
+            "note": "A class declared inside the test method, without a constructor of its own. A test of the same package has a nested class of the same name.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/builder/xml/dynamic/ExpressionEvaluatorTest.java",
+                "needle": "assertFalse(evaluator.evaluateBoolean(\"d\", new Bean()));",
+                "symbol": "Bean"
+            },
+            "expect": {
+                "file": "src/test/java/org/apache/ibatis/builder/xml/dynamic/ExpressionEvaluatorTest.java",
+                "needle": "class Bean {",
+                "must_not_include": [
+                    "dynamic/DynamicSqlSourceTest.java"
+                ]
+            }
+        },
+        {
+            "id": "def-type-parameter-of-class",
+            "surface": "definition",
+            "note": "A type parameter with a bound that names itself.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/type/EnumTypeHandler.java",
+                "needle": "private final Class<E> type;",
+                "symbol": "E"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/type/EnumTypeHandler.java",
+                "needle": "public class EnumTypeHandler<E extends Enum<E>> extends BaseTypeHandler<E> {"
+            }
+        },
+        {
+            "id": "def-bounded-generic-method-by-arity",
+            "surface": "definition",
+            "note": "A generic method with two overloads; the call passes two arguments.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/parsing/XPathParserTest.java",
+                "needle": "assertEquals(EnumTest.YES, parser.evalNode(\"/employee/active\").getEnumAttribute(EnumTest.class, \"bot\"));",
+                "symbol": "getEnumAttribute"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/parsing/XNode.java",
+                "needle": "T getEnumAttribute(Class<T> enumType, String name) {"
+            }
+        },
+        {
+            "id": "def-type-parameter-intersection-bound",
+            "surface": "definition",
+            "note": "A type parameter with two bounds, of a class declared inside a method.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/reflection/TypeParameterResolverTest.java",
+                "needle": "private S key1;",
+                "symbol": "S"
+            },
+            "expect": {
+                "file": "src/test/java/org/apache/ibatis/reflection/TypeParameterResolverTest.java",
+                "needle": "class KeyBean<S extends Key & Cloneable, T extends Key> {"
+            }
+        },
+        {
+            "id": "def-local-class-in-bound",
+            "surface": "definition",
+            "note": "A local class named in the bound of another local class. Asked at the first Key on the line; the second names the same class.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/reflection/TypeParameterResolverTest.java",
+                "needle": "class KeyBean<S extends Key & Cloneable, T extends Key> {",
+                "symbol": "Key",
+                "occurrence": 1
+            },
+            "expect": {
+                "file": "src/test/java/org/apache/ibatis/reflection/TypeParameterResolverTest.java",
+                "needle": "class Key {"
+            }
+        },
+        {
+            "id": "def-this-call-by-arity",
+            "surface": "definition",
+            "note": "A constructor that calls the other one, which has a parameter more.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/builder/StaticSqlSource.java",
+                "needle": "this(configuration, sql, null);",
+                "symbol": "this"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/builder/StaticSqlSource.java",
+                "needle": "public StaticSqlSource(Configuration configuration, String sql, List<ParameterMapping> parameterMappings) {"
+            }
+        },
+        {
+            "id": "def-this-call-object-argument",
+            "surface": "definition",
+            "note": "Two constructors take four arguments. The second argument is typed Object, so the one over Annotation does not apply.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/builder/annotation/ProviderSqlSource.java",
+                "needle": "this(configuration, provider, null, null);",
+                "symbol": "this"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/builder/annotation/ProviderSqlSource.java",
+                "needle": "public ProviderSqlSource(Configuration configuration, Object provider, Class<?> mapperType, Method mapperMethod) {"
+            }
+        },
+        {
+            "id": "def-this-call-cast-argument",
+            "surface": "definition",
+            "note": "Both constructors with four parameters apply; the cast to Annotation makes the more specific one the answer.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/builder/annotation/ProviderSqlSource.java",
+                "needle": "this(configuration, (Annotation) provider, mapperType, mapperMethod);",
+                "symbol": "this"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/builder/annotation/ProviderSqlSource.java",
+                "needle": "public ProviderSqlSource(Configuration configuration, Annotation provider, Class<?> mapperType, Method mapperMethod) {"
+            }
+        },
+        {
+            "id": "def-static-import-method",
+            "surface": "definition",
+            "note": "A method that comes in through a static import. SelectBuilder declares the same static method, AbstractSQL an instance method of the name.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/jdbc/SqlBuilderTest.java",
+                "needle": "WHERE(\"P.ID = A.ID\");",
+                "symbol": "WHERE"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/jdbc/SqlBuilder.java",
+                "needle": "public static void WHERE(String conditions) {",
+                "must_not_include": [
+                    "jdbc/SelectBuilder.java",
+                    "jdbc/AbstractSQL.java"
+                ]
+            }
+        },
+        {
+            "id": "def-record-canonical-constructor",
+            "surface": "definition",
+            "note": "A record with three more constructors. The arguments are a long and twice a String, which only the canonical constructor takes, and that one is the record header.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/builder/ResultMappingConstructorResolverTest.java",
+                "needle": "this(a, c, c);",
+                "symbol": "this"
+            },
+            "expect": {
+                "file": "src/test/java/org/apache/ibatis/builder/ResultMappingConstructorResolverTest.java",
+                "needle": "record ResultType1(long a, String b, String c) {"
+            }
+        },
+        {
+            "id": "def-record-accessor",
+            "surface": "definition",
+            "note": "The accessor of a record component, which no line declares but the header.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/submitted/record_type/RecordTypeTest.java",
+                "needle": "assertEquals(new Property(1, \"Val1\", \"https://www.google.com\"), item.property());",
+                "symbol": "property"
+            },
+            "expect": {
+                "file": "src/test/java/org/apache/ibatis/submitted/record_type/Item.java",
+                "needle": "public record Item(Integer id, Property property) {"
+            }
+        },
+        {
+            "id": "def-select-with-lambda",
+            "surface": "definition",
+            "note": "Three overloads; the call passes a string and a lambda that stands for ResultHandler. The receiver is typed SqlSession.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/submitted/nestedresulthandler/NestedResultHandlerTest.java",
+                "needle": "sqlSession.select(\"getPersons\", context -> {",
+                "symbol": "select"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/session/SqlSession.java",
+                "needle": "void select(String statement, ResultHandler handler);",
+                "must_not_include": [
+                    "defaults/DefaultSqlSession.java"
+                ]
+            }
+        },
+        {
+            "id": "def-method-on-lambda-parameter",
+            "surface": "definition",
+            "note": "The parameter of a lambda inside another lambda has no written type: it is the ResultContext of ResultHandler.handleResult. The needle keeps its indentation, since the same statement stands in the test above.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/submitted/nestedresulthandler/NestedResultHandlerTest.java",
+                "needle": "            Person person = (Person) context.getResultObject();",
+                "symbol": "getResultObject"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/session/ResultContext.java",
+                "needle": "T getResultObject();",
+                "must_not_include": [
+                    "result/DefaultResultContext.java"
+                ]
+            }
+        },
+        {
+            "id": "def-method-on-generic-lambda-parameter",
+            "surface": "definition",
+            "note": "sql is the first parameter of a lambda for the nested interface ForEachConsumer<T, E>, where T is the type parameter of AbstractSQL and SQL here.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/jdbc/SQLTest.java",
+                "needle": "sql.INTO_VALUES(",
+                "symbol": "INTO_VALUES"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/jdbc/AbstractSQL.java",
+                "needle": "public T INTO_VALUES(String... values) {"
+            }
+        },
+        {
+            "id": "def-constructor-reference",
+            "surface": "definition",
+            "note": "Asked at new in a constructor reference. The class declares one constructor, a private one.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/builder/ResultMappingConstructorResolver.java",
+                "needle": ".map(ConstructorMetaInfo::new)",
+                "symbol": "new"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/builder/ResultMappingConstructorResolver.java",
+                "needle": "private ConstructorMetaInfo(Constructor<?> constructor) {"
+            }
+        },
+        {
+            "id": "def-unbound-method-reference",
+            "surface": "definition",
+            "note": "A method reference through the class name on an instance method.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/builder/ResultMappingConstructorResolver.java",
+                "needle": "Collectors.toMap(ConstructorArg::getName,",
+                "symbol": "getName"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/builder/ResultMappingConstructorResolver.java",
+                "needle": "public String getName() {"
+            }
+        },
+        {
+            "id": "def-method-source-by-string",
+            "surface": "definition",
+            "note": "The static method of the test class that @MethodSource names by a string.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/parsing/GenericTokenParserTest.java",
+                "needle": "@MethodSource(\"shouldDemonstrateGenericTokenReplacementProvider\")",
+                "symbol": "shouldDemonstrateGenericTokenReplacementProvider"
+            },
+            "expect": {
+                "kind": "string_key",
+                "file": "src/test/java/org/apache/ibatis/parsing/GenericTokenParserTest.java",
+                "needle": "static Stream<Arguments> shouldDemonstrateGenericTokenReplacementProvider() {"
+            }
+        },
+        {
+            "id": "def-enum-constant-in-case-label",
+            "surface": "definition",
+            "note": "A case label names an enum constant without its type; the type is that of the switch expression.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/executor/statement/RoutingStatementHandler.java",
+                "needle": "case PREPARED:",
+                "symbol": "PREPARED"
+            },
+            "expect": {
+                "file": "src/main/java/org/apache/ibatis/mapping/StatementType.java",
+                "needle": "PREPARED,"
+            }
+        },
+        {
+            "id": "def-pattern-variable-after-if",
+            "surface": "definition",
+            "note": "The variable is bound by an instanceof under a negation and used after the if statement. Asked at the first person on the line; the second is the same variable.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/submitted/cglib_lazy_error/Person.java",
+                "needle": "return id != null ? id.equals(person.id) : person.id == null;",
+                "symbol": "person",
+                "occurrence": 1
+            },
+            "expect": {
+                "file": "src/test/java/org/apache/ibatis/submitted/cglib_lazy_error/Person.java",
+                "needle": "if (!(o instanceof Person person)) {"
+            }
+        },
+        {
+            "id": "resolution-parameter-beside-method",
+            "surface": "resolution",
+            "note": "Two names size on one line, inside an anonymous class: the first is the method LinkedHashMap inherits, the second the parameter of the method around the class.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/cache/decorators/LruCache.java",
+                "needle": "boolean tooBig = size() > size;",
+                "symbol": "size",
+                "occurrence": 2
+            },
+            "expect": {
+                "candidate": {
+                    "file": "src/main/java/org/apache/ibatis/cache/decorators/LruCache.java",
+                    "needle": "public void setSize(final int size) {"
+                }
+            }
+        },
+        {
+            "id": "resolution-nested-container-annotation",
+            "surface": "resolution",
+            "note": "Ten annotation types of the package each nest a container annotation List.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/annotations/Delete.java",
+                "needle": "@Repeatable(Delete.List.class)",
+                "symbol": "List"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "src/main/java/org/apache/ibatis/annotations/Delete.java",
+                    "needle": "@interface List {"
+                },
+                "must_not_include": [
+                    "annotations/DeleteProvider.java",
+                    "annotations/Insert.java"
+                ]
+            }
+        },
+        {
+            "id": "refs-map-key-annotation",
+            "surface": "references",
+            "note": "An annotation type. Search: git grep -nw MapKey. 16 lines, less the declaration, the example in its own Javadoc and one line comment.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/annotations/MapKey.java",
+                "needle": "public @interface MapKey {",
+                "symbol": "MapKey"
+            },
+            "expect": {
+                "exact_count": 13,
+                "known_sites": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/binding/MapperMethod.java",
+                        "needle": "import org.apache.ibatis.annotations.MapKey;"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/binding/MapperMethod.java",
+                        "needle": "final MapKey mapKeyAnnotation = method.getAnnotation(MapKey.class);"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/annotation/MapperAnnotationBuilder.java",
+                        "needle": "import org.apache.ibatis.annotations.MapKey;"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/annotation/MapperAnnotationBuilder.java",
+                        "needle": "} else if (method.isAnnotationPresent(MapKey.class) && Map.class.isAssignableFrom(rawType)) {"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/binding/BoundBlogMapper.java",
+                        "needle": "import org.apache.ibatis.annotations.MapKey;"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/mapper_type_parameter/BaseMapper.java",
+                        "needle": "import org.apache.ibatis.annotations.MapKey;"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/mapper_type_parameter/BaseMapper.java",
+                        "needle": "@MapKey(\"id\")"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/parametrizedlist/Mapper.java",
+                        "needle": "import org.apache.ibatis.annotations.MapKey;"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/parametrizedlist/Mapper.java",
+                        "needle": "@MapKey(\"id\")"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/result_handler_type/PersonMapper.java",
+                        "needle": "import org.apache.ibatis.annotations.MapKey;"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/result_handler_type/PersonMapper.java",
+                        "needle": "@MapKey(\"id\")"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "src/test/java/org/apache/ibatis/binding/BoundBlogMapper.java",
+                        "needle": "@MapKey(\"id\")",
+                        "lines": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-options-use-generated-keys",
+            "surface": "references",
+            "note": "An annotation element. Search: git grep -nw useGeneratedKeys. 30 lines, less the declaration, the example in the Javadoc of Options, two strings in the XML builders and the four lines of Configuration about its own field and parameter.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/annotations/Options.java",
+                "needle": "boolean useGeneratedKeys() default false;",
+                "symbol": "useGeneratedKeys"
+            },
+            "expect": {
+                "exact_count": 22,
+                "known_sites": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/builder/annotation/MapperAnnotationBuilder.java",
+                        "needle": "keyGenerator = options.useGeneratedKeys() ? Jdbc3KeyGenerator.INSTANCE : NoKeyGenerator.INSTANCE;"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/builder/AnnotationMapperBuilderTest.java",
+                        "needle": "@Options(useGeneratedKeys = true, keyColumn = \"key_column\", keyProperty = \"keyProperty\")"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/dirty_select/Mapper.java",
+                        "needle": "@Options(useGeneratedKeys = true, keyProperty = \"id\", keyColumn = \"id\")"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/keycolumn/InsertMapper.java",
+                        "needle": "@Options(keyProperty = \"id\", useGeneratedKeys = true, keyColumn = \"name_id\")"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/keygen/CountryMapper.java",
+                        "needle": "@Options(useGeneratedKeys = true, keyProperty = \"bogus.id\")"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/keygen/CountryMapper.java",
+                        "needle": "@Options(useGeneratedKeys = true, keyProperty = \"id,code\")"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/keygen/CountryMapper.java",
+                        "needle": "@Options(useGeneratedKeys = true, keyProperty = \"planet.id,planet.code\")"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/keygen/CountryMapper.java",
+                        "needle": "@Options(useGeneratedKeys = true, keyProperty = \"planet.id,map.code\")"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/keygen/CountryMapper.java",
+                        "needle": "@Options(useGeneratedKeys = true, keyProperty = ParamNameResolver.GENERIC_NAME_PREFIX + \"2.id\")"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/mapper_type_parameter/BaseMapper.java",
+                        "needle": "@Options(useGeneratedKeys = true, keyProperty = \"id\")"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/selectkey/AnnotatedMapper.java",
+                        "needle": "@Options(useGeneratedKeys = true, keyProperty = \"nameId,generatedName\", keyColumn = \"ID,NAME_FRED\")"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/selectkey/AnnotatedMapper.java",
+                        "needle": "@Options(useGeneratedKeys = true, keyProperty = \"generatedName\")"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/typebasedtypehandlerresolution/GloballyRegisteredHandlerMapper.java",
+                        "needle": "@Options(useGeneratedKeys = true, keyColumn = \"id\", keyProperty = \"id\")"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/typehandler/Mapper.java",
+                        "needle": "@Options(useGeneratedKeys = true, keyProperty = \"id\")"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/keygen/CountryMapper.java",
+                        "needle": "@Options(useGeneratedKeys = true, keyProperty = \"id\")",
+                        "lines": 5
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/keygen/CountryMapper.java",
+                        "needle": "@Options(useGeneratedKeys = true, keyProperty = \"country.id\")",
+                        "lines": 3
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-do-action",
+            "surface": "references",
+            "note": "An abstract method of an enum, called through the enum type. Search: git grep -nw doAction. 6 lines, less the declaration and the three overrides in the constants. The two calls share the text of the needle.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/session/AutoMappingUnknownColumnBehavior.java",
+                "needle": "public abstract void doAction(MappedStatement mappedStatement, String columnName, String propertyName,",
+                "symbol": "doAction"
+            },
+            "expect": {
+                "exact_count": 2,
+                "known_sites": [],
+                "repeated_sites": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/resultset/DefaultResultSetHandler.java",
+                        "needle": "configuration.getAutoMappingUnknownColumnBehavior().doAction(mappedStatement, columnName,",
+                        "lines": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-invocation-handler",
+            "surface": "implementation",
+            "note": "An interface of the JDK, asked at a use in a class that does not implement it. Every implementor names the interface, and none has a subclass.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/datasource/pooled/PooledDataSource.java",
+                "needle": "InvocationHandler handler = Proxy.getInvocationHandler(conn);",
+                "symbol": "InvocationHandler"
+            },
+            "expect": {
+                "exact_count": 8,
+                "implementations": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/binding/MapperProxy.java",
+                        "needle": "public class MapperProxy<T> implements InvocationHandler, Serializable {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/datasource/pooled/PooledConnection.java",
+                        "needle": "class PooledConnection implements InvocationHandler {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/logging/jdbc/ConnectionLogger.java",
+                        "needle": "public final class ConnectionLogger extends BaseJdbcLogger implements InvocationHandler {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/logging/jdbc/PreparedStatementLogger.java",
+                        "needle": "public final class PreparedStatementLogger extends BaseJdbcLogger implements InvocationHandler {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/logging/jdbc/ResultSetLogger.java",
+                        "needle": "public final class ResultSetLogger extends BaseJdbcLogger implements InvocationHandler {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/logging/jdbc/StatementLogger.java",
+                        "needle": "public final class StatementLogger extends BaseJdbcLogger implements InvocationHandler {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/plugin/Plugin.java",
+                        "needle": "public class Plugin implements InvocationHandler {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/session/SqlSessionManager.java",
+                        "needle": "private class SqlSessionInterceptor implements InvocationHandler {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-do-query-cursor",
+            "surface": "implementation",
+            "note": "An abstract method. Its class has four concrete subclasses, one of them nested in ResultLoaderMap, and each overrides it.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/executor/BaseExecutor.java",
+                "needle": "protected abstract <E> Cursor<E> doQueryCursor(MappedStatement ms, Object parameter, RowBounds rowBounds,",
+                "symbol": "doQueryCursor"
+            },
+            "expect": {
+                "exact_count": 4,
+                "implementations": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/BatchExecutor.java",
+                        "needle": "protected <E> Cursor<E> doQueryCursor(MappedStatement ms, Object parameter, RowBounds rowBounds, BoundSql boundSql)"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/ReuseExecutor.java",
+                        "needle": "protected <E> Cursor<E> doQueryCursor(MappedStatement ms, Object parameter, RowBounds rowBounds, BoundSql boundSql)"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/SimpleExecutor.java",
+                        "needle": "protected <E> Cursor<E> doQueryCursor(MappedStatement ms, Object parameter, RowBounds rowBounds, BoundSql boundSql)"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/executor/loader/ResultLoaderMap.java",
+                        "needle": "protected <E> Cursor<E> doQueryCursor(MappedStatement ms, Object parameter, RowBounds rowBounds, BoundSql boundSql)"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-enum-constant-bodies",
+            "surface": "implementation",
+            "note": "An enum whose three constants each have a body. Asked at the enum and not at its abstract method, because the three overriding lines have the same text and no needle can tell them apart.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/session/AutoMappingUnknownColumnBehavior.java",
+                "needle": "public enum AutoMappingUnknownColumnBehavior {",
+                "symbol": "AutoMappingUnknownColumnBehavior"
+            },
+            "expect": {
+                "exact_count": 3,
+                "implementations": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/session/AutoMappingUnknownColumnBehavior.java",
+                        "needle": "NONE {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/session/AutoMappingUnknownColumnBehavior.java",
+                        "needle": "WARNING {"
+                    },
+                    {
+                        "file": "src/main/java/org/apache/ibatis/session/AutoMappingUnknownColumnBehavior.java",
+                        "needle": "FAILING {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "hierarchy-incoming-intercept",
+            "surface": "call_hierarchy",
+            "note": "The only call goes through the interface, inside the handler of a proxy. The other methods called intercept in the cglib package belong to an interface of that library.",
+            "from": {
+                "file": "src/main/java/org/apache/ibatis/plugin/Interceptor.java",
+                "needle": "Object intercept(Invocation invocation) throws Throwable;",
+                "symbol": "intercept"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "src/main/java/org/apache/ibatis/plugin/Plugin.java",
+                        "needle": "return interceptor.intercept(new Invocation(target, method, args));"
+                    }
+                ]
             }
         }
     ]
