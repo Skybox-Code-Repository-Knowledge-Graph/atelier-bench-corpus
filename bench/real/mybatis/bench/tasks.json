@@ -2300,6 +2300,33 @@
                     }
                 ]
             }
+        },
+        {
+            "id": "impl-set-owner",
+            "surface": "implementation",
+            "note": "A method of a generic interface, overridden with the type argument in place of the type parameter. Three more classes of the package declare the same method and do not implement the interface.",
+            "from": {
+                "file": "src/test/java/org/apache/ibatis/submitted/lazyload_proxyfactory_comparison/Owned.java",
+                "needle": "void setOwner(OWNERTYPE owner);",
+                "symbol": "setOwner"
+            },
+            "expect": {
+                "exact_count": 3,
+                "implementations": [
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/lazyload_proxyfactory_comparison/UserWithGetObjectWithInterface.java",
+                        "needle": "public void setOwner(Group owner) {"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/lazyload_proxyfactory_comparison/UserWithGetXxxWithInterface.java",
+                        "needle": "public void setOwner(Group owner) {"
+                    },
+                    {
+                        "file": "src/test/java/org/apache/ibatis/submitted/lazyload_proxyfactory_comparison/UserWithNothingWithInterface.java",
+                        "needle": "public void setOwner(Group owner) {"
+                    }
+                ]
+            }
         }
     ]
 }

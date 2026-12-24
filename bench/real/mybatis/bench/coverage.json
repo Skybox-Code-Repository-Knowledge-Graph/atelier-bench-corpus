@@ -13,7 +13,8 @@
         "overload-by-arity": {
             "tasks": [
                 "def-query-six-argument-overload",
-                "def-bounded-generic-method-by-arity"
+                "def-bounded-generic-method-by-arity",
+                "def-select-with-lambda"
             ]
         },
         "overload-varargs": {
@@ -29,7 +30,7 @@
         },
         "override-generic": {
             "tasks": [
-                "def-generic-override-handle-result"
+                "impl-set-owner"
             ]
         },
         "abstract-method": {
@@ -65,19 +66,17 @@
                 "impl-executor",
                 "impl-sql-session",
                 "impl-object-factory",
-                "impl-some-interface"
+                "impl-some-interface",
+                "impl-invocation-handler"
             ]
         },
         "interface-default-method": {
             "tasks": [
-                "def-overridden-default-method",
-                "hover-resolve-method"
+                "def-overridden-default-method"
             ]
         },
         "interface-constant": {
-            "tasks": [
-                "def-interface-constant"
-            ]
+            "absent": "a script over every .java file that lists the fields of each interface finds nine constants in four interfaces, and a whole-word search of each name finds it only in its own interface or as Executor.NO_RESULT_HANDLER, never in a class that inherits it"
         },
         "sealed-type": {
             "absent": "git grep -nwE 'sealed|permits|non-sealed' -- '*.java' prints nothing"
@@ -94,7 +93,6 @@
         },
         "static-member": {
             "tasks": [
-                "def-static-overload-get-log",
                 "hierarchy-incoming-wrap-to-map",
                 "hover-log-factory-marker"
             ]
@@ -191,7 +189,8 @@
         },
         "type-parameter": {
             "tasks": [
-                "def-type-parameter-of-class"
+                "def-type-parameter-of-class",
+                "def-type-parameter-intersection-bound"
             ]
         },
         "type-variable-member": {
@@ -201,7 +200,6 @@
         },
         "intersection-bound": {
             "tasks": [
-                "def-type-parameter-intersection-bound",
                 "def-type-variable-member"
             ]
         },
@@ -235,7 +233,8 @@
         },
         "lambda-implementation": {
             "tasks": [
-                "def-select-with-lambda"
+                "def-method-on-lambda-parameter",
+                "def-method-on-generic-lambda-parameter"
             ]
         },
         "lambda-parameter": {
@@ -275,7 +274,8 @@
         },
         "class-literal": {
             "tasks": [
-                "resolution-class-literal-result-map"
+                "resolution-class-literal-result-map",
+                "refs-param-map"
             ]
         },
         "reflective-name": {
@@ -286,10 +286,7 @@
             ]
         },
         "proxy-handler": {
-            "tasks": [
-                "impl-invocation-handler",
-                "hierarchy-incoming-intercept"
-            ]
+            "gap": "asked at a call on a proxy, the answer by the static type is the interface method, and the handler that runs is chosen by an object at run time, so two readers can defend two answers; a question about the handler class alone does not need the proxy"
         }
     },
     "beyond": {
@@ -310,10 +307,20 @@
         ],
         "the Javadoc of a method": [
             "hover-get-named-params",
-            "hover-apply-transaction-timeout"
+            "hover-apply-transaction-timeout",
+            "hover-resolve-method"
         ],
         "a static constant of the enclosing class": [
             "resolution-outer-constant-write-replace"
+        ],
+        "a method called on the class that declares it, beside the interface method it overrides": [
+            "def-generic-override-handle-result"
+        ],
+        "a constant of an interface, named through the interface": [
+            "def-interface-constant"
+        ],
+        "the callers of an interface method": [
+            "hierarchy-incoming-intercept"
         ]
     }
 }
