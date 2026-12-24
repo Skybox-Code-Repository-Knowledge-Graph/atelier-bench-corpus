@@ -65,19 +65,23 @@ node -p 'const kinds = (v) => v && typeof v === "object" ? [...(typeof v.kind ==
 `check.mjs` proves that a needle is on one line and that the key can be scored. It cannot tell a right answer
 from a wrong one. These boxes are read by people.
 
-- [ ] **2.1 Every key was confirmed by a blind second reader**, who wrote no key of the set. The author makes the
-      reader's copy. It numbers the tasks and gives of each `surface`, `from` and, where it has one, `kind`; not
-      `id`, `note` or `expect`. It gives `notes` without any sentence that answers a task ("the answer is the
-      registration in app.ts"): notes state rules, and what must stay in them although it answers one is
-      struck from the copy. The reader wrote down their own answers from the tree before they opened the key. A
-      disagreement was settled by reading the tree, and a changed key was read again.
-      A set that was in the tree before this profile (`0c6795a`) and was read blind with ids and full `notes` stays
-      read, except the tasks whose id or notes give the answer away. Those are read again from a copy as above.
+- [ ] **2.1 Every key was confirmed by a blind second reader**, who wrote no key of the set. The reader's
+      copy is made with [`reader-copy.mjs`](reader-copy.mjs), and the passages to strike are chosen by somebody
+      who is not the reader. The copy numbers the tasks in a random order and gives of each `surface`, `from`
+      and, where it has one, `kind`; not `id`, `note` or `expect`. It gives `notes` without any sentence that
+      answers a task ("the answer is the registration in app.ts"): notes state rules, and what must stay in
+      them although it answers one is struck from the copy. The reader wrote down their own answers from the
+      tree before they opened the key. A disagreement was settled by reading the tree, and a changed key was
+      read again.
+      A task that was in the tree before this profile (`0c6795a`) and was read blind with its id and the full
+      `notes` stays read, unless the id or the notes give its answer away. Such a task is read again from a
+      copy as above.
       *Evidence:* the reader's copy and list, one line per number with the task id, their answer and "same" or
       "differs"; for each that differs, the line of the tree that settled it; the sentences struck from
-      `notes`; the commit of the key they read. For an older set, the tasks that were read again, and that the
-      other ids and `notes` were looked through for answers. A task added or changed after that commit
-      (`git diff <that commit> HEAD -- bench/real/<name>/bench/tasks.json`) is on a list of its own.
+      `notes`; the commit of the key they read. Where tasks stay read from before the profile, the ones that
+      were read again, and that the other ids and `notes` were looked through for answers. A task added or
+      changed after that commit (`git diff <that commit> HEAD -- bench/real/<name>/bench/tasks.json`,
+      or `reader-copy.mjs --since <that commit>`) is on a list of its own.
 - [ ] **2.2 Every `must_not_include` is a real look-alike**: something a search for the bare name would return.
       *Evidence:* each entry with its file and line, and what it has in common with the asked name.
 - [ ] **2.3 No key was bent to an answer.** The tree is the only source of a key, and no tool that navigates
@@ -134,7 +138,9 @@ from a wrong one. These boxes are read by people.
 - [ ] **4.2 The grader read at least 20 keys of their own choice against the tree**, all kinds of surface
       among them, and at least 5 in each set. The lanes were graded on 16 to 21.
       *Evidence:* the ids, each with the lines read.
-- [ ] **4.3 No score was opened before the grade was posted**: no report, artifact or results table of any tool.
+- [ ] **4.3 No score was opened before the grade was posted**: no report, artifact or results table of any tool,
+      and not [`KNOWN-LIMITS.md`](KNOWN-LIMITS.md). What is handed to the grader as evidence for 2.1 carries no
+      line on a tool.
       *Evidence:* the grader's statement.
 
 ## The construct lists

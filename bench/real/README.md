@@ -45,8 +45,10 @@ task file quotes the lines its needles need, and nothing more.
 | `<name>/bench/coverage.json` | Which constructs of the language the tasks ask about |
 | `constructs.json` | The constructs of a language that its sets should reach, from its documentation. Vue and Java so far |
 | `GRADING.md` | How the sets of a language are graded |
+| `KNOWN-LIMITS.md` | How named tasks fare with a language server. A grader does not open it before posting the grade |
 | `fetch.mjs` | Fetches one repository at its commit and lays its task file over it |
 | `check.mjs` | Checks every task file against its repository, and the coverage file where there is one |
+| `reader-copy.mjs` | Makes the copy of a set that the second reader of a grade answers |
 | `held-out.mjs` | Says whether a skybox version is measured blind on a repository |
 | `test/` | Tests of the scripts, on a small git repository made on the spot. No network |
 
@@ -118,27 +120,11 @@ neither is `soybean-admin`, whose install nobody has set up in this job.
   dependencies installed, at the versions of that day (December 2026). Every answer was the same but
   one: a django callee list gained a line inside `asgiref`, and still passed.
 - **rust-analyzer loads the default features**, and runs build scripts and procedural macros, which
-  `cargo fetch` does not. Code behind any other feature is not analysed: `refs-normalize-path-function`
-  in actix-web asks about a module of `experimental-introspection` and gets no answer.
+  `cargo fetch` does not.
 - **typescript-language-server fetches type packages by itself** (`@types/node` for express), from the
-  npm registry and at no version stated here. `def-view-resolve-variable` fails for the place in
-  `@types/node` that the server returns beside the right one, so its verdict hangs on that download.
-- **Known limit: a place in a dependency counts against an exact answer**, as in the lanes. With the
-  dependencies installed a server may return true implementations from them. `impl-render` in gin fails
-  for one type in `gin-contrib/sse`, `impl-http-middleware` in laravel-rust-demo for 23 places in the
-  framework's crates. A tool that is given the repository alone never sees those.
-- **Known limit: rust-analyzer returns lines that say `Self`.** The notes of both Rust task files do not count
-  them, since a site names the asked symbol. Five reference tasks fail for that alone:
-  `refs-app-init-service-state` and `refs-app-routing` in actix-web, `refs-avatar-error`,
-  `refs-post-abilities` and `refs-post-summary` in laravel-rust-demo.
-- **Known limit: jdtls counts a call of an override as a reference to the interface method**, and leaves
-  anonymous classes out of an implementation list. That is `refs-executor-create-cache-key` and
-  `impl-sql-session` in mybatis. It also returns nothing for the method reference
-  `configuration::isNullableOnForEach`.
-- **Known limit: names a Vue application registers by string.** koel declares no types for its global
-  components and directives, and the server returns nothing for `Icon` and `v-koel-tooltip`. Calls through a
-  template ref are missing from its call hierarchy (`callers-of-exposed-method`,
-  `calls-from-apply-selection`).
+  npm registry and at no version stated here.
+- **Known limits.** How named tasks fare with a server is in [`KNOWN-LIMITS.md`](KNOWN-LIMITS.md), which
+  whoever grades a set leaves closed until the grade is posted.
 - **typescript-language-server may use 12 GB of memory.** Its own default runs out on nest once all 1,904
   files are open, and without the setting all 39 answers are `error`.
 - **The servers were ready when asked.** The warm-up waits for 10 seconds of silence. With 90 seconds the

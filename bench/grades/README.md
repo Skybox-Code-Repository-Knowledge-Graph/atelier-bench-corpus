@@ -41,3 +41,5 @@ What the copies find and no box holds open:
 - **2.2**: five exclusions of soybean-admin are sibling names one word apart, which only a search that is not exact returns.
 - **3.1**: soybean-admin gives `plugin` as absent and calls `app.use` three times with plugins of libraries. Read as a gap, Vue has 6 of 43.
 - **3.5**: mybatis stands one task above the floor, 19 of 47 definition tasks (40.4%).
+
+After these grades, and for their findings (issue #287), the known limits moved to [`KNOWN-LIMITS.md`](../real/KNOWN-LIMITS.md), box 2.1 got a script for the reader's copy and speaks of a task, and coverage files, notes and exclusions of soybean-admin, petclinic and mybatis were changed, none of which was read blind or graded, so the grades stay those of `32cb8b5`.
