@@ -444,6 +444,8 @@ jobs:
           - { tool: lsp-stock, repo: laravel-rust-demo, lane: rust, server: rust-analyzer }
           - { tool: lsp-stock, repo: koel, lane: vue, server: vue-language-server }
           - { tool: lsp-stock, repo: mybatis, lane: java, server: jdtls }
+          - { tool: lsp-stock, repo: petclinic, lane: java, server: jdtls }
+          - { tool: lsp-stock, repo: soybean-admin, lane: vue, server: vue-language-server }
     env:
       TOOL: ${{ matrix.tool }}
       REPO: ${{ matrix.repo }}
@@ -513,9 +515,9 @@ jobs:
               echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
               (cd "$root" && cargo fetch --locked && rustup component add rust-src && rustc --version)
               ;;
-            # The front end only, with the pnpm its package.json names. mybatis has nothing here: its
-            # server reads pom.xml and fetches what that pins.
-            koel) (cd "$root" && corepack pnpm install --frozen-lockfile --ignore-scripts) ;;
+            # With the pnpm its package.json names; of koel the front end only. mybatis and petclinic have
+            # nothing here: their server reads pom.xml or build.gradle and fetches what that asks for.
+            koel | soybean-admin) (cd "$root" && corepack pnpm install --frozen-lockfile --ignore-scripts) ;;
           esac
           git -C "$root" diff --exit-code HEAD
 
