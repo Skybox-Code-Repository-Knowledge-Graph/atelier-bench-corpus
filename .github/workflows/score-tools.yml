@@ -589,6 +589,164 @@ jobs:
             real-${{ matrix.tool }}-${{ matrix.repo }}.failing.txt
           if-no-files-found: ignore
 
+  # skybox asked by the place of a use: the place protocol (bench/adapters/README.md), on the lanes and on
+  # the repositories of bench/real. A run of its own beside the jobs above, with its own answer file and
+  # artifact: its three surfaces are in their raw run too, and one report must not count a task twice.
+  # A version without the tool is skipped, which the adapter decides from the server's tools/list.
+  skybox-place:
+    name: skybox-place (${{ matrix.lane || matrix.repo }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { lane: php, out: skybox-place-php }
+          - { lane: rust, out: skybox-place-rust }
+          - { lane: typescript, out: skybox-place-typescript }
+          - { lane: javascript, out: skybox-place-javascript }
+          - { lane: python, out: skybox-place-python }
+          - { lane: go, out: skybox-place-go }
+          - { repo: express, out: real-skybox-place-express }
+          - { repo: gin, out: real-skybox-place-gin }
+          - { repo: django, out: real-skybox-place-django }
+          - { repo: laravel, out: real-skybox-place-laravel }
+          - { repo: nest, out: real-skybox-place-nest }
+          - { repo: actix-web, out: real-skybox-place-actix-web }
+          - { repo: laravel-rust-demo, out: real-skybox-place-laravel-rust-demo }
+          - { repo: koel, out: real-skybox-place-koel }
+          - { repo: mybatis, out: real-skybox-place-mybatis }
+    env:
+      LANE: ${{ matrix.lane }}
+      REPO: ${{ matrix.repo }}
+      OUT: ${{ matrix.out }}
+    steps:
+      - name: The skybox version is exact x.y.z
+        run: |
+          if ! [[ "$SKYBOX_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::skybox_version must be an exact x.y.z"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7.0.1
+
+      - name: Node 22
+        uses: actions/setup-node@v7.0.0
+        with:
+          node-version: "22"
+
+      # The public npm package; its platform build comes in as an optional dependency.
+      - name: Install skybox ${{ env.SKYBOX_VERSION }} (pinned)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/skybox" --no-save --no-audit --no-fund "@skylence-ai/skybox@${SKYBOX_VERSION}"
+          "$RUNNER_TEMP/skybox/node_modules/.bin/skybox" --version
+
+      # For the scorer alone, as in the skybox job: the tool gets a copy without vendor/.
+      - name: Set up PHP 8.4 (php lane, for the vendor/ keys)
+        if: matrix.lane == 'php'
+        uses: shivammathur/setup-php@2.37.2
+        with:
+          php-version: "8.4"
+          extensions: sqlite3, pdo_sqlite, mbstring, intl
+          coverage: none
+          tools: composer:v2
+
+      - name: composer install (php lane, for the vendor/ keys)
+        if: matrix.lane == 'php'
+        working-directory: php
+        run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+
+      - name: Fetch the repository at its pinned commit, and check that every task can be scored
+        if: matrix.repo
+        run: |
+          node bench/real/fetch.mjs --name "$REPO" --out "$RUNNER_TEMP/real/$REPO"
+          node bench/real/check.mjs --name "$REPO" --root "$RUNNER_TEMP/real/$REPO"
+
+      # Exit 3 is the adapter's word for a skybox without the tool. Every other failure fails the job.
+      - name: Ask (place protocol)
+        id: ask
+        run: |
+          if [[ -n "$LANE" ]]; then
+            target=(--lane "$LANE") title="lane $LANE, scope lane"
+          else
+            target=(--root "$RUNNER_TEMP/real/$REPO") title="repository $REPO at $(git -C "$RUNNER_TEMP/real/$REPO" rev-parse --short=7 HEAD)"
+          fi
+          title="skybox $SKYBOX_VERSION by place, $title, corpus ${GITHUB_SHA::7}"
+          code=0
+          node bench/adapters/skybox/run.mjs "${target[@]}" --protocol place \
+            --skybox "$RUNNER_TEMP/skybox/node_modules/.bin/skybox" --version "$SKYBOX_VERSION" --out "$OUT.json" || code=$?
+          if [[ $code == 3 ]]; then
+            {
+              echo "### $title: skipped"
+              echo
+              echo "skybox $SKYBOX_VERSION has no \`definition\` tool in its tools/list, so it cannot be asked by place. No question was asked and there is no answer file."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          [[ $code == 0 ]] || exit "$code"
+          {
+            echo "asked=true"
+            echo "title=$title"
+            echo "target=${target[*]}"
+          } >> "$GITHUB_OUTPUT"
+
+      # The report keeps every task of the lane. The summary and the list of what did not pass leave out the
+      # surfaces this protocol does not ask: the skybox and real jobs have those.
+      - name: Score
+        if: steps.ask.outputs.asked == 'true'
+        env:
+          TITLE: ${{ steps.ask.outputs.title }}
+          TARGET: ${{ steps.ask.outputs.target }}
+        run: |
+          read -ra target <<< "$TARGET"
+          held="" label=""
+          if [[ -n "$REPO" ]]; then
+            # The field of repos.json decides the label (bench/real/README.md, "What this set is not").
+            if [[ $(node -p 'require("./bench/real/repos.json").find(({ name }) => name === process.env.REPO).held_out_for_skybox') == true ]]; then
+              held="Held out for skybox up to 0.10.0:" label="no record of its use in developing skybox up to that version (checked 2026-12-23). Its tasks are public from their publication on, so a later version is not measured blind here."
+            else
+              held="Not held out for skybox:" label="this repository was already indexed in an earlier skybox query-quality audit (decision on issue #242)."
+            fi
+          fi
+          {
+            if [[ -n "$held" ]]; then
+              echo "$held $label"
+            fi
+            node bench/score/score.mjs "${target[@]}" --answers "$OUT.json"
+          } > "$OUT.report.txt"
+          node bench/score/score.mjs "${target[@]}" --answers "$OUT.json" --format json > "$OUT.report.json"
+          node -e 'const r=require(process.argv[1]);r.results=r.results.filter(({protocol})=>protocol==="place");console.log(JSON.stringify(r))' "$PWD/$OUT.report.json" > "$RUNNER_TEMP/asked.json"
+          node bench/score/failing.mjs --report "$RUNNER_TEMP/asked.json" > "$OUT.failing.txt"
+          {
+            echo "### $TITLE"
+            echo
+            if [[ -n "$held" ]]; then
+              echo "**$held** $label"
+              echo
+            fi
+            echo "Protocol place (definition, resolution, import-precision): one call of skybox's \`definition\` tool with the file, the line and the name of the use, and the column where the name stands on the line more than once. What the tool calls candidates or unknown is no answer. A run of its own: these surfaces are in the raw run too, and the two are never added up. No other surface is asked here."
+            echo
+            echo '```'
+            sed -nE '/^(surface|definition|resolution|import-precision) /p; /^[a-z-]+, place /p' "$OUT.report.txt"
+            echo '```'
+            echo
+            node bench/score/failing.mjs --report "$RUNNER_TEMP/asked.json" --format markdown
+            echo
+            echo "Per-task verdicts are in the artifact $OUT."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the answers and the report
+        if: always()
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: ${{ matrix.out }}
+          path: |
+            ${{ matrix.out }}.json
+            ${{ matrix.out }}.report.txt
+            ${{ matrix.out }}.report.json
+            ${{ matrix.out }}.failing.txt
+          if-no-files-found: ignore
+
   # Index time and memory on large public repositories, fetched at the commit pinned in
   # bench/adapters/measure/repositories.json. No questions and no keys.
   scale:

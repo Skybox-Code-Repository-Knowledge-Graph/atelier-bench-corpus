@@ -69,6 +69,10 @@ repository's language, where [the table below](#the-language-servers) has one, o
 tool and repository has its own summary and its own artifact; those of the language servers are called
 `real-lsp-stock-<name>`.
 
+The `skybox-place` job of the same workflow asks skybox once more, by the place of each use
+([`place`](../adapters/README.md#the-place-protocol)), and calls its artifacts `real-skybox-place-<name>`. It
+skips a skybox version that has no tool for it and says so in its summary.
+
 ### The language servers
 
 Server, version, configuration and protocol are those of the lane jobs
