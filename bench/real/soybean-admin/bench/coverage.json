@@ -34,9 +34,7 @@
             ]
         },
         "slot-typed": {
-            "tasks": [
-                "def-slot-typed-by-define-slots"
-            ]
+            "gap": "Every slot that a defineSlots types here also has its <slot> element, which is where a slot is declared. None passes a slot prop, so no answer hangs on the typing alone."
         },
         "inject-symbol": {
             "tasks": [
