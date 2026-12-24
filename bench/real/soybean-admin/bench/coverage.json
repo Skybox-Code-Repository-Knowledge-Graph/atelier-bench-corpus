@@ -41,7 +41,6 @@
         "inject-symbol": {
             "tasks": [
                 "def-injected-context-function",
-                "refs-inject-hook",
                 "refs-injected-context-value"
             ]
         },
@@ -49,9 +48,9 @@
             "tasks": [
                 "def-store-state-from-hook",
                 "def-injected-context-function",
-                "refs-store-state",
                 "refs-injected-context-value",
-                "refs-function-called-in-templates"
+                "refs-function-called-in-templates",
+                "calls-from-login"
             ]
         },
         "store-pinia": {
@@ -66,9 +65,7 @@
                 "refs-store-state",
                 "refs-store-action",
                 "callers-of-clear-tabs",
-                "callers-of-reset-route-cache",
-                "calls-from-handle-routes",
-                "calls-from-login"
+                "callers-of-reset-route-cache"
             ]
         },
         "route": {
@@ -82,9 +79,6 @@
         },
         "global-property": {
             "gap": "Only $t is read as one, in two components, and vue-i18n declares it. No file of the repository does."
-        },
-        "render-function": {
-            "gap": "The one h() call that takes a component is in use-svg-icon-render.ts, where the component is a parameter. The declaration is that parameter and says nothing about a component."
         },
         "component-global": {
             "absent": ".component( in .ts and .vue files: no hit"
@@ -190,6 +184,12 @@
         "a field added to RouteMeta": [
             "resolution-route-meta-field",
             "hover-route-meta-field"
+        ],
+        "a hook that a module declares by destructuring the array a call returns": [
+            "refs-inject-hook"
+        ],
+        "calls of plain functions, imported or of the same function body": [
+            "calls-from-handle-routes"
         ]
     }
 }
