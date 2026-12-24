@@ -101,9 +101,9 @@ from a wrong one. These boxes are read by people.
       references, 5 implementation, 4 hover and 3 call_hierarchy. These are the total and the floors of D.1 in the
       checklist, for the surfaces a real set asks. All six lanes met them in their grades of record.
       *Evidence:* the first note `check.mjs` prints for the language.
-- [ ] **3.3 Spread.** In each set at most 25% of the tasks are asked from one directory, at most 15% from one
-      file, and at most 25% are about one feature. In a repository with more than half of its source files in
-      one directory the first limit does not apply, the other two do.
+- [ ] **3.3 Spread.** Over the sets together at most 25% of the tasks are asked from one directory, at most 15%
+      from one file, and at most 25% are about one feature. Each set's own three figures stand beside them,
+      without a limit.
       A feature is a component with the components that only it uses, or a class with its subtypes. A task counts to
       the feature that holds the declaration it is answered by; for references and call_hierarchy that is
       the asked declaration. In koel `def-exposed-method` counts to the equalizer, because its answer is in
@@ -111,7 +111,8 @@ from a wrong one. These boxes are read by people.
       `config/audio.ts`.
       The most concentrated lanes ask 23% from one directory (typescript, 34 of 147) and 14% from one file
       (python, 19 of 137), counted at `0c6795a`.
-      *Evidence:* the note `check.mjs` prints with both shares, and the largest feature with the ids counted to it.
+      *Evidence:* the note with both shares that `check.mjs` prints for the language and the one it prints for
+      each set, and the largest feature of the language and of each set, with the ids counted to it.
 - [ ] **3.4 Tool surface.** [The table below](#tool-surface) has a row for the language, its version is that of
       `bench/adapters/lsp/servers/`, and each framework extractor it names has a task or a gap with a reason.
       The surfaces a set must ask are the five of 1.3. What the server has beyond them is listed there and

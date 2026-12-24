@@ -318,13 +318,15 @@ export function checkCoverage({ name, language }, real = REAL) {
 }
 
 /**
- * What the sets of a language ask together: how many tasks, and which constructs of its list. A construct
+ * What the sets of a language ask together: how many tasks, from where, and which constructs of its list. A construct
  * that no set asks about or gives as a gap must be absent in every set that has a coverage file.
  */
 export function checkLanguage(language, real = REAL) {
     const repos = readRepos(real).filter((repo) => repo.language === language);
     const keys = repos.filter(({ name }) => existsSync(tasksPath(name, real)));
-    const notes = [`${keys.length} set(s) together: ${bySurface(keys.flatMap(({ name }) => readJson(tasksPath(name, real)).tasks))}`];
+    // Two repositories may have the same path, so a place is told apart by its set.
+    const tasks = keys.flatMap(({ name }) => readJson(tasksPath(name, real)).tasks.map((task) => ({ ...task, from: { file: `${name}/${task.from.file}` } })));
+    const notes = [`${keys.length} set(s) together: ${bySurface(tasks)}`, ...(tasks.length === 0 ? [] : [spread(tasks)])];
     const listed = listOf(language, real);
     const sets = repos
         .filter(({ name }) => existsSync(coveragePath(name, real)))

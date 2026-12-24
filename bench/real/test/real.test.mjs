@@ -231,7 +231,7 @@ function setUpCoverage(t, files) {
     writeFileSync(join(real, "constructs.json"), JSON.stringify({ js: { constructs: ["call", "class", "proxy", "getter"].map((id) => ({ id })) } }));
     for (const [name, ids] of [["shop", ["def-add", "impl-cart"]], ["depot", ["def-crate"]]]) {
         mkdirSync(join(real, name, "bench"), { recursive: true });
-        writeFileSync(tasksPath(name, real), JSON.stringify({ tasks: ids.map((id) => ({ id, surface: "definition" })) }));
+        writeFileSync(tasksPath(name, real), JSON.stringify({ tasks: ids.map((id) => ({ id, surface: "definition", from: { file: "src/main.js" } })) }));
     }
     for (const [name, coverage] of Object.entries(files)) {
         writeFileSync(coveragePath(name, real), JSON.stringify(coverage));
@@ -240,6 +240,8 @@ function setUpCoverage(t, files) {
 }
 const SHOP_SET = { name: "shop", language: "js" };
 const DEPOT_SET = { name: "depot", language: "js" };
+/** Both ask from src/main.js, which is not one file. */
+const SPREAD = "most tasks in one directory: 2 of 3 (66.7%) from shop/src; in one file: 2 of 3 (66.7%) from shop/src/main.js";
 
 /** A sound coverage file of the shop: every construct of the list, and both tasks. */
 const coverage = () => ({
@@ -254,7 +256,7 @@ const coverage = () => ({
 test("a set without a coverage file has no problem of coverage, and no language is held against it", (t) => {
     const real = setUpCoverage(t, {});
     assert.deepEqual(checkCoverage(SHOP_SET, real), []);
-    assert.deepEqual(checkLanguage("js", real), { problems: [], notes: ["2 set(s) together: 3 tasks (definition 3)"] });
+    assert.deepEqual(checkLanguage("js", real), { problems: [], notes: ["2 set(s) together: 3 tasks (definition 3)", SPREAD] });
 });
 
 test("a sound coverage file has no problems, and the notes say which set has none", (t) => {
@@ -264,6 +266,7 @@ test("a sound coverage file has no problems, and the notes say which set has non
         problems: [],
         notes: [
             "2 set(s) together: 3 tasks (definition 3)",
+            SPREAD,
             "2 of 4 constructs asked",
             "deliberate gaps, 1 of 3 (33.3%) of the constructs a tree holds: 1 (getter)",
             "absent, but not searched in every tree: 1 (proxy)",
@@ -295,7 +298,7 @@ test("the sets of a language cover its list together: a task beats an absence, a
 test("a construct that one set asks about is no gap of the language, whatever another set says", (t) => {
     const depot = { constructs: { call: { gap: "one call" }, proxy: { absent: "searched" } }, beyond: { crates: ["def-crate"] } };
     const { notes } = checkLanguage("js", setUpCoverage(t, { shop: coverage(), depot }));
-    assert.equal(notes[2], "deliberate gaps, 1 of 3 (33.3%) of the constructs a tree holds: 1 (getter)");
+    assert.equal(notes[3], "deliberate gaps, 1 of 3 (33.3%) of the constructs a tree holds: 1 (getter)");
 });
 
 test("a construct that no coverage file mentions is a problem of the language", (t) => {
