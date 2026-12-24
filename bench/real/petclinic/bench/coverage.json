@@ -32,7 +32,7 @@
         "import-on-demand": { "absent": "git grep -nE '^import .*[*];' -- '*.java' finds two lines, both static imports" },
         "import-module": { "absent": "git grep -n '^import module' -- '*.java' finds nothing" },
         "module-directive": { "absent": "git ls-files '*module-info.java' prints nothing" },
-        "module-service": { "absent": "git ls-files '*module-info.java' prints nothing" },
+        "module-service": { "absent": "git ls-files '*module-info.java' and git ls-files '*META-INF/services/*' print nothing" },
         "lambda-implementation": { "absent": "git grep -nw interface -- '*.java' finds three declarations, the repositories, none of them functional; the lambdas (git grep -n -e '->') all go to a library or the JDK" },
         "constructor-reference": { "absent": "git grep -nF '::new' -- '*.java' finds nothing" },
         "proxy-handler": { "absent": "git grep -niE 'proxy|InvocationHandler' -- '*.java' finds the element proxyBeanMethods twice and nothing else" }
