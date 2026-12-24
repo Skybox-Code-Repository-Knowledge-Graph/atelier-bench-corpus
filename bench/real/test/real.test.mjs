@@ -8,8 +8,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { checkRoot } from "../check.mjs";
+import { checkCoverage, checkRoot, coveragePath, spread } from "../check.mjs";
 import { fetchRepository, readRepos, tasksPath } from "../fetch.mjs";
+import { touchedSets } from "../touched.mjs";
 
 const REAL = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -222,6 +223,113 @@ test("check reports a key under a directory that no tool is given", (t) => {
     fetchRepository(target);
     assert.deepEqual(checkRoot(target.out, target.repo, target.tasks), ["def-add: vendor/lib.js is under a directory that no tool is given"]);
 });
+
+/** bench/real in small: two sets of one language and the list of that language. `files` are the coverage files, by set. */
+function setUpCoverage(t, files) {
+    const real = mkdtempSync(join(tmpdir(), "atelier-real-test-"));
+    t.after(() => rmSync(real, { recursive: true, force: true }));
+    writeFileSync(join(real, "repos.json"), JSON.stringify([{ name: "shop" }, { name: "depot" }]));
+    writeFileSync(join(real, "constructs.json"), JSON.stringify({ js: { constructs: [{ id: "call" }, { id: "class" }, { id: "proxy" }] } }));
+    for (const [name, ids] of [["shop", ["def-add", "impl-cart"]], ["depot", ["def-crate"]]]) {
+        mkdirSync(join(real, name, "bench"), { recursive: true });
+        writeFileSync(tasksPath(name, real), JSON.stringify({ tasks: ids.map((id) => ({ id })) }));
+    }
+    for (const [name, coverage] of Object.entries(files)) {
+        writeFileSync(coveragePath(name, real), JSON.stringify(coverage));
+    }
+    return real;
+}
+
+/** A sound coverage file of the shop: every construct of the list, and both tasks. */
+const coverage = () => ({
+    language: "js",
+    constructs: { call: { tasks: ["def-add"] }, class: { tasks: ["impl-cart"] }, proxy: { absent: "no \"new Proxy\" in the tree" } },
+});
+
+test("a set without a coverage file passes, with a note", (t) => {
+    const { problems, notes } = checkCoverage("shop", setUpCoverage(t, {}));
+    assert.deepEqual(problems, []);
+    assert.match(notes[0], /^no coverage\.json yet/);
+});
+
+test("a sound coverage file has no problems, and the note sums up the language", (t) => {
+    assert.deepEqual(checkCoverage("shop", setUpCoverage(t, { shop: coverage() })), {
+        problems: [],
+        notes: ["js, 1 set(s) together: 2 of 3 constructs asked, deliberate gaps 0, in no tree 1 (proxy)"],
+    });
+});
+
+test("the sets of a language cover its list together", (t) => {
+    const shop = coverage();
+    delete shop.constructs.class;
+    shop.beyond = { "a rule of the framework": ["impl-cart"] };
+    const depot = { language: "js", constructs: { class: { gap: "one class, no look-alike" }, proxy: { tasks: ["def-crate"] } } };
+    const together = setUpCoverage(t, { shop, depot });
+    const notes = ["js, 2 set(s) together: 2 of 3 constructs asked, deliberate gaps 1 (class), in no tree 0"];
+    assert.deepEqual(checkCoverage("shop", together), { problems: [], notes });
+    assert.deepEqual(checkCoverage("depot", together), { problems: [], notes });
+    assert.deepEqual(checkCoverage("shop", setUpCoverage(t, { shop })).problems, ["coverage.json: no js set says anything about class"]);
+});
+
+/** One mistake per row, as above, in the coverage file. */
+const COVERAGE_MISTAKES = [
+    ["an id that is no task", (c) => { c.constructs.call.tasks.push("def-ad"); }, "call names def-ad, which is no task of this set"],
+    ["a task that no construct names", (c) => { c.constructs.class = { gap: "too small" }; }, "no construct names impl-cart"],
+    ["a construct that is not on the list", (c) => { c.constructs.closure = { gap: "too small" }; }, "closure is not on the js list"],
+    ["a construct with a task and a gap", (c) => { c.constructs.proxy.gap = "too small"; }, "proxy needs exactly one of tasks, gap, absent"],
+    ["a gap without a reason", (c) => { c.constructs.proxy = { gap: " " }; }, "proxy gives no reason"],
+    ["an empty list of tasks", (c) => { c.constructs.proxy = { tasks: [] }; }, "proxy names no task"],
+    ["an empty list beyond the constructs", (c) => { c.beyond = { "a rule of the framework": [] }; }, "a rule of the framework names no task"],
+    ["a language without a list", (c) => { c.language = "ts"; }, "constructs.json has no list for ts"],
+];
+
+for (const [what, change, problem] of COVERAGE_MISTAKES) {
+    test(`the coverage check reports ${what}, and nothing else`, (t) => {
+        const changed = coverage();
+        change(changed);
+        assert.deepEqual(checkCoverage("shop", setUpCoverage(t, { shop: changed })).problems, [`coverage.json: ${problem}`]);
+    });
+}
+
+test("constructs.json gives each construct once, with its page and how it can be asked", () => {
+    for (const [language, { documentation, constructs }] of Object.entries(JSON.parse(readFileSync(join(REAL, "constructs.json"), "utf8")))) {
+        assert.ok(documentation, language);
+        assert.equal(new Set(constructs.map(({ id }) => id)).size, constructs.length, language);
+        for (const { id, construct, source, ask } of constructs) {
+            assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+            assert.ok(construct, id);
+            assert.match(source, /^https:\/\//, id);
+            assert.ok(["name", "position"].includes(ask), id);
+        }
+    }
+});
+
+test("the spread names the directory and the file that most tasks are asked from", () => {
+    const tasks = ["src/a.js", "src/a.js", "src/b.js", "lib/c.js"].map((file) => ({ from: { file } }));
+    assert.equal(spread(tasks), "most tasks in one directory: 3 of 4 (75.0%) from src; in one file: 2 of 4 (50.0%) from src/a.js");
+});
+
+/** The sets by name after a change of these files, with the same repos.json before and after unless given. */
+const touched = (changed, before, after = before) => touchedSets(changed, before, after).map(({ name }) => name);
+const PINS = [{ name: "shop", commit: "a" }, { name: "shop-floor", commit: "b" }];
+
+test("a pull request touches the sets whose files it changes", () => {
+    assert.deepEqual(touched(["bench/real/shop/bench/tasks.json", "README.md"], PINS), ["shop"]);
+    assert.deepEqual(touched(["bench/real/shop-floor/bench/coverage.json"], PINS), ["shop-floor"]);
+    assert.deepEqual(touched(["bench/real/README.md", "bench/real/GRADING.md", "bench/real/test/real.test.mjs", "go/bench/tasks.json"], PINS), []);
+});
+
+test("a change of repos.json touches the sets whose entry is new or another", () => {
+    const after = [{ ...PINS[0], commit: "c" }, PINS[1], { name: "depot", commit: "d" }];
+    assert.deepEqual(touched(["bench/real/repos.json"], PINS, after), ["shop", "depot"]);
+    assert.deepEqual(touched(["bench/real/repos.json", "bench/real/shop/bench/tasks.json"], PINS, [PINS[1]]), [], "a set that is gone");
+});
+
+for (const file of ["bench/real/check.mjs", "bench/real/fetch.mjs", "bench/real/touched.mjs", "bench/real/constructs.json", "bench/score/oracle.mjs", "bench/score/lib/plan.mjs", ".github/workflows/real.yml"]) {
+    test(`a change of ${file} touches every set`, () => {
+        assert.deepEqual(touched([file], PINS), ["shop", "shop-floor"]);
+    });
+}
 
 test("repos.json pins each repository to a full commit, once, and the README table says the same", () => {
     const repos = readRepos();

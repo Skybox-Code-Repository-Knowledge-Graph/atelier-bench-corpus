@@ -10,12 +10,15 @@
 // pinned commit is refused, one without a .git too, since its commit cannot be known, and so is one
 // with a tracked file that was changed.
 //
+// Beside the key it checks bench/real/<name>/bench/coverage.json, which says what the set asks of its
+// language (GRADING.md). A set without that file passes, with a note.
+//
 // Exit 0 when every check passed, 1 when one did not, 2 when the arguments cannot be used.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import process from "node:process";
 
@@ -25,6 +28,8 @@ import { fileLines, isFileNeedle, linesContaining, resolveNeedle } from "../scor
 import { classifyExclusion, resolveSites, scoreTask } from "../score/lib/score.mjs";
 import { checkSymbol } from "../score/lib/symbol.mjs";
 import { fetchRepository, readRepos, tasksPath } from "./fetch.mjs";
+
+const REAL = dirname(fileURLToPath(import.meta.url));
 
 /** The surfaces issue #242 names: every repository asks about each of them. */
 export const SURFACES = ["definition", "references", "implementation", "call_hierarchy", "hover"];
@@ -225,6 +230,91 @@ function isInSources(root, text) {
     return !/[\r\n]/.test(text) && git(root, "grep", "-l", "-F", "-e", text, "--", ...SOURCES) !== "";
 }
 
+/** Where a set says which constructs of its language it asks about. */
+export function coveragePath(name, real = REAL) {
+    return join(real, name, "bench", "coverage.json");
+}
+
+/** What a construct's entry holds: the tasks that ask about it, why none does, or how its absence was searched. */
+const ENTRY = ["tasks", "gap", "absent"];
+
+/**
+ * The problems of a set's coverage file, and what a grader reads beside them. The file names a language
+ * of constructs.json; gives each construct one of ENTRY; and lists under `beyond` the tasks about
+ * something that is not on the list. A construct may be missing from one set of the language, not from
+ * all of them.
+ */
+export function checkCoverage(name, real = REAL) {
+    const read = (path) => JSON.parse(readFileSync(path, "utf8"));
+    if (!existsSync(coveragePath(name, real))) {
+        return { problems: [], notes: ["no coverage.json yet: what the set asks of its language is not stated"] };
+    }
+    const { language, constructs = {}, beyond = {} } = read(coveragePath(name, real));
+    const listed = read(join(real, "constructs.json"))[language]?.constructs.map(({ id }) => id);
+    if (listed === undefined) {
+        return { problems: [`coverage.json: constructs.json has no list for ${language}`], notes: [] };
+    }
+
+    const problems = [];
+    const ids = new Set(read(tasksPath(name, real)).tasks.map(({ id }) => id));
+    const named = new Set();
+    const checkTasks = (where, tasks) => {
+        if (!Array.isArray(tasks) || tasks.length === 0) {
+            problems.push(`coverage.json: ${where} names no task`);
+            return;
+        }
+        for (const id of tasks) {
+            named.add(id);
+            if (!ids.has(id)) {
+                problems.push(`coverage.json: ${where} names ${id}, which is no task of this set`);
+            }
+        }
+    };
+    for (const [construct, entry] of Object.entries(constructs)) {
+        const keys = Object.keys(entry);
+        if (!listed.includes(construct)) {
+            problems.push(`coverage.json: ${construct} is not on the ${language} list`);
+        }
+        if (keys.length !== 1 || !ENTRY.includes(keys[0])) {
+            problems.push(`coverage.json: ${construct} needs exactly one of ${ENTRY.join(", ")}`);
+        } else if (keys[0] === "tasks") {
+            checkTasks(construct, entry.tasks);
+        } else if (typeof entry[keys[0]] !== "string" || entry[keys[0]].trim() === "") {
+            problems.push(`coverage.json: ${construct} gives no reason`);
+        }
+    }
+    Object.entries(beyond).forEach(([what, tasks]) => checkTasks(what, tasks));
+    problems.push(...[...ids].filter((id) => !named.has(id)).map((id) => `coverage.json: no construct names ${id}`));
+
+    const sets = readRepos(real)
+        .map((repo) => coveragePath(repo.name, real))
+        .filter((path) => existsSync(path))
+        .map(read)
+        .filter((set) => set.language === language);
+    const has = (construct, key) => sets.some((set) => Object.hasOwn(set.constructs?.[construct] ?? {}, key));
+    const state = (construct) => ENTRY.find((key) => has(construct, key));
+    problems.push(...listed.filter((construct) => state(construct) === undefined).map((construct) => `coverage.json: no ${language} set says anything about ${construct}`));
+    const of = (key) => listed.filter((construct) => state(construct) === key);
+    const names = (key) => (of(key).length === 0 ? "0" : `${of(key).length} (${of(key).join(", ")})`);
+    return {
+        problems,
+        notes: [`${language}, ${sets.length} set(s) together: ${of("tasks").length} of ${listed.length} constructs asked, deliberate gaps ${names("gap")}, in no tree ${names("absent")}`],
+    };
+}
+
+/** The directory and the file that most tasks are asked from, each with its share of the tasks. */
+export function spread(tasks) {
+    const top = (place) => {
+        const counts = new Map();
+        for (const { from } of tasks) {
+            counts.set(place(from.file), (counts.get(place(from.file)) ?? 0) + 1);
+        }
+        const [most, count] = [...counts].sort(([, a], [, b]) => b - a)[0];
+        return `${count} of ${tasks.length} (${((100 * count) / tasks.length).toFixed(1)}%) from ${most}`;
+    };
+    return `most tasks in one directory: ${top(dirname)}; in one file: ${top((file) => file)}`;
+}
+
 function git(root, ...args) {
     return spawnSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 }).stdout;
 }
@@ -247,11 +337,18 @@ function main(args) {
         const work = options.root === undefined ? mkdtempSync(join(tmpdir(), "atelier-real-")) : null;
         const root = work ?? resolve(options.root);
         let problems;
+        let notes = [];
         try {
             if (work !== null) {
                 fetchRepository({ repo, tasks: tasksPath(repo.name), out: work });
             }
-            problems = [...checkRoot(root, repo), ...repo.licence_files.filter((file) => !existsSync(join(root, file))).map((file) => `no licence file ${file}`)];
+            const coverage = checkCoverage(repo.name);
+            problems = [
+                ...checkRoot(root, repo),
+                ...repo.licence_files.filter((file) => !existsSync(join(root, file))).map((file) => `no licence file ${file}`),
+                ...coverage.problems,
+            ];
+            notes = [spread(JSON.parse(readFileSync(tasksPath(repo.name), "utf8")).tasks), ...coverage.notes];
             process.stdout.write(`${repo.name}: ${problems.length === 0 ? describe(tasksPath(repo.name)) : `${problems.length} problem(s)`}\n`);
         } catch (error) {
             problems = [error.message];
@@ -263,6 +360,9 @@ function main(args) {
         }
         for (const problem of problems) {
             process.stdout.write(`  ${problem}\n`);
+        }
+        for (const note of notes) {
+            process.stdout.write(`  note: ${note}\n`);
         }
         failed ||= problems.length > 0;
     }
