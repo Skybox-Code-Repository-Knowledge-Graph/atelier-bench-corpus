@@ -74,7 +74,11 @@
             },
             "expect": {
                 "file": "src/main/java/org/apache/ibatis/scripting/xmltags/XMLLanguageDriver.java",
-                "needle": "public SqlSource createSqlSource(Configuration configuration, XNode script, Class<?> parameterType) {"
+                "needle": "public SqlSource createSqlSource(Configuration configuration, XNode script, Class<?> parameterType) {",
+                "must_not_include": [
+                    "public SqlSource createSqlSource(Configuration configuration, String script, Class<?> parameterType) {",
+                    "scripting/defaults/RawLanguageDriver.java"
+                ]
             }
         },
         {
@@ -119,7 +123,11 @@
             },
             "expect": {
                 "file": "src/main/java/org/apache/ibatis/executor/loader/ResultLoaderMap.java",
-                "needle": "public void load() throws SQLException {"
+                "needle": "public void load() throws SQLException {",
+                "must_not_include": [
+                    "public boolean load(String property) throws SQLException {",
+                    "executor/BaseExecutor.java"
+                ]
             }
         },
         {
@@ -1454,7 +1462,11 @@
             },
             "expect": {
                 "file": "src/main/java/org/apache/ibatis/builder/ResultMappingConstructorResolver.java",
-                "needle": "public String getName() {"
+                "needle": "public String getName() {",
+                "must_not_include": [
+                    "parsing/XNode.java",
+                    "binding/MapperMethod.java"
+                ]
             }
         },
         {
