@@ -1,0 +1,195 @@
+{
+    "constructs": {
+        "template-binding": {
+            "tasks": [
+                "refs-function-called-in-templates"
+            ]
+        },
+        "component-kebab-case": {
+            "tasks": [
+                "def-kebab-case-tag",
+                "refs-kebab-case-tag"
+            ]
+        },
+        "prop": {
+            "tasks": [
+                "refs-prop-kebab-case"
+            ]
+        },
+        "prop-kebab-case": {
+            "tasks": [
+                "refs-prop-kebab-case"
+            ]
+        },
+        "emit": {
+            "tasks": [
+                "def-event-kebab-case",
+                "refs-emitted-event"
+            ]
+        },
+        "slot-named": {
+            "tasks": [
+                "refs-named-slot",
+                "def-slot-typed-by-define-slots"
+            ]
+        },
+        "slot-typed": {
+            "tasks": [
+                "def-slot-typed-by-define-slots"
+            ]
+        },
+        "inject-symbol": {
+            "tasks": [
+                "def-injected-context-function",
+                "refs-inject-hook",
+                "refs-injected-context-value"
+            ]
+        },
+        "composable": {
+            "tasks": [
+                "def-store-state-from-hook",
+                "def-injected-context-function",
+                "refs-store-state",
+                "refs-injected-context-value",
+                "refs-function-called-in-templates"
+            ]
+        },
+        "store-pinia": {
+            "tasks": [
+                "def-store-state-under-another-name",
+                "def-store-getter",
+                "def-store-action-destructured",
+                "def-store-used-by-store",
+                "def-store-state-from-hook",
+                "def-store-imported-function",
+                "resolution-same-action-in-three-stores",
+                "refs-store-state",
+                "refs-store-action",
+                "callers-of-clear-tabs",
+                "callers-of-reset-route-cache",
+                "calls-from-handle-routes",
+                "calls-from-login"
+            ]
+        },
+        "route": {
+            "tasks": [
+                "def-route-by-name",
+                "def-route-view"
+            ]
+        },
+        "slot-dynamic": {
+            "gap": "The names of <slot :name=\"key\"> in layout-mode-card.vue are the keys of an object in its script, so the key and the slot element can both be called the declaration."
+        },
+        "global-property": {
+            "gap": "Only $t is read as one, in two components, and vue-i18n declares it. No file of the repository does."
+        },
+        "render-function": {
+            "gap": "The one h() call that takes a component is in use-svg-icon-render.ts, where the component is a parameter. The declaration is that parameter and says nothing about a component."
+        },
+        "component-global": {
+            "absent": ".component( in .ts and .vue files: no hit"
+        },
+        "component-recursive": {
+            "absent": "The tag of each .vue file's own name, in both spellings, searched in that file: no hit"
+        },
+        "component-namespaced": {
+            "absent": "A tag with a dot in .vue files: only type arguments such as Record<UnionKey.ThemeScheme, string>, no tag"
+        },
+        "same-name-shorthand": {
+            "absent": "A :name attribute without a value in .vue files: no hit"
+        },
+        "prop-destructured": {
+            "absent": "A destructuring of defineProps or withDefaults in .vue files: no hit"
+        },
+        "model-modifier": {
+            "absent": "v-model with a dot, with or without an argument, in .vue files: no hit"
+        },
+        "inject-string": {
+            "absent": "inject( and provide( in .ts and .vue files: one call of each, in use-context.ts, and their key is a symbol"
+        },
+        "provide-app": {
+            "absent": ".provide( in .ts and .vue files: no hit"
+        },
+        "directive-local": {
+            "absent": "const v and a capital in .vue files: no hit. Every v- attribute in a template is a built-in one"
+        },
+        "directive-global": {
+            "absent": ".directive( in .ts and .vue files: no hit"
+        },
+        "plugin": {
+            "absent": "install( and install: under src and packages: no hit. The three app.use calls install vue-i18n, vue-router and Pinia"
+        },
+        "two-script-blocks": {
+            "absent": "Script tags counted in each .vue file: never more than one"
+        },
+        "script-src": {
+            "absent": "src on a script, template or style tag in .vue files: no hit"
+        },
+        "css-module": {
+            "absent": "A module attribute on a style tag, $style and useCssModule: no hit"
+        },
+        "setup-return": {
+            "absent": "setup( in .ts and .vue files: one component, in app-provider.vue, and it returns a render function"
+        },
+        "options-member": {
+            "absent": "this. in .ts and .vue files: only in the class of packages/utils/src/crypto.ts"
+        },
+        "options-registration": {
+            "absent": "components: and directives: in .ts and .vue files: no hit"
+        },
+        "options-mixin": {
+            "absent": "mixins: and extends: in .ts and .vue files: no hit"
+        },
+        "jsx": {
+            "absent": "git ls-files '*.tsx' '*.jsx' prints nothing, and no script tag has lang tsx or jsx"
+        },
+        "functional-component": {
+            "absent": "FunctionalComponent in .ts and .vue files: no hit"
+        },
+        "store-reactive": {
+            "absent": "reactive( in .ts and .vue files: seven calls, each inside a function, a component or a Pinia store"
+        },
+        "custom-element": {
+            "absent": "defineCustomElement in .ts and .vue files: no hit"
+        },
+        "model-default": {
+            "absent": "v-model without an argument in .vue files: two, on a textarea and on VueDraggable of a dependency. Every defineModel names its model"
+        },
+        "model-by-hand": {
+            "absent": "modelValue in .ts and .vue files: no hit"
+        },
+        "slot-scoped": {
+            "absent": "A slot element with an attribute other than name in .vue files: no hit. The four v-slot uses read slots that vue-router and @vueuse/core give"
+        }
+    },
+    "beyond": {
+        "a component that a build plugin registers": [
+            "refs-plugin-registered-component",
+            "def-kebab-case-tag",
+            "refs-kebab-case-tag"
+        ],
+        "a function in a generated file": [
+            "refs-generated-function"
+        ],
+        "a vue-i18n key": [
+            "def-i18n-key",
+            "refs-i18n-key"
+        ],
+        "a name of another package of the workspace": [
+            "def-constant-of-workspace-package",
+            "refs-hook-of-workspace-package",
+            "refs-type-and-component-of-one-name",
+            "impl-request-instance",
+            "hover-hook-of-workspace-package",
+            "hover-colour-function"
+        ],
+        "a type in a global namespace": [
+            "resolution-global-namespace-type",
+            "impl-service-config"
+        ],
+        "a field added to RouteMeta": [
+            "resolution-route-meta-field",
+            "hover-route-meta-field"
+        ]
+    }
+}

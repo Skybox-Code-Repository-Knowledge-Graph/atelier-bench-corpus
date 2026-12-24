@@ -92,7 +92,8 @@ between them.
 A server gets the dependencies the repository's own lock file pins, installed without install scripts.
 Where there is no lock file nothing is installed, since that would fetch other versions from one day to
 the next. The job stops when an install has changed a tracked file. No lane covers Vue or Java, so the
-servers of `koel` and `mybatis` run in this job alone. `petclinic` is not asked through a server yet.
+servers of `koel` and `mybatis` run in this job alone. `petclinic` is not asked through a server yet, and
+neither is `soybean-admin`, whose install nobody has set up in this job.
 
 | Repository | Server | Installed for it | Job |
 | --- | --- | --- | --- |
