@@ -1,6 +1,6 @@
 // The `place` protocol against recorded replies: no skybox, no network. place-recorded.json holds one
-// reply per case as skybox's `definition` tool gave it over MCP, on a small project made for this and
-// not on a lane, with the line it was asked about.
+// reply per case as the `definition` tool of skybox 0.12.0 gave it over MCP, on a small project made for
+// this and not on a lane, with the line it was asked about.
 
 import test from "node:test";
 import assert from "node:assert/strict";

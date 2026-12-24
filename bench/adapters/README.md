@@ -226,6 +226,7 @@ of another shape is dropped.
 ## The `place` protocol
 
 For skybox, whose `definition` tool takes a file, a line and a name ([`skybox/place.mjs`](skybox/place.mjs)).
+0.12.0 is the first version that has it.
 `run.mjs --protocol place` asks it; without the flag the adapter asks as it always did. A place run is a run
 of its own, with its own answer file: it asks `definition`, `resolution` and `import-precision` and leaves
 every other surface out. Those three are also in the `raw` run, so two runs in one file would count a task
@@ -371,10 +372,10 @@ node bench/adapters/skybox/run.mjs --lane go --skybox <path to skybox> --version
 node bench/score/score.mjs --lane go --answers go.skybox.json
 ```
 
-The same skybox asked by place, if it has the tool (exit 3 if not):
+The same lane asked by place, which needs skybox 0.12.0 or later (exit 3 if the tool is not there):
 
 ```
-node bench/adapters/skybox/run.mjs --lane go --protocol place --skybox <path to skybox> --version <x.y.z> --out go.skybox-place.json
+node bench/adapters/skybox/run.mjs --lane go --protocol place --skybox <path to skybox> --version 0.12.0 --out go.skybox-place.json
 node bench/score/score.mjs --lane go --answers go.skybox-place.json
 ```
 
