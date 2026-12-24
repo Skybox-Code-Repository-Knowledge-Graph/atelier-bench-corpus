@@ -1,0 +1,31 @@
+{
+    "language": "java",
+    "constructs": {
+        "overload-by-type": { "tasks": ["refs-get-pet-by-id", "refs-get-pet-by-name"] },
+        "overload-by-arity": { "tasks": ["def-mocked-paged-find-all", "refs-find-all-vets", "hover-get-pet-ignore-new"] },
+        "inherited-member": { "tasks": ["def-inherited-id-on-owner", "refs-is-new", "refs-set-last-name", "hierarchy-update-pet-details"] },
+        "constructor-default": { "tasks": ["def-validator-in-binder"] }
+    },
+    "beyond": {
+        "the type of a constructor parameter or a field that the container fills": ["def-injected-repository-type", "refs-owner-repository"],
+        "a call through an injected repository": ["def-injected-query-method", "hierarchy-incoming-find-pet-types"],
+        "a derived query method of an interface that no class implements": ["def-derived-query-method", "refs-find-by-last-name"],
+        "a library method that the repository interface declares again": ["def-find-by-id-redeclared"],
+        "a method with a query annotation": ["def-injected-query-method"],
+        "an entity name inside a query string": ["def-entity-in-query-string"],
+        "a repository that a test replaces by a mock": ["def-mocked-paged-find-all", "refs-find-by-last-name"],
+        "the handler of a route string in a mapping annotation": ["def-route-in-annotation"],
+        "the handler of a route string in a request or a redirect": ["def-route-get-not-post", "def-route-with-class-prefix", "def-route-with-value", "def-route-in-redirect"],
+        "the template of a view name": ["def-view-name-owners-list"],
+        "a route handler and what it calls": ["hierarchy-process-find-form"],
+        "a model attribute method": ["hierarchy-load-pet-with-visit"],
+        "a binder method and the validator class it sets": ["def-validator-in-binder", "refs-pet-validator"],
+        "a configuration class": ["hover-cache-configuration"],
+        "a bean method": ["hover-locale-resolver-bean"],
+        "a class and the classes that extend it, in the entity hierarchy": ["impl-person", "parents-vet"],
+        "methods of one name in unrelated classes": ["def-same-name-pagination-model", "refs-pet-add-visit"],
+        "a variable and a method of one name on one line": ["def-method-named-like-variable"],
+        "a method called in its own class only": ["hover-update-pet-details", "hierarchy-incoming-specialties-internal"],
+        "a static generic method of a test helper": ["hover-entity-utils-get-by-id"]
+    }
+}
