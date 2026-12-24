@@ -1515,7 +1515,10 @@
                 "candidate": {
                     "file": "src/main/java/org/apache/ibatis/cache/decorators/LruCache.java",
                     "needle": "public void setSize(final int size) {"
-                }
+                },
+                "must_not_include": [
+                    "cache/decorators/FifoCache.java"
+                ]
             }
         },
         {
