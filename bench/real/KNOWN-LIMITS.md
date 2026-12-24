@@ -4,6 +4,8 @@ How named tasks of the real sets fare with a server. Which servers are asked, an
 is in [`README.md`](README.md#the-language-servers). Whoever grades a set does not open this file before the
 grade is posted (box 4.3 of [`GRADING.md`](GRADING.md)).
 
+- **express, django and laravel asked with their dependencies installed.** Every answer was the same but
+  one: a django callee list gained a line inside `asgiref`, and still passed.
 - **rust-analyzer loads the default features.** Code behind any other feature is not analysed: `refs-normalize-path-function`
   in actix-web asks about a module of `experimental-introspection` and gets no answer.
 - **typescript-language-server fetches type packages by itself.** `def-view-resolve-variable` fails for the place in

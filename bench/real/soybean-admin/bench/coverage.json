@@ -111,7 +111,7 @@
             "absent": ".directive( in .ts and .vue files: no hit"
         },
         "plugin": {
-            "gap": "The three app.use calls install vue-i18n, vue-router and Pinia, and what each gets there is made by the library. No install is written in the tree, so the answer of a task asked there would lie in a dependency."
+            "gap": "The three app.use calls install vue-i18n, vue-router and Pinia, whose install code is in those libraries, so the answer of a task asked at one would lie in a dependency. The one plugin written in the tree, resetSetupStore in src/store/plugins/index.ts, is a Pinia plugin: src/store/index.ts hands it to Pinia with store.use(resetSetupStore), and no app.use names it. app.use(store) installs the Pinia instance that createPinia() returns, so resetSetupStore is no answer to it."
         },
         "two-script-blocks": {
             "absent": "Script tags counted in each .vue file: never more than one"

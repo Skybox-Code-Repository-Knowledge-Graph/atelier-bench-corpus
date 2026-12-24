@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -121,11 +121,60 @@ test("the command line writes the copy and the map apart, and refuses what it ca
         assert.equal(status, 2, args.join(" "));
         assert.equal(stderr.trim().split("\n").length, 1);
     }
-    assert.ok(!existsSync(out) && !existsSync(map));
+    assert.ok(!written(out) && !written(map) && !written(join(out, "map")));
 
     assert.equal(run("--out", out, "--map", map, "--ids", file("ids", `${first.id}\n\n`)).status, 0);
     const copy = JSON.parse(readFileSync(join(out, "express.questions.json"), "utf8"));
     assert.deepEqual(copy.questions, [{ number: 1, surface: first.surface, from: first.from }]);
     assert.deepEqual(JSON.parse(readFileSync(join(map, "express.map.json"), "utf8")), { 1: first.id });
     assert.equal(run("--out", out, "--map", map).status, 2, "a second run would write the map again");
+});
+
+/** A temporary directory and the command line on a set of this repository. */
+function commandLine(t) {
+    const { dir } = setUp(t);
+    const run = (...args) => spawnSync(process.execPath, [SCRIPT, "--name", "express", ...args], { encoding: "utf8" });
+    return { dir, out: join(dir, "out"), run };
+}
+
+const written = (dir) => existsSync(join(dir, "express.questions.json")) || existsSync(join(dir, "express.map.json"));
+
+test("a flag given twice is refused", (t) => {
+    const { dir, out, run } = commandLine(t);
+    const strike = join(dir, "strike");
+    writeFileSync(strike, "");
+    const { status, stderr } = run("--out", out, "--map", join(dir, "map"), "--strike", strike, "--strike", strike);
+    assert.equal(status, 2);
+    assert.match(stderr, /--strike is given twice/);
+    assert.ok(!written(out));
+});
+
+test("a map that is the reader's directory under another name is refused", (t) => {
+    const { dir, out, run } = commandLine(t);
+    mkdirSync(out);
+    const link = join(dir, "link");
+    symlinkSync(out, link, "junction");
+    const names = [link, join(link, "map")];
+    // Where the file system takes no account of case, OUT is out.
+    if (existsSync(join(dir, "OUT"))) {
+        names.push(join(dir, "OUT"), join(dir, "OUT", "map"));
+    }
+    for (const map of names) {
+        assert.equal(run("--out", out, "--map", map).status, 2, map);
+        assert.ok(!written(out) && !written(map), map);
+    }
+});
+
+test("nothing is written when one of the two directories cannot be made", (t) => {
+    const { dir, out, run } = commandLine(t);
+    const file = join(dir, "file");
+    writeFileSync(file, "");
+    const map = join(dir, "map");
+    for (const [to, numbering] of [[out, file], [out, join(file, "map")], [file, map]]) {
+        const { status, stderr } = run("--out", to, "--map", numbering);
+        assert.equal(status, 2, numbering);
+        assert.equal(stderr.trim().split("\n").length, 1);
+        assert.ok(!written(out) && !written(map), numbering);
+    }
+    assert.equal(run("--out", out, "--map", map).status, 0, "the same --out serves the next run");
 });

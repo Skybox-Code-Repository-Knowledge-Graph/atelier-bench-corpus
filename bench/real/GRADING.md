@@ -75,13 +75,15 @@ from a wrong one. These boxes are read by people.
       read again.
       A task that was in the tree before this profile (`0c6795a`) and was read blind with its id and the full
       `notes` stays read, unless the id or the notes give its answer away. Such a task is read again from a
-      copy as above.
+      copy as above. A reading from a copy made before the script stays too, when the grader has checked that
+      the copy held no `id`, `note`, `expect` or struck passage.
       *Evidence:* the reader's copy and list, one line per number with the task id, their answer and "same" or
       "differs"; for each that differs, the line of the tree that settled it; the sentences struck from
-      `notes`; the commit of the key they read. Where tasks stay read from before the profile, the ones that
-      were read again, and that the other ids and `notes` were looked through for answers. A task added or
-      changed after that commit (`git diff <that commit> HEAD -- bench/real/<name>/bench/tasks.json`,
-      or `reader-copy.mjs --since <that commit>`) is on a list of its own.
+      `notes` and who chose them; the commit of the key they read. Where tasks stay read from before the
+      profile, the ones that were read again, and that the other ids and `notes` were looked through for
+      answers. A task added or changed after that commit
+      (`git diff <that commit> HEAD -- bench/real/<name>/bench/tasks.json`, or
+      `reader-copy.mjs --since <that commit>`) is on a list of its own.
 - [ ] **2.2 Every `must_not_include` is a real look-alike**: something a search for the bare name would return.
       *Evidence:* each entry with its file and line, and what it has in common with the asked name.
 - [ ] **2.3 No key was bent to an answer.** The tree is the only source of a key, and no tool that navigates

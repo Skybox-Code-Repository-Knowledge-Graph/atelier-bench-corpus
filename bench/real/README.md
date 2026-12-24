@@ -117,8 +117,7 @@ neither is `soybean-admin`, whose install nobody has set up in this job.
   file has an error marker when the import ends). An import that fails without such a marker is only in the
   server's own log and would not be seen here: the questions would be asked without the project.
 - **The missing dependencies change no verdict.** express, django and laravel were also asked with their
-  dependencies installed, at the versions of that day (December 2026). Every answer was the same but
-  one: a django callee list gained a line inside `asgiref`, and still passed.
+  dependencies installed, at the versions of that day (December 2026).
 - **rust-analyzer loads the default features**, and runs build scripts and procedural macros, which
   `cargo fetch` does not.
 - **typescript-language-server fetches type packages by itself** (`@types/node` for express), from the
