@@ -95,8 +95,7 @@ between them.
 A server gets the dependencies the repository's own lock file pins, installed without install scripts.
 Where there is no lock file nothing is installed, since that would fetch other versions from one day to
 the next. The job stops when an install has changed a tracked file. No lane covers Vue or Java, so the
-servers of `koel` and `mybatis` run in this job alone. `petclinic` is not asked through a server yet, and
-neither is `soybean-admin`, whose install nobody has set up in this job.
+servers of `koel`, `soybean-admin`, `mybatis` and `petclinic` run in this job alone.
 
 | Repository | Server | Installed for it | Job |
 | --- | --- | --- | --- |
@@ -109,13 +108,29 @@ neither is `soybean-admin`, whose install nobody has set up in this job.
 | `laravel-rust-demo` | rust-analyzer | `cargo fetch --locked` (`Cargo.lock`), Rust 1.100.1, which its `rust-toolchain.toml` names. The server is still the 1.96.0 one | 2 min |
 | `koel` | vue-language-server, [with typescript-language-server](../adapters/README.md#two-servers-for-vue) | `pnpm install --frozen-lockfile --ignore-scripts` (`pnpm-lock.yaml`), with the pnpm its `package.json` names and its own TypeScript 5.8.3. The front end only: no Composer packages | 3 min |
 | `mybatis` | jdtls | Nothing by the job. The server imports `pom.xml` itself and downloads what that needs, on Java 25, which the server requires and the repository's own CI uses. It works on the adapter's copy, so the check for changed files above says nothing about it | 2 min |
+| `petclinic` | jdtls | Nothing by the job. The server imports `build.gradle`, not `pom.xml` (below), on Java 25 and on the adapter's copy, as for `mybatis` | 2 min |
+| `soybean-admin` | vue-language-server, [with typescript-language-server](../adapters/README.md#two-servers-for-vue) | `pnpm install --frozen-lockfile --ignore-scripts` (`pnpm-lock.yaml`) for the whole workspace, with the pnpm its `package.json` names. Its `.npmrc` names the registry `registry.npmmirror.com`. Its own TypeScript is a fork (below), `typescript-native-bridge` 6.0.3-bridge.19.tsgo.7.0.2 | 2 min |
 
-- **What jdtls downloads.** 191 jars in December 2026, all from Maven Central: the dependencies of
+- **What jdtls downloads for mybatis.** 191 jars in December 2026, all from Maven Central: the dependencies of
   `pom.xml`, and the build plugins the import resolves with theirs. The server is asked once it has sent
   `ServiceReady`, which it does when the import has ended, well or not. Two failures make every question an
   `error`: the server says `Error` (its start failed), or `ProjectStatus` `WARNING` (a project or its build
   file has an error marker when the import ends). An import that fails without such a marker is only in the
   server's own log and would not be seen here: the questions would be asked without the project.
+- **petclinic is imported through Gradle.** It has a `pom.xml` and a `build.gradle`. jdtls tries its Gradle
+  importer before its Maven one and stops at the first that takes the directory, and no setting here changes
+  that. It downloads Gradle 9.9.3, which the wrapper names, from `services.gradle.org`, and from Maven
+  Central and `plugins.gradle.org` 258 jars and 164 more with sources (December 2026). There is no lock file:
+  the versions are those `build.gradle` and the Spring Boot release it names state. The import had ended
+  before the first question: the server's log has the workspace initialized first, then `ProjectStatus` `OK`
+  and `ServiceReady`. With Gradle switched off it imports `pom.xml`, and every verdict is the same.
+- **The TypeScript of soybean-admin is a fork.** Its workspace puts `typescript-native-bridge` in the place of
+  `typescript`: the interface of 6.0.3 with the type checker of TypeScript 7. With Microsoft's 6.0.3 instead
+  every verdict is the same.
+- **What soybean-admin's install leaves out without scripts.** Git hooks, which its `prepare` script sets up,
+  and nothing else: its workspace file forbids the scripts of its dependencies in any install. The route
+  table and the component types that its build plugins write are committed. With scripts every answer is
+  byte-identical.
 - **The missing dependencies change no verdict.** express, django and laravel were also asked with their
   dependencies installed, at the versions of that day (December 2026).
 - **rust-analyzer loads the default features**, and runs build scripts and procedural macros, which
@@ -127,8 +142,8 @@ neither is `soybean-admin`, whose install nobody has set up in this job.
 - **typescript-language-server may use 12 GB of memory.** Its own default runs out on nest once all 1,904
   files are open, and without the setting all 39 answers are `error`.
 - **The servers were ready when asked.** The warm-up waits for 10 seconds of silence. With 90 seconds the
-  answers of the first seven were byte-identical. `koel` and `mybatis` were not asked that way: there no
-  answer differed between the two passes.
+  answers of the first seven and of `soybean-admin` were byte-identical. `koel`, `mybatis` and `petclinic`
+  were not asked that way: there no answer differed between the two passes.
 
 ## The keys
 
