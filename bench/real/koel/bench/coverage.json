@@ -22,7 +22,7 @@
             "absent": "grep -rnE '</?[a-z]+-[a-z-]+[ />]' over the .vue and .ts files under resources/assets/js finds no tag"
         },
         "component-dynamic": {
-            "tasks": ["refs-component-in-dynamic-table"]
+            "tasks": ["resolution-prop-in-bound-object"]
         },
         "component-recursive": {
             "tasks": ["resolution-prop-through-recursive-tag"]
@@ -31,7 +31,7 @@
             "absent": "grep -rnE '<[A-Za-z]+\\.[A-Za-z]' over the .vue files under resources/assets/js finds no tag with a dot"
         },
         "component-async": {
-            "tasks": ["refs-async-component"]
+            "tasks": ["def-event-of-async-component"]
         },
         "component-generic": {
             "tasks": ["def-component-type-parameter"]
@@ -43,7 +43,7 @@
             "tasks": ["def-prop-from-attribute"]
         },
         "prop-destructured": {
-            "tasks": ["def-destructured-prop"]
+            "tasks": ["refs-destructured-prop"]
         },
         "prop-object-binding": {
             "tasks": ["resolution-prop-in-bound-object"]
@@ -82,13 +82,13 @@
             "absent": "grep -rn 'defineSlots' under resources/assets/js finds nothing"
         },
         "inject-symbol": {
-            "tasks": ["refs-injection-key", "refs-injection-key-of-composable", "refs-injection-key-two-providers"]
+            "tasks": ["def-member-of-injected-value"]
         },
         "inject-string": {
             "tasks": ["def-inject-by-string"]
         },
         "provide-app": {
-            "tasks": ["refs-key-provided-by-application"]
+            "gap": "one application provides one value, its router, and the only function that injects it writes the type of the router on the variable: the key is an imported constant, and a member of the router is found by that type, so no question turns on the provide call"
         },
         "template-ref": {
             "tasks": ["def-template-ref-by-string"]
@@ -100,10 +100,10 @@
             "absent": "grep -rnE '\\bv[A-Z][a-zA-Z]+\\b' under resources/assets/js finds only the shader variable vUv; the directives that specs register locally stand in a directives option"
         },
         "directive-global": {
-            "tasks": ["def-global-directive", "def-directive-object", "refs-directive-by-string"]
+            "tasks": ["def-global-directive", "refs-directive-by-string"]
         },
         "composable": {
-            "tasks": ["def-composable-function", "refs-composable-use-download", "def-static-method-through-composable"]
+            "tasks": ["def-composable-function", "def-static-method-through-composable"]
         },
         "setup-return": {
             "tasks": ["def-setup-return"]
@@ -130,13 +130,13 @@
             "tasks": ["def-prop-through-this"]
         },
         "options-registration": {
-            "tasks": ["def-directive-in-options"]
+            "tasks": ["def-directive-of-options-in-template"]
         },
         "options-mixin": {
             "absent": "grep -rnE 'mixins|extends: *[A-Z]' over the .vue and .ts files under resources/assets/js finds nothing"
         },
         "render-function": {
-            "tasks": ["def-component-in-render-function"]
+            "tasks": ["def-prop-in-render-function"]
         },
         "jsx": {
             "absent": "git ls-files '*.tsx' '*.jsx' prints nothing"
@@ -145,7 +145,7 @@
             "absent": "grep -rn 'FunctionalComponent' under resources/assets/js finds nothing, and every function that returns h() is the setup or render of a component made by defineComponent (grep -rnE '=> *(h|createVNode|createElement)\\(')"
         },
         "store-reactive": {
-            "tasks": ["resolution-store-state"]
+            "tasks": ["def-field-of-reactive-store"]
         },
         "store-pinia": {
             "absent": "package.json has no pinia, and grep -rn 'defineStore' under resources/assets/js finds nothing"
@@ -168,6 +168,12 @@
         "a route of the application's own router, by name": ["def-route-by-name"],
         "a member of an object that is const": ["def-as-const-member"],
         "a re-export": ["def-re-export"],
-        "a local name that another declaration shares": ["resolution-parameter-over-ref", "resolution-local-over-exports"]
+        "a local name that another declaration shares": ["resolution-parameter-over-ref", "resolution-local-over-exports"],
+        "the uses of a constant that is an injection key": ["refs-injection-key", "refs-injection-key-of-composable", "refs-injection-key-two-providers", "refs-key-provided-by-application"],
+        "a constant that holds a component, or an import that a table names": ["refs-async-component", "refs-component-in-dynamic-table", "def-component-in-render-function"],
+        "an import used as a value or in a shorthand property": ["def-directive-object", "def-directive-in-options"],
+        "a name in a destructuring, read in the same file": ["def-destructured-prop"],
+        "the uses of an exported function": ["refs-composable-use-download"],
+        "the state of a store, by the object before the dot": ["resolution-store-state"]
     }
 }
