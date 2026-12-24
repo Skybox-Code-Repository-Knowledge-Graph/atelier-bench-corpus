@@ -6,6 +6,7 @@
         "superclass": { "tasks": ["impl-person", "parents-vet"] },
         "constructor-default": { "tasks": ["def-validator-in-binder"] },
         "import-static-on-demand": { "gap": "the two such imports, in OwnerControllerTests and VetControllerTests, bring in members of a test library, whose declarations are not in the tree" },
+        "local-var": { "gap": "git grep -nw var -- '*.java' finds one, line 99 of src/test/java/org/springframework/samples/petclinic/system/I18nPropertiesSyncTest.java: var reader = Files.newBufferedReader(path). Its type is the BufferedReader of the JDK, and the next line only hands it to Properties.load, so no task about it has its answer in the tree." },
         "overload-varargs": { "absent": "git grep -nF '...' -- '*.java' finds comments and one string, no parameter" },
         "override": { "absent": "git grep -n -A1 '@Override' -- '*.java' finds nine methods; each overrides one of the JDK or of a library, none one of the tree" },
         "abstract-method": { "absent": "git grep -nw abstract -- '*.java' finds one class, EntityUtils, and no method; no class implements an interface of the tree" },

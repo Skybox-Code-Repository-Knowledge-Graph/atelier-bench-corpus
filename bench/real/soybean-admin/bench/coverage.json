@@ -34,7 +34,9 @@
             ]
         },
         "slot-typed": {
-            "gap": "Every slot that a defineSlots types here also has its <slot> element, which is where a slot is declared. None passes a slot prop, so no answer hangs on the typing alone."
+            "tasks": [
+                "def-slot-typed-by-define-slots"
+            ]
         },
         "inject-symbol": {
             "tasks": [
@@ -109,7 +111,7 @@
             "absent": ".directive( in .ts and .vue files: no hit"
         },
         "plugin": {
-            "absent": "install( and install: under src and packages: no hit. The three app.use calls install vue-i18n, vue-router and Pinia"
+            "gap": "The three app.use calls install vue-i18n, vue-router and Pinia, and what each gets there is made by the library. No install is written in the tree, so the answer of a task asked there would lie in a dependency."
         },
         "two-script-blocks": {
             "absent": "Script tags counted in each .vue file: never more than one"
