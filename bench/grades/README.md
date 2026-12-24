@@ -22,3 +22,22 @@ Open boxes:
 - **D.2** is open in all six lanes, as decided (D1): each lane README lists one-lane ids that a sibling lane could ask too.
 - **D.3** is unsure in php, typescript and javascript: the use site was not read for every one-lane id.
 - **F.5** is open in go: `core/workshop/spool_others.go` builds on neither linux nor macOS, and CI never compiles the two darwin files. It is unsure in rust: no committed check lists every file and CI publishes no coverage.
+
+`32cb8b5/real-<language>.md` are the two filled copies of `bench/real/GRADING.md` for the real sets of Vue and Java at `32cb8b5` (issue #278), the first grades by that profile.
+They grade keys and say nothing about a tool. The profile has four sections where the checklist has six, so the two kinds of grade share no column and no table, and a real-S is never written as S.
+A real set takes what its repositories hold: ten constructs of the Vue list and eight of the Java list are in no tree and stay unproven. The gaps beside each grade are constructs that a tree holds and for which no fair key can be written.
+The seven other real repositories have no grade.
+
+| Language | Sets (tasks) | 1 | 2 | 3 | 4 (keys read) | Grade | Ticked only under a ruling | Open |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| vue | koel (85), soybean-admin (40) | 5/5 | 3/3 | 5/5 | 3/3 (24) | real-S (vue: koel, soybean-admin; 5 gaps) | 4.3 | none |
+| java | mybatis (96), petclinic (37) | 5/5 | 3/3 | 5/5 | 3/3 (25) | real-S (java: mybatis, petclinic; 4 gaps) | 4.3 | none |
+
+Box 4.3 is ticked under a ruling that is not on the issue. Before the grades were posted the grader had read `bench/real/README.md`, whose known limits name tasks that a language server fails, and one reader's report that quoted totals. Each copy says what was seen and when. A reader who does not accept the ruling reads both grades as none.
+
+What the copies find and no box holds open:
+
+- **2.1**: no author made a reader's copy, as the box asks. A first reader and the coordinator made them, and the grader checked them.
+- **2.2**: five exclusions of soybean-admin are sibling names one word apart, which only a search that is not exact returns.
+- **3.1**: soybean-admin gives `plugin` as absent and calls `app.use` three times with plugins of libraries. Read as a gap, Vue has 6 of 43.
+- **3.5**: mybatis stands one task above the floor, 19 of 47 definition tasks (40.4%).
