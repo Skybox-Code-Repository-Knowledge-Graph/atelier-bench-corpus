@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 
 import { checkCoverage, checkLanguage, checkLayout, checkRoot, coveragePath, keepTree, lookAlikes, spread } from "../check.mjs";
 import { fetchRepository, readRepos, tasksPath } from "../fetch.mjs";
+import { heldOutLabel } from "../held-out.mjs";
 
 const REAL = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -385,12 +386,44 @@ test("repos.json pins each repository to a full commit, once, and the README tab
     const readme = readFileSync(join(REAL, "README.md"), "utf8");
     assert.equal(new Set(repos.map(({ name }) => name)).size, repos.length);
     for (const { name, language, url, commit, licence, licence_files: files, held_out_for_skybox: heldOut } of repos) {
-        assert.equal(typeof heldOut, "boolean", name);
+        if (heldOut !== false) {
+            assert.deepEqual(Object.keys(heldOut), ["up_to", "checked"], name);
+            assert.match(heldOut.up_to, /^\d+\.\d+\.\d+$/, name);
+            assert.match(heldOut.checked, /^\d{4}-\d{2}-\d{2}$/, name);
+        }
         assert.match(commit, /^[0-9a-f]{40}$/, name);
         const row = readme.split("\n").find((line) => line.startsWith(`| \`${name}\` |`)) ?? "";
-        for (const cell of [`| ${language} |`, url.replace(/\.git$/, ""), commit, `| ${licence} |`, ...files, `| ${heldOut ? "yes" : "no"} |`]) {
+        for (const cell of [`| ${language} |`, url.replace(/\.git$/, ""), commit, `| ${licence} |`, ...files, `| ${heldOut ? `up to ${heldOut.up_to}` : "no"} |`]) {
             assert.ok(row.includes(cell), `${name}: the README row lacks ${cell}`);
         }
         assert.equal(tasksPath(name), join(REAL, name, "bench", "tasks.json"));
     }
+});
+
+// As text 0.9.0 is above 0.10.0.
+for (const [version, upTo, held] of [
+    ["0.9.0", "0.10.0", true],
+    ["0.10.0", "0.10.0", true],
+    ["0.12.0", "0.10.0", false],
+    ["0.12.1", "0.10.0", false],
+    ["0.13.0", "0.10.0", false],
+    ["0.9.0", "0.12.0", true],
+    ["0.12.0", "0.12.0", true],
+    ["0.12.1", "0.12.0", false],
+    ["0.13.0", "0.12.0", false],
+    ["1.0.0", "0.12.0", false],
+]) {
+    test(`skybox ${version} is ${held ? "" : "not "}held out on a repository held out up to ${upTo}`, () => {
+        const label = heldOutLabel({ up_to: upTo, checked: "2026-12-24" }, version);
+        assert.ok(label.startsWith(`${held ? "Held" : "Not held"} out for skybox ${version}: `), label);
+        assert.ok(label.includes(`up to ${upTo} (checked 2026-12-24)`), label);
+    });
+}
+
+test("the held-out label comes from repos.json, and a version that is not x.y.z is refused", () => {
+    const run = (...args) => spawnSync(process.execPath, [join(REAL, "held-out.mjs"), ...args], { encoding: "utf8" });
+    assert.match(run("--name", "express", "--version", "0.9.0").stdout, /^Not held out for skybox: .*issue #242/);
+    assert.match(run("--name", "koel", "--version", "0.9.0").stdout, /^Held out for skybox 0\.9\.0: /);
+    assert.equal(run("--name", "koel", "--version", "latest").status, 2);
+    assert.equal(run("--name", "nowhere", "--version", "0.9.0").status, 2);
 });

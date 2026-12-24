@@ -1,0 +1,1379 @@
+{
+    "version": 1,
+    "lane": "soybean-admin",
+    "corpus": "atelier-bench-corpus",
+    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. Scope: the whole pnpm workspace, so the application under src, its packages under packages, and build. Markdown, the changelog, the documents under docs, SVG files and the lock file hold no site and no answer. A .vue file holds up to three languages. A needle comes from the template or the script, never from a style block, and a CSS class of the asked name is no site. references tasks: a site is a line. exact_count is the number of lines that name the asked symbol (from.symbol) and resolve to the declaration on the from line, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). Counted: imports, the lines of an index file that import a name and export it again, calls, type positions, a function passed on as a value, a destructuring that takes the name out of a store or a hook and every use of the name it binds, and the line of a returned object that hands the name out. A use in a template is a site like one in the script: a tag that names a component, its closing tag when that stands on another line, a bound expression and an event handler. A template can write a name in PascalCase or camelCase, or in kebab-case, and both spellings name the same component, prop or event; both were searched. The attribute that sets a prop is a site of the prop, the key that gives it a default in withDefaults too, and the @name of a listener is a site of the event. An event has no name but a string, so for an event the string in emit('name') is a site. The #name of a template that fills a slot is a site of the slot. Not counted: the from line itself, comments, the path string of an import, any string literal but those this text names, the name a component gives itself in defineOptions, a longer name that contains the asked one, and lines that name a different declaration of the same name. optional_sites names what a tool may return or not: a {@link} in a doc comment, the second declaration of a component in components.d.ts, and the entries of a translation in the two locale files or in the type of their schema. definition and resolution tasks: the answer is the declaration, never the import that brings it in. known_sites of a definition holds lines that also carry the name on its way there and may be returned beside the answer: a destructuring of what a store or a hook returns, the line of the returned object that hands the name out, and the lines of an index file that pass it on. Pinia stores are setup stores: a member of a store is declared where the setup function declares the value, and the returned object is on the way there, also where it gives the value another name (tabs: allTabs). A destructuring that renames (bool: reloadFlag) declares the new name. A function that a store imports and returns is declared in the file it is imported from. A slot is declared at the <slot> element of the component that is given the content. Where defineSlots types it, the member of that type may be returned beside it. A prop and an event are declared where the types given to defineProps and defineEmits name them. Generated files are committed and count. src/typings/components.d.ts is written by the components plugin and declares components that templates use without an import, each of them twice: a member of GlobalComponents, which is the declaration asked from or answered, and a const for TSX. The path in it is no site. An icon tag has no .vue file, so its line there is the only declaration; a tag that is missing from that file is not asked about. A component with a .vue file is its file and has no declaration line, so none is asked for by a definition task. src/router/elegant/routes.ts, imports.ts and transform.ts are written by the router plugin. A route is declared by its name in routes.ts, and the view of a route by its key in the views table of imports.ts. The path of the same route in routeMap and RouteMap may be returned beside it. The unions of route keys in src/typings/elegant-router.d.ts are types and no declaration of a route. Kind string_key: a name that is a string where it is used. An i18n key resolves to its entry in each of the two locale files, and the answer is both, exact_count of them. References to an entry are the strings that spell its whole dotted key. A declaration in a .d.ts file under src/typings is global and is used without an import; the augmentation of RouteMeta in router.d.ts declares the fields of meta. implementation tasks: the repository has no class that extends or implements anything, so they ask for the interfaces that extend the asked interface by name, each at the line with its name. An interface that extends a type computed from the asked one (Pick) is none of them. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. A function passed on without a call is a reference, not a call. hover tasks: the text is from the comment above the declaration and stands on no other one. must_not_include names real look-alikes, a declaration or a use of the same or a similar name elsewhere. Names that a compiler or a build plugin makes up without writing them to a file of the repository are not asked about.",
+    "tasks": [
+        {
+            "id": "def-store-state-under-another-name",
+            "surface": "definition",
+            "note": "The store returns its computed allTabs as tabs. It also has a ref called tabs, which it does not return.",
+            "from": {
+                "file": "src/layouts/modules/global-tab/index.vue",
+                "needle": "v-for=\"tab in tabStore.tabs\"",
+                "symbol": "tabs"
+            },
+            "expect": {
+                "file": "src/store/modules/tab/index.ts",
+                "needle": "const allTabs = computed(() => getAllTabs(tabs.value, homeTab.value));",
+                "known_sites": [
+                    {
+                        "file": "src/store/modules/tab/index.ts",
+                        "needle": "tabs: allTabs,"
+                    }
+                ],
+                "must_not_include": [
+                    "const tabs = ref<App.Global.Tab[]>([]);"
+                ]
+            }
+        },
+        {
+            "id": "def-store-getter",
+            "surface": "definition",
+            "note": "Named in a template. The router guard has constants of the same name.",
+            "from": {
+                "file": "src/layouts/modules/global-header/components/user-avatar.vue",
+                "needle": "<NButton v-if=\"!authStore.isLogin\" quaternary @click=\"loginOrRegister\">",
+                "symbol": "isLogin"
+            },
+            "expect": {
+                "file": "src/store/modules/auth/index.ts",
+                "needle": "const isLogin = computed(() => Boolean(token.value));",
+                "known_sites": [
+                    {
+                        "file": "src/store/modules/auth/index.ts",
+                        "needle": "isLogin,"
+                    }
+                ],
+                "must_not_include": [
+                    "src/router/guard/route.ts"
+                ]
+            }
+        },
+        {
+            "id": "def-store-action-destructured",
+            "surface": "definition",
+            "note": "The component destructures the action from the store and calls it bare.",
+            "from": {
+                "file": "src/layouts/modules/global-tab/context-menu.vue",
+                "needle": "if (isTabRetain(props.tabId)) {",
+                "symbol": "isTabRetain"
+            },
+            "expect": {
+                "file": "src/store/modules/tab/index.ts",
+                "needle": "function isTabRetain(tabId: string) {",
+                "known_sites": [
+                    {
+                        "file": "src/layouts/modules/global-tab/context-menu.vue",
+                        "needle": "const { removeTab, clearTabs, clearLeftTabs, clearRightTabs, fixTab, unfixTab, isTabRetain, homeTab } = useTabStore();"
+                    },
+                    {
+                        "file": "src/store/modules/tab/index.ts",
+                        "needle": "isTabRetain,"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-store-used-by-store",
+            "surface": "definition",
+            "note": "The auth store calls an action of the tab store.",
+            "from": {
+                "file": "src/store/modules/auth/index.ts",
+                "needle": "tabStore.clearTabs();",
+                "symbol": "clearTabs"
+            },
+            "expect": {
+                "file": "src/store/modules/tab/index.ts",
+                "needle": "async function clearTabs(excludes: string[] = []) {",
+                "known_sites": [
+                    {
+                        "file": "src/store/modules/tab/index.ts",
+                        "needle": "clearTabs,"
+                    }
+                ],
+                "must_not_include": [
+                    "async function clearLeftTabs(",
+                    "async function clearRightTabs("
+                ]
+            }
+        },
+        {
+            "id": "def-store-state-from-hook",
+            "surface": "definition",
+            "note": "The state is the boolean of a hook, which the store renames as it destructures it.",
+            "from": {
+                "file": "src/layouts/modules/global-content/index.vue",
+                "needle": "v-if=\"appStore.reloadFlag\"",
+                "symbol": "reloadFlag"
+            },
+            "expect": {
+                "file": "src/store/modules/app/index.ts",
+                "needle": "const { bool: reloadFlag, setBool: setReloadFlag } = useBoolean(true);",
+                "known_sites": [
+                    {
+                        "file": "src/store/modules/app/index.ts",
+                        "needle": "    reloadFlag,"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-store-imported-function",
+            "surface": "definition",
+            "note": "The store returns a function that it imports from the file beside it.",
+            "from": {
+                "file": "src/layouts/modules/global-content/index.vue",
+                "needle": ":key=\"tabStore.getTabIdByRoute(route)\"",
+                "symbol": "getTabIdByRoute"
+            },
+            "expect": {
+                "file": "src/store/modules/tab/shared.ts",
+                "needle": "export function getTabIdByRoute(route: App.Global.TabRoute) {",
+                "known_sites": [
+                    {
+                        "file": "src/store/modules/tab/index.ts",
+                        "needle": "    getTabIdByRoute,"
+                    }
+                ],
+                "must_not_include": [
+                    "export function getTabByRoute("
+                ]
+            }
+        },
+        {
+            "id": "def-injected-context-function",
+            "surface": "definition",
+            "note": "The hook that provides and injects the context is made by a function of a workspace package; the value comes from the composable given to it.",
+            "from": {
+                "file": "src/layouts/modules/global-menu/modules/top-hybrid-sidebar-first.vue",
+                "needle": "handleSelectFirstLevelMenu(key);",
+                "symbol": "handleSelectFirstLevelMenu"
+            },
+            "expect": {
+                "file": "src/layouts/modules/global-menu/context/index.ts",
+                "needle": "function handleSelectFirstLevelMenu(key: RouteKey) {",
+                "known_sites": [
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/top-hybrid-sidebar-first.vue",
+                        "needle": "handleSelectFirstLevelMenu,"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/context/index.ts",
+                        "needle": "handleSelectFirstLevelMenu,"
+                    }
+                ],
+                "must_not_include": [
+                    "function handleSelectSecondLevelMenu("
+                ]
+            }
+        },
+        {
+            "id": "def-i18n-key",
+            "surface": "definition",
+            "note": "Both locale files declare the key. The member of the schema type may be returned as well.",
+            "from": {
+                "file": "src/components/common/exception-base.vue",
+                "needle": "<NButton type=\"primary\" @click=\"routerPushByKey('root')\">{{ $t('common.backToHome') }}</NButton>",
+                "symbol": "common.backToHome"
+            },
+            "expect": {
+                "kind": "string_key",
+                "exact_count": 2,
+                "known_sites": [
+                    {
+                        "file": "src/locales/langs/en-us.json",
+                        "needle": "\"backToHome\": \"Back to home\","
+                    },
+                    {
+                        "file": "src/locales/langs/zh-cn.json",
+                        "needle": "\"backToHome\": \"返回首页\","
+                    }
+                ],
+                "optional_sites": [
+                    {
+                        "file": "src/typings/app.d.ts",
+                        "needle": "backToHome: string;"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-route-by-name",
+            "surface": "definition",
+            "note": "The route is declared in the generated route table.",
+            "from": {
+                "file": "src/hooks/common/router.ts",
+                "needle": "return routerPushByKey('login', options);",
+                "symbol": "login"
+            },
+            "expect": {
+                "file": "src/router/elegant/routes.ts",
+                "needle": "name: 'login',",
+                "kind": "string_key",
+                "known_sites": [
+                    {
+                        "file": "src/router/elegant/transform.ts",
+                        "needle": "\"login\": \"/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?\""
+                    },
+                    {
+                        "file": "src/typings/elegant-router.d.ts",
+                        "needle": "\"login\": \"/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?\";"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-route-view",
+            "surface": "definition",
+            "note": "The component string of a generated route holds the layout and the view. The view is a key of the generated views table.",
+            "from": {
+                "file": "src/router/elegant/routes.ts",
+                "needle": "component: 'layout.base$view.home',",
+                "symbol": "view.home"
+            },
+            "expect": {
+                "file": "src/router/elegant/imports.ts",
+                "needle": "home: () => import(\"@/views/home/index.vue\"),",
+                "kind": "string_key",
+                "must_not_include": [
+                    "base: BaseLayout,"
+                ]
+            }
+        },
+        {
+            "id": "def-kebab-case-tag",
+            "surface": "definition",
+            "note": "A tag in kebab-case without an import. The icon has no .vue file, so the declaration that the components plugin wrote is the only one.",
+            "from": {
+                "file": "src/components/common/full-screen.vue",
+                "needle": "<icon-gridicons-fullscreen v-else />",
+                "symbol": "icon-gridicons-fullscreen"
+            },
+            "expect": {
+                "file": "src/typings/components.d.ts",
+                "needle": "    IconGridiconsFullscreen: typeof import('~icons/gridicons/fullscreen')['default']",
+                "known_sites": [
+                    {
+                        "file": "src/typings/components.d.ts",
+                        "needle": "const IconGridiconsFullscreen: typeof import('~icons/gridicons/fullscreen')['default']"
+                    }
+                ],
+                "must_not_include": [
+                    "IconGridiconsFullscreenExit"
+                ]
+            }
+        },
+        {
+            "id": "def-constant-of-workspace-package",
+            "surface": "definition",
+            "note": "Two packages of the workspace export a constant of this name; the import names @sa/axios.",
+            "from": {
+                "file": "src/service/request/index.ts",
+                "needle": "import { BACKEND_ERROR_CODE, createFlatRequest, createRequest } from '@sa/axios';",
+                "symbol": "BACKEND_ERROR_CODE"
+            },
+            "expect": {
+                "file": "packages/axios/src/constant.ts",
+                "needle": "export const BACKEND_ERROR_CODE = 'BACKEND_ERROR';",
+                "known_sites": [
+                    {
+                        "file": "packages/axios/src/index.ts",
+                        "needle": "import { BACKEND_ERROR_CODE, REQUEST_ID_KEY } from './constant';"
+                    },
+                    {
+                        "file": "packages/axios/src/index.ts",
+                        "needle": "export { BACKEND_ERROR_CODE, REQUEST_ID_KEY };"
+                    }
+                ],
+                "must_not_include": [
+                    "packages/alova/"
+                ]
+            }
+        },
+        {
+            "id": "def-slot-typed-by-define-slots",
+            "surface": "definition",
+            "note": "The slot belongs to a component of a workspace package, which also types its slots with defineSlots.",
+            "from": {
+                "file": "src/layouts/base-layout/index.vue",
+                "needle": "<template #header>",
+                "symbol": "header"
+            },
+            "expect": {
+                "file": "packages/materials/src/libs/admin-layout/index.vue",
+                "needle": "<slot name=\"header\"></slot>",
+                "known_sites": [
+                    {
+                        "file": "packages/materials/src/libs/admin-layout/index.vue",
+                        "needle": "header?: SlotFn;"
+                    }
+                ],
+                "must_not_include": [
+                    "src/layouts/modules/global-header/index.vue"
+                ]
+            }
+        },
+        {
+            "id": "def-event-kebab-case",
+            "surface": "definition",
+            "note": "The listener is kebab-case, the event camelCase. The child has a function of the same name, and the handler is an action of the same name.",
+            "from": {
+                "file": "src/layouts/modules/global-menu/modules/top-hybrid-sidebar-first.vue",
+                "needle": "@toggle-sider-collapse=\"appStore.toggleSiderCollapse\"",
+                "symbol": "toggle-sider-collapse"
+            },
+            "expect": {
+                "file": "src/layouts/modules/global-menu/components/first-level-menu.vue",
+                "needle": "(e: 'toggleSiderCollapse'): void;",
+                "must_not_include": [
+                    "function toggleSiderCollapse() {",
+                    "src/store/modules/app/index.ts"
+                ]
+            }
+        },
+        {
+            "id": "resolution-same-action-in-three-stores",
+            "surface": "resolution",
+            "note": "The auth, route and theme stores each have an action of this name.",
+            "from": {
+                "file": "src/layouts/modules/theme-drawer/modules/config-operation.vue",
+                "needle": "themeStore.resetStore();",
+                "symbol": "resetStore"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "src/store/modules/theme/index.ts",
+                    "needle": "function resetStore() {"
+                },
+                "known_sites": [
+                    {
+                        "file": "src/store/modules/theme/index.ts",
+                        "needle": "resetStore,"
+                    }
+                ],
+                "must_not_include": [
+                    "src/store/modules/auth/index.ts",
+                    "src/store/modules/route/index.ts"
+                ]
+            }
+        },
+        {
+            "id": "resolution-global-namespace-type",
+            "surface": "resolution",
+            "note": "A type in a global namespace, used without an import.",
+            "from": {
+                "file": "src/layouts/modules/global-tab/index.vue",
+                "needle": "function handleCloseTab(tab: App.Global.Tab) {",
+                "symbol": "Tab"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "src/typings/app.d.ts",
+                    "needle": "type Tab = {"
+                },
+                "must_not_include": [
+                    "type TabRoute = "
+                ]
+            }
+        },
+        {
+            "id": "resolution-route-meta-field",
+            "surface": "resolution",
+            "note": "The field is declared by the augmentation of RouteMeta. Generated routes set a property of the same name.",
+            "from": {
+                "file": "src/store/modules/auth/index.ts",
+                "needle": "if (!route.meta.constant) {",
+                "symbol": "constant"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "src/typings/router.d.ts",
+                    "needle": "constant?: boolean | null;"
+                },
+                "must_not_include": [
+                    "src/router/elegant/routes.ts",
+                    "src/router/routes/builtin.ts"
+                ]
+            }
+        },
+        {
+            "id": "refs-store-state",
+            "surface": "references",
+            "note": "The state is destructured from a hook under this name. A key of the local storage has the same name and is a string. Search: whole word mixSiderFixed, and mix-sider-fixed, which has no hit.",
+            "from": {
+                "file": "src/store/modules/app/index.ts",
+                "needle": "bool: mixSiderFixed,",
+                "symbol": "mixSiderFixed"
+            },
+            "expect": {
+                "exact_count": 12,
+                "known_sites": [
+                    {
+                        "file": "src/layouts/base-layout/index.vue",
+                        "needle": "if (isVerticalMix.value && appStore.mixSiderFixed && secondLevelMenus.value.length) {"
+                    },
+                    {
+                        "file": "src/layouts/base-layout/index.vue",
+                        "needle": "if (isVerticalHybridHeaderFirst.value && appStore.mixSiderFixed && childLevelMenus.value.length) {"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-hybrid-header-first.vue",
+                        "needle": "const showDrawer = computed(() => hasChildLevelMenus.value && (drawerVisible.value || appStore.mixSiderFixed));"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-hybrid-header-first.vue",
+                        "needle": "if (!appStore.mixSiderFixed) {"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-hybrid-header-first.vue",
+                        "needle": "width: appStore.mixSiderFixed && hasChildLevelMenus ? themeStore.sider.mixChildMenuWidth + 'px' : '0px'"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-hybrid-header-first.vue",
+                        "needle": ":pin=\"appStore.mixSiderFixed\""
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-mix-menu.vue",
+                        "needle": "const showDrawer = computed(() => hasChildMenus.value && (drawerVisible.value || appStore.mixSiderFixed));"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-mix-menu.vue",
+                        "needle": "if (!appStore.mixSiderFixed) {"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-mix-menu.vue",
+                        "needle": ":style=\"{ width: appStore.mixSiderFixed && hasChildMenus ? themeStore.sider.mixChildMenuWidth + 'px' : '0px' }\""
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-mix-menu.vue",
+                        "needle": ":pin=\"appStore.mixSiderFixed\""
+                    },
+                    {
+                        "file": "src/store/modules/app/index.ts",
+                        "needle": "localStg.set('mixSiderFixed', mixSiderFixed.value ? 'Y' : 'N');"
+                    },
+                    {
+                        "file": "src/store/modules/app/index.ts",
+                        "needle": "  mixSiderFixed,"
+                    }
+                ],
+                "must_not_include": [
+                    "src/typings/storage.d.ts"
+                ]
+            }
+        },
+        {
+            "id": "refs-store-action",
+            "surface": "references",
+            "note": "The route and theme stores have an action of the same name, and the auth store calls that of the route store. Search: whole word resetStore, 15 lines in code; each was traced to its store.",
+            "from": {
+                "file": "src/store/modules/auth/index.ts",
+                "needle": "async function resetStore() {",
+                "symbol": "resetStore"
+            },
+            "expect": {
+                "exact_count": 8,
+                "known_sites": [
+                    {
+                        "file": "src/layouts/modules/global-header/components/user-avatar.vue",
+                        "needle": "authStore.resetStore();"
+                    },
+                    {
+                        "file": "src/service/request/index.ts",
+                        "needle": "authStore.resetStore();"
+                    },
+                    {
+                        "file": "src/service/request/shared.ts",
+                        "needle": "const { resetStore } = useAuthStore();"
+                    },
+                    {
+                        "file": "src/service/request/shared.ts",
+                        "needle": "resetStore();"
+                    },
+                    {
+                        "file": "src/store/modules/auth/index.ts",
+                        "needle": "resetStore,"
+                    },
+                    {
+                        "file": "src/store/modules/route/index.ts",
+                        "needle": "authStore.resetStore();"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "src/store/modules/auth/index.ts",
+                        "needle": " resetStore();",
+                        "lines": 2
+                    }
+                ],
+                "must_not_include": [
+                    "routeStore.resetStore();",
+                    "themeStore.resetStore();"
+                ]
+            }
+        },
+        {
+            "id": "refs-plugin-registered-component",
+            "surface": "references",
+            "note": "No file imports it. Each use has a closing tag on a line of its own. Search: whole word DarkModeContainer, and dark-mode-container, which is only in the paths of the declaration file.",
+            "from": {
+                "file": "src/typings/components.d.ts",
+                "needle": "    DarkModeContainer: typeof import('./../components/common/dark-mode-container.vue')['default']",
+                "symbol": "DarkModeContainer"
+            },
+            "expect": {
+                "exact_count": 12,
+                "known_sites": [
+                    {
+                        "file": "src/layouts/modules/global-footer/index.vue",
+                        "needle": "<DarkModeContainer class=\"h-full flex-center\">"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-footer/index.vue",
+                        "needle": "</DarkModeContainer>"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-header/index.vue",
+                        "needle": "<DarkModeContainer class=\"h-full flex-y-center px-12px shadow-header\">"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-header/index.vue",
+                        "needle": "</DarkModeContainer>"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-hybrid-header-first.vue",
+                        "needle": "<DarkModeContainer"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-hybrid-header-first.vue",
+                        "needle": "</DarkModeContainer>"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-mix-menu.vue",
+                        "needle": "<DarkModeContainer"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-mix-menu.vue",
+                        "needle": "</DarkModeContainer>"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-sider/index.vue",
+                        "needle": "<DarkModeContainer class=\"size-full flex-col-stretch shadow-sider\" :inverted=\"darkMenu\">"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-sider/index.vue",
+                        "needle": "</DarkModeContainer>"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-tab/index.vue",
+                        "needle": "<DarkModeContainer class=\"size-full flex-y-center px-16px shadow-tab\">"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-tab/index.vue",
+                        "needle": "</DarkModeContainer>"
+                    }
+                ],
+                "optional_sites": [
+                    {
+                        "file": "src/typings/components.d.ts",
+                        "needle": "const DarkModeContainer: typeof import('./../components/common/dark-mode-container.vue')['default']"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-kebab-case-tag",
+            "surface": "references",
+            "note": "Both uses are written in kebab-case, the declaration in PascalCase. Search: whole words IconUilSearch and icon-uil-search.",
+            "from": {
+                "file": "src/typings/components.d.ts",
+                "needle": "    IconUilSearch: typeof import('~icons/uil/search')['default']",
+                "symbol": "IconUilSearch"
+            },
+            "expect": {
+                "exact_count": 2,
+                "known_sites": [
+                    {
+                        "file": "src/layouts/modules/global-search/components/search-modal.vue",
+                        "needle": "<icon-uil-search class=\"text-15px text-#c2c2c2\" />"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-search/index.vue",
+                        "needle": "<icon-uil-search />"
+                    }
+                ],
+                "optional_sites": [
+                    {
+                        "file": "src/typings/components.d.ts",
+                        "needle": "const IconUilSearch: typeof import('~icons/uil/search')['default']"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-inject-hook",
+            "surface": "references",
+            "note": "The hook is the second element of an array destructuring. Search: whole word useMixMenuContext.",
+            "from": {
+                "file": "src/layouts/modules/global-menu/context/index.ts",
+                "needle": "export const [provideMixMenuContext, useMixMenuContext] = useContext(",
+                "symbol": "useMixMenuContext"
+            },
+            "expect": {
+                "exact_count": 8,
+                "known_sites": [
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/top-hybrid-header-first.vue",
+                        "needle": "import { useMenu, useMixMenuContext } from '../context';"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/top-hybrid-header-first.vue",
+                        "needle": "} = useMixMenuContext('TopHybridHeaderFirst');"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/top-hybrid-sidebar-first.vue",
+                        "needle": "import { useMenu, useMixMenuContext } from '../context';"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/top-hybrid-sidebar-first.vue",
+                        "needle": "} = useMixMenuContext('TopHybridSidebarFirst');"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-hybrid-header-first.vue",
+                        "needle": "import { useMenu, useMixMenuContext } from '../context';"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-hybrid-header-first.vue",
+                        "needle": "} = useMixMenuContext('VerticalHybridHeaderFirst');"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-mix-menu.vue",
+                        "needle": "import { useMenu, useMixMenuContext } from '../context';"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-mix-menu.vue",
+                        "needle": "} = useMixMenuContext('VerticalMixMenu');"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-injected-context-value",
+            "surface": "references",
+            "note": "Reached through the providing hook in one file and the injecting hook in another. Search: whole word isActiveFirstLevelMenuHasChildren.",
+            "from": {
+                "file": "src/layouts/modules/global-menu/context/index.ts",
+                "needle": "const isActiveFirstLevelMenuHasChildren = computed(() => {",
+                "symbol": "isActiveFirstLevelMenuHasChildren"
+            },
+            "expect": {
+                "exact_count": 9,
+                "known_sites": [
+                    {
+                        "file": "src/layouts/base-layout/index.vue",
+                        "needle": "const { secondLevelMenus, childLevelMenus, isActiveFirstLevelMenuHasChildren } = provideMixMenuContext();"
+                    },
+                    {
+                        "file": "src/layouts/base-layout/index.vue",
+                        "needle": "showLogo: !isActiveFirstLevelMenuHasChildren.value,"
+                    },
+                    {
+                        "file": "src/layouts/base-layout/index.vue",
+                        "needle": "showMenuToggler: isActiveFirstLevelMenuHasChildren.value"
+                    },
+                    {
+                        "file": "src/layouts/base-layout/index.vue",
+                        "needle": "return isActiveFirstLevelMenuHasChildren.value ? width : 0;"
+                    },
+                    {
+                        "file": "src/layouts/base-layout/index.vue",
+                        "needle": "if (isVerticalHybridHeaderFirst.value && !isActiveFirstLevelMenuHasChildren.value) {"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/context/index.ts",
+                        "needle": "if (!isActiveFirstLevelMenuHasChildren.value) {"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/context/index.ts",
+                        "needle": "isActiveFirstLevelMenuHasChildren,"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-mix-menu.vue",
+                        "needle": "isActiveFirstLevelMenuHasChildren,"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-mix-menu.vue",
+                        "needle": "if (isActiveFirstLevelMenuHasChildren.value) {"
+                    }
+                ],
+                "must_not_include": [
+                    "isActiveSecondLevelMenuHasChildren"
+                ]
+            }
+        },
+        {
+            "id": "refs-hook-of-workspace-package",
+            "surface": "references",
+            "note": "A default export that the index of the package exports by name; used in the package and in the application. Search: whole word useBoolean.",
+            "from": {
+                "file": "packages/hooks/src/use-boolean.ts",
+                "needle": "export default function useBoolean(initValue = false) {",
+                "symbol": "useBoolean"
+            },
+            "expect": {
+                "exact_count": 24,
+                "known_sites": [
+                    {
+                        "file": "packages/hooks/src/index.ts",
+                        "needle": "import useBoolean from './use-boolean';"
+                    },
+                    {
+                        "file": "packages/hooks/src/index.ts",
+                        "needle": "export { useBoolean, useLoading, useCountDown, useContext, useSvgIconRender, useTable };"
+                    },
+                    {
+                        "file": "packages/hooks/src/use-loading.ts",
+                        "needle": "import useBoolean from './use-boolean';"
+                    },
+                    {
+                        "file": "packages/hooks/src/use-loading.ts",
+                        "needle": "const { bool: loading, setTrue: startLoading, setFalse: endLoading } = useBoolean(initValue);"
+                    },
+                    {
+                        "file": "packages/hooks/src/use-table.ts",
+                        "needle": "import useBoolean from './use-boolean';"
+                    },
+                    {
+                        "file": "packages/hooks/src/use-table.ts",
+                        "needle": "const { bool: empty, setBool: setEmpty } = useBoolean();"
+                    },
+                    {
+                        "file": "src/hooks/common/table.ts",
+                        "needle": "import { useBoolean, useTable } from '@sa/hooks';"
+                    },
+                    {
+                        "file": "src/hooks/common/table.ts",
+                        "needle": "const { bool: drawerVisible, setTrue: openDrawer, setFalse: closeDrawer } = useBoolean();"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-hybrid-header-first.vue",
+                        "needle": "import { useBoolean } from '@sa/hooks';"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-hybrid-header-first.vue",
+                        "needle": "const { bool: drawerVisible, setBool: setDrawerVisible } = useBoolean();"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-mix-menu.vue",
+                        "needle": "import { useBoolean } from '@sa/hooks';"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-menu/modules/vertical-mix-menu.vue",
+                        "needle": "const { bool: drawerVisible, setBool: setDrawerVisible } = useBoolean();"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-search/index.vue",
+                        "needle": "import { useBoolean } from '@sa/hooks';"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-search/index.vue",
+                        "needle": "const { bool: show, toggle } = useBoolean();"
+                    },
+                    {
+                        "file": "src/store/modules/app/index.ts",
+                        "needle": "import { useBoolean } from '@sa/hooks';"
+                    },
+                    {
+                        "file": "src/store/modules/app/index.ts",
+                        "needle": "const { bool: themeDrawerVisible, setTrue: openThemeDrawer, setFalse: closeThemeDrawer } = useBoolean();"
+                    },
+                    {
+                        "file": "src/store/modules/app/index.ts",
+                        "needle": "const { bool: reloadFlag, setBool: setReloadFlag } = useBoolean(true);"
+                    },
+                    {
+                        "file": "src/store/modules/app/index.ts",
+                        "needle": "const { bool: fullContent, toggle: toggleFullContent } = useBoolean();"
+                    },
+                    {
+                        "file": "src/store/modules/app/index.ts",
+                        "needle": "const { bool: contentXScrollable, setBool: setContentXScrollable } = useBoolean();"
+                    },
+                    {
+                        "file": "src/store/modules/app/index.ts",
+                        "needle": "const { bool: siderCollapse, setBool: setSiderCollapse, toggle: toggleSiderCollapse } = useBoolean();"
+                    },
+                    {
+                        "file": "src/store/modules/app/index.ts",
+                        "needle": "} = useBoolean(localStg.get('mixSiderFixed') === 'Y');"
+                    },
+                    {
+                        "file": "src/store/modules/route/index.ts",
+                        "needle": "import { useBoolean } from '@sa/hooks';"
+                    },
+                    {
+                        "file": "src/store/modules/route/index.ts",
+                        "needle": "const { bool: isInitConstantRoute, setBool: setIsInitConstantRoute } = useBoolean();"
+                    },
+                    {
+                        "file": "src/store/modules/route/index.ts",
+                        "needle": "const { bool: isInitAuthRoute, setBool: setIsInitAuthRoute } = useBoolean();"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-prop-kebab-case",
+            "surface": "references",
+            "note": "Every parent sets the prop in kebab-case. Two parents have a computed of the same name in camelCase. Search: whole words tooltipContent and tooltip-content.",
+            "from": {
+                "file": "src/components/custom/button-icon.vue",
+                "needle": "tooltipContent?: string;",
+                "symbol": "tooltipContent"
+            },
+            "expect": {
+                "exact_count": 12,
+                "known_sites": [
+                    {
+                        "file": "src/components/custom/button-icon.vue",
+                        "needle": "tooltipContent: '',"
+                    },
+                    {
+                        "file": "src/components/custom/button-icon.vue",
+                        "needle": "<NTooltip :placement=\"tooltipPlacement\" :z-index=\"zIndex\" :disabled=\"!tooltipContent\">"
+                    },
+                    {
+                        "file": "src/components/custom/button-icon.vue",
+                        "needle": "{{ tooltipContent }}"
+                    },
+                    {
+                        "file": "src/components/advanced/table-column-setting.vue",
+                        "needle": ":tooltip-content=\"$t(tooltipRecord[item.fixed!])\""
+                    },
+                    {
+                        "file": "src/components/common/full-screen.vue",
+                        "needle": "<ButtonIcon :key=\"String(full)\" :tooltip-content=\"full ? $t('icon.fullscreenExit') : $t('icon.fullscreen')\">"
+                    },
+                    {
+                        "file": "src/components/common/lang-switch.vue",
+                        "needle": "<ButtonIcon :tooltip-content=\"tooltipContent\" tooltip-placement=\"left\">"
+                    },
+                    {
+                        "file": "src/components/common/menu-toggler.vue",
+                        "needle": ":tooltip-content=\"collapsed ? $t('icon.expand') : $t('icon.collapse')\""
+                    },
+                    {
+                        "file": "src/components/common/pin-toggler.vue",
+                        "needle": ":tooltip-content=\"pin ? $t('icon.unpin') : $t('icon.pin')\""
+                    },
+                    {
+                        "file": "src/components/common/reload-button.vue",
+                        "needle": "<ButtonIcon :tooltip-content=\"$t('icon.reload')\">"
+                    },
+                    {
+                        "file": "src/components/common/theme-schema-switch.vue",
+                        "needle": ":tooltip-content=\"tooltipContent\""
+                    },
+                    {
+                        "file": "src/layouts/modules/global-header/components/theme-button.vue",
+                        "needle": ":tooltip-content=\"$t('icon.themeConfig')\""
+                    },
+                    {
+                        "file": "src/layouts/modules/global-search/index.vue",
+                        "needle": "<ButtonIcon :tooltip-content=\"$t('common.search')\" @click=\"toggle\">"
+                    }
+                ],
+                "must_not_include": [
+                    "const tooltipContent = computed("
+                ]
+            }
+        },
+        {
+            "id": "refs-named-slot",
+            "surface": "references",
+            "note": "Asked at the slot element. The tabs of the materials package and the table header have a slot of the same name. Search: whole word suffix.",
+            "from": {
+                "file": "src/layouts/modules/theme-drawer/components/setting-item.vue",
+                "needle": "<slot name=\"suffix\"></slot>",
+                "symbol": "suffix"
+            },
+            "expect": {
+                "exact_count": 6,
+                "known_sites": [
+                    {
+                        "file": "src/layouts/modules/theme-drawer/modules/appearance/modules/theme-color.vue",
+                        "needle": "<template #suffix>"
+                    },
+                    {
+                        "file": "src/layouts/modules/theme-drawer/modules/appearance/modules/theme-color.vue",
+                        "needle": "<template v-if=\"key === 'info'\" #suffix>"
+                    },
+                    {
+                        "file": "src/layouts/modules/theme-drawer/modules/layout/modules/content-settings.vue",
+                        "needle": "<template #suffix>"
+                    },
+                    {
+                        "file": "src/layouts/modules/theme-drawer/modules/layout/modules/sider-settings.vue",
+                        "needle": "<template #suffix>"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "src/layouts/modules/theme-drawer/modules/layout/modules/tab-settings.vue",
+                        "needle": "<template #suffix>",
+                        "lines": 2
+                    }
+                ],
+                "must_not_include": [
+                    "packages/materials/src/libs/page-tab/",
+                    "src/components/advanced/table-header-operation.vue",
+                    "src/components/custom/count-to.vue"
+                ]
+            }
+        },
+        {
+            "id": "refs-emitted-event",
+            "surface": "references",
+            "note": "The parents listen in kebab-case. The component has a function of the same name, which the template hands to the dropdown. Search: whole words changeLang and change-lang.",
+            "from": {
+                "file": "src/components/common/lang-switch.vue",
+                "needle": "(e: 'changeLang', lang: App.I18n.LangType): void;",
+                "symbol": "changeLang"
+            },
+            "expect": {
+                "exact_count": 3,
+                "known_sites": [
+                    {
+                        "file": "src/components/common/lang-switch.vue",
+                        "needle": "emit('changeLang', lang);"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-header/index.vue",
+                        "needle": "@change-lang=\"appStore.changeLocale\""
+                    },
+                    {
+                        "file": "src/views/_builtin/login/index.vue",
+                        "needle": "@change-lang=\"appStore.changeLocale\""
+                    }
+                ],
+                "must_not_include": [
+                    "function changeLang(",
+                    "@select=\"changeLang\""
+                ]
+            }
+        },
+        {
+            "id": "refs-generated-function",
+            "surface": "references",
+            "note": "Declared in a file that the router plugin writes. Search: whole word getRoutePath.",
+            "from": {
+                "file": "src/router/elegant/transform.ts",
+                "needle": "export function getRoutePath<T extends RouteKey>(name: T) {",
+                "symbol": "getRoutePath"
+            },
+            "expect": {
+                "exact_count": 8,
+                "known_sites": [
+                    {
+                        "file": "src/router/routes/builtin.ts",
+                        "needle": "import { getRoutePath, transformElegantRoutesToVueRoutes } from '../elegant/transform';"
+                    },
+                    {
+                        "file": "src/router/routes/builtin.ts",
+                        "needle": "redirect: getRoutePath(import.meta.env.VITE_ROUTE_HOME) || '/home',"
+                    },
+                    {
+                        "file": "src/store/modules/route/index.ts",
+                        "needle": "import { getRouteName, getRoutePath } from '@/router/elegant/transform';"
+                    },
+                    {
+                        "file": "src/store/modules/route/index.ts",
+                        "needle": "const redirect = getRoutePath(redirectKey);"
+                    },
+                    {
+                        "file": "src/store/modules/tab/shared.ts",
+                        "needle": "import { getRoutePath } from '@/router/elegant/transform';"
+                    },
+                    {
+                        "file": "src/store/modules/tab/shared.ts",
+                        "needle": "const homeRoutePath = getRoutePath(homeRouteName);"
+                    },
+                    {
+                        "file": "src/store/modules/tab/shared.ts",
+                        "needle": "id: getRoutePath(homeRouteName),"
+                    },
+                    {
+                        "file": "src/store/modules/tab/shared.ts",
+                        "needle": "const routePath = getRoutePath(name);"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-type-and-component-of-one-name",
+            "surface": "references",
+            "note": "A type of a workspace package. The application has a component of the same name. Search: whole word LayoutMode.",
+            "from": {
+                "file": "packages/materials/src/types/index.ts",
+                "needle": "export type LayoutMode = 'horizontal' | 'vertical';",
+                "symbol": "LayoutMode"
+            },
+            "expect": {
+                "exact_count": 4,
+                "known_sites": [
+                    {
+                        "file": "packages/materials/src/types/index.ts",
+                        "needle": "mode?: LayoutMode;"
+                    },
+                    {
+                        "file": "src/layouts/base-layout/index.vue",
+                        "needle": "import type { LayoutMode } from '@sa/materials';"
+                    },
+                    {
+                        "file": "src/layouts/base-layout/index.vue",
+                        "needle": "const vertical: LayoutMode = 'vertical';"
+                    },
+                    {
+                        "file": "src/layouts/base-layout/index.vue",
+                        "needle": "const horizontal: LayoutMode = 'horizontal';"
+                    }
+                ],
+                "optional_sites": [
+                    {
+                        "file": "packages/materials/src/types/index.ts",
+                        "needle": "* - {@link LayoutMode}"
+                    }
+                ],
+                "must_not_include": [
+                    "src/layouts/modules/theme-drawer/modules/layout/index.vue",
+                    "src/layouts/modules/theme-drawer/modules/layout/modules/layout-mode.vue"
+                ]
+            }
+        },
+        {
+            "id": "refs-i18n-key",
+            "surface": "references",
+            "note": "Asked at the member of the schema type; the sites are the strings with the whole key, page.login.common.validateSuccess. Search: whole word validateSuccess.",
+            "from": {
+                "file": "src/typings/app.d.ts",
+                "needle": "validateSuccess: string;",
+                "symbol": "validateSuccess"
+            },
+            "expect": {
+                "exact_count": 3,
+                "known_sites": [
+                    {
+                        "file": "src/views/_builtin/login/modules/code-login.vue",
+                        "needle": "window.$message?.success($t('page.login.common.validateSuccess'));"
+                    },
+                    {
+                        "file": "src/views/_builtin/login/modules/register.vue",
+                        "needle": "window.$message?.success($t('page.login.common.validateSuccess'));"
+                    },
+                    {
+                        "file": "src/views/_builtin/login/modules/reset-pwd.vue",
+                        "needle": "window.$message?.success($t('page.login.common.validateSuccess'));"
+                    }
+                ],
+                "optional_sites": [
+                    {
+                        "file": "src/locales/langs/en-us.json",
+                        "needle": "\"validateSuccess\": \"Verification passed\","
+                    },
+                    {
+                        "file": "src/locales/langs/zh-cn.json",
+                        "needle": "\"validateSuccess\": \"验证成功\","
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-function-called-in-templates",
+            "surface": "references",
+            "note": "Four forms destructure it from a hook and call it only in their templates. Search: whole word toggleLoginModule.",
+            "from": {
+                "file": "src/hooks/common/router.ts",
+                "needle": "async function toggleLoginModule(module: UnionKey.LoginModule) {",
+                "symbol": "toggleLoginModule"
+            },
+            "expect": {
+                "exact_count": 11,
+                "known_sites": [
+                    {
+                        "file": "src/hooks/common/router.ts",
+                        "needle": "toggleLoginModule,"
+                    },
+                    {
+                        "file": "src/views/_builtin/login/modules/code-login.vue",
+                        "needle": "const { toggleLoginModule } = useRouterPush();"
+                    },
+                    {
+                        "file": "src/views/_builtin/login/modules/code-login.vue",
+                        "needle": "<NButton size=\"large\" round block @click=\"toggleLoginModule('pwd-login')\">"
+                    },
+                    {
+                        "file": "src/views/_builtin/login/modules/pwd-login.vue",
+                        "needle": "const { toggleLoginModule } = useRouterPush();"
+                    },
+                    {
+                        "file": "src/views/_builtin/login/modules/pwd-login.vue",
+                        "needle": "<NButton quaternary @click=\"toggleLoginModule('reset-pwd')\">"
+                    },
+                    {
+                        "file": "src/views/_builtin/login/modules/pwd-login.vue",
+                        "needle": "<NButton class=\"flex-1\" block @click=\"toggleLoginModule('code-login')\">"
+                    },
+                    {
+                        "file": "src/views/_builtin/login/modules/pwd-login.vue",
+                        "needle": "<NButton class=\"flex-1\" block @click=\"toggleLoginModule('register')\">"
+                    },
+                    {
+                        "file": "src/views/_builtin/login/modules/register.vue",
+                        "needle": "const { toggleLoginModule } = useRouterPush();"
+                    },
+                    {
+                        "file": "src/views/_builtin/login/modules/register.vue",
+                        "needle": "<NButton size=\"large\" round block @click=\"toggleLoginModule('pwd-login')\">"
+                    },
+                    {
+                        "file": "src/views/_builtin/login/modules/reset-pwd.vue",
+                        "needle": "const { toggleLoginModule } = useRouterPush();"
+                    },
+                    {
+                        "file": "src/views/_builtin/login/modules/reset-pwd.vue",
+                        "needle": "<NButton size=\"large\" round block @click=\"toggleLoginModule('pwd-login')\">"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-request-instance",
+            "surface": "implementation",
+            "note": "Two of the three have their extends clause on a later line than their name, and one is in another package. Search: whole word RequestInstanceCommon.",
+            "from": {
+                "file": "packages/axios/src/type.ts",
+                "needle": "export interface RequestInstanceCommon<State extends Record<string, unknown>> {",
+                "symbol": "RequestInstanceCommon"
+            },
+            "expect": {
+                "exact_count": 3,
+                "implementations": [
+                    {
+                        "file": "packages/axios/src/type.ts",
+                        "needle": "export interface RequestInstance<ApiData, State extends Record<string, unknown>> extends RequestInstanceCommon<State> {"
+                    },
+                    {
+                        "file": "packages/axios/src/type.ts",
+                        "needle": "export interface FlatRequestInstance<"
+                    },
+                    {
+                        "file": "packages/hooks/src/use-request.ts",
+                        "needle": "export interface HookRequestInstance<"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "impl-service-config",
+            "surface": "implementation",
+            "note": "Interfaces in a global namespace. SimpleServiceConfig extends a Pick of the interface and is not one of them. Search: whole word ServiceConfigItem.",
+            "from": {
+                "file": "src/typings/app.d.ts",
+                "needle": "interface ServiceConfigItem {",
+                "symbol": "ServiceConfigItem"
+            },
+            "expect": {
+                "exact_count": 2,
+                "implementations": [
+                    {
+                        "file": "src/typings/app.d.ts",
+                        "needle": "interface OtherServiceConfigItem extends ServiceConfigItem {"
+                    },
+                    {
+                        "file": "src/typings/app.d.ts",
+                        "needle": "interface ServiceConfig extends ServiceConfigItem {"
+                    }
+                ],
+                "must_not_include": [
+                    "interface SimpleServiceConfig extends"
+                ]
+            }
+        },
+        {
+            "id": "callers-of-clear-tabs",
+            "surface": "call_hierarchy",
+            "note": "Called in the tab store, in the auth store and in a component that destructures it. Two more calls in the tab store have the same text and are left out of the key.",
+            "from": {
+                "file": "src/store/modules/tab/index.ts",
+                "needle": "async function clearTabs(excludes: string[] = []) {",
+                "symbol": "clearTabs"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "src/store/modules/auth/index.ts",
+                        "needle": "tabStore.clearTabs();"
+                    },
+                    {
+                        "file": "src/store/modules/tab/index.ts",
+                        "needle": "clearTabs();"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-tab/context-menu.vue",
+                        "needle": "clearTabs([props.tabId]);"
+                    },
+                    {
+                        "file": "src/layouts/modules/global-tab/context-menu.vue",
+                        "needle": "clearTabs();"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "callers-of-reset-route-cache",
+            "surface": "call_hierarchy",
+            "note": "An action of the route store that two other stores call.",
+            "from": {
+                "file": "src/store/modules/route/index.ts",
+                "needle": "async function resetRouteCache(routeKey?: RouteKey) {",
+                "symbol": "resetRouteCache"
+            },
+            "expect": {
+                "incoming_includes": [
+                    {
+                        "file": "src/store/modules/app/index.ts",
+                        "needle": "routeStore.resetRouteCache();"
+                    },
+                    {
+                        "file": "src/store/modules/tab/index.ts",
+                        "needle": "routeStore.resetRouteCache(removedTabRouteKey);"
+                    },
+                    {
+                        "file": "src/store/modules/tab/index.ts",
+                        "needle": "routeStore.resetRouteCache(routeKey);"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "calls-from-handle-routes",
+            "surface": "call_hierarchy",
+            "note": "Functions of the store, of the file beside it and of the router.",
+            "from": {
+                "file": "src/store/modules/route/index.ts",
+                "needle": "function handleConstantAndAuthRoutes() {",
+                "symbol": "handleConstantAndAuthRoutes"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "src/store/modules/route/shared.ts",
+                        "needle": "export function filterRoutesByDev(routes: ElegantConstRoute[]) {"
+                    },
+                    {
+                        "file": "src/store/modules/route/shared.ts",
+                        "needle": "export function sortRoutesByOrder(routes: ElegantConstRoute[]) {"
+                    },
+                    {
+                        "file": "src/router/routes/index.ts",
+                        "needle": "export function getAuthVueRoutes(routes: ElegantConstRoute[]) {"
+                    },
+                    {
+                        "file": "src/store/modules/route/index.ts",
+                        "needle": "function resetVueRoutes() {"
+                    },
+                    {
+                        "file": "src/store/modules/route/index.ts",
+                        "needle": "function addRoutesToVueRouter(routes: RouteRecordRaw[]) {"
+                    },
+                    {
+                        "file": "src/store/modules/route/index.ts",
+                        "needle": "function getGlobalMenus(routes: ElegantConstRoute[]) {"
+                    },
+                    {
+                        "file": "src/store/modules/route/index.ts",
+                        "needle": "function getCacheRoutes(routes: RouteRecordRaw[]) {"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "calls-from-login",
+            "surface": "call_hierarchy",
+            "note": "An API function, three functions of the store and one that a hook returns.",
+            "from": {
+                "file": "src/store/modules/auth/index.ts",
+                "needle": "async function login(userName: string, password: string, redirect = true) {",
+                "symbol": "login"
+            },
+            "expect": {
+                "outgoing_includes": [
+                    {
+                        "file": "src/service/api/auth.ts",
+                        "needle": "export function fetchLogin(userName: string, password: string) {"
+                    },
+                    {
+                        "file": "src/store/modules/auth/index.ts",
+                        "needle": "async function resetStore() {"
+                    },
+                    {
+                        "file": "src/store/modules/auth/index.ts",
+                        "needle": "function checkTabClear(): boolean {"
+                    },
+                    {
+                        "file": "src/store/modules/auth/index.ts",
+                        "needle": "async function loginByToken(loginToken: Api.Auth.LoginToken) {"
+                    },
+                    {
+                        "file": "src/hooks/common/router.ts",
+                        "needle": "async function redirectFromLogin(needRedirect = true) {"
+                    }
+                ],
+                "must_not_include": [
+                    "src/store/modules/route/index.ts",
+                    "src/store/modules/theme/index.ts"
+                ]
+            }
+        },
+        {
+            "id": "hover-hook-of-workspace-package",
+            "surface": "hover",
+            "note": "Asked at the call that makes the menu context.",
+            "from": {
+                "file": "src/layouts/modules/global-menu/context/index.ts",
+                "needle": "export const [provideMixMenuContext, useMixMenuContext] = useContext(",
+                "symbol": "useContext"
+            },
+            "expect": {
+                "contains": "Creates a context provider and consumer pair."
+            }
+        },
+        {
+            "id": "hover-colour-function",
+            "surface": "hover",
+            "note": "Asked at a call in a component; the function is in a workspace package.",
+            "from": {
+                "file": "src/layouts/modules/global-menu/components/first-level-menu.vue",
+                "needle": "const light = transformColorWithOpacity(themeColor, 0.1, '#ffffff');",
+                "symbol": "transformColorWithOpacity"
+            },
+            "expect": {
+                "contains": "Transform color with opacity to similar color without opacity"
+            }
+        },
+        {
+            "id": "hover-route-meta-field",
+            "surface": "hover",
+            "note": "The comment stands above the field in the augmentation of RouteMeta.",
+            "from": {
+                "file": "src/store/modules/tab/shared.ts",
+                "needle": "if (meta.multiTab) {",
+                "symbol": "multiTab"
+            },
+            "expect": {
+                "contains": "By default, the same route path will use one tab"
+            }
+        }
+    ]
+}
