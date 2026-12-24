@@ -4,7 +4,6 @@
         "overload-by-arity": { "tasks": ["def-mocked-paged-find-all", "refs-find-all-vets", "hover-get-pet-ignore-new"] },
         "inherited-member": { "tasks": ["def-inherited-id-on-owner", "refs-is-new", "refs-set-last-name", "hierarchy-update-pet-details"] },
         "superclass": { "tasks": ["impl-person", "parents-vet"] },
-        "static-member": { "tasks": ["hover-entity-utils-get-by-id"] },
         "constructor-default": { "tasks": ["def-validator-in-binder"] },
         "import-static-on-demand": { "gap": "the two such imports, in OwnerControllerTests and VetControllerTests, bring in members of a test library, whose declarations are not in the tree" },
         "overload-varargs": { "absent": "git grep -nF '...' -- '*.java' finds comments and one string, no parameter" },
@@ -55,6 +54,7 @@
         "a bean method": ["hover-locale-resolver-bean"],
         "methods of one name in unrelated classes": ["def-same-name-pagination-model", "refs-pet-add-visit"],
         "a variable and a method of one name on one line": ["def-method-named-like-variable"],
-        "a method called in its own class only": ["hover-update-pet-details", "hierarchy-incoming-specialties-internal"]
+        "a method called in its own class only": ["hover-update-pet-details", "hierarchy-incoming-specialties-internal"],
+        "a static generic method of a test helper": ["hover-entity-utils-get-by-id"]
     }
 }
