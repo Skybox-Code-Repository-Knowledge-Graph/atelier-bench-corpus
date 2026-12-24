@@ -183,14 +183,14 @@ Vue's own instructions for an editor other than VS Code (the
   in the template: definition, references, implementation, call hierarchy and hover. It has the `.ts` and
   `.js` files as well.
 
-Both are asked and their replies put together (`beside`, below). On the 38 koel questions (bench/real) the
-first returned nothing for any of them, so each of those answers is the second one's. The answer file
-names both, the plugin and the TypeScript of the repository in `tool`.
+Both are asked and their replies put together (`beside`, below). On the first 38 koel questions (bench/real),
+all the set had when this was measured, the first returned nothing for any of them, so each of those answers
+is the second one's. The answer file names both, the plugin and the TypeScript of the repository in `tool`.
 
 One setting is not the default: `tsserver.useSyntaxServer` is `never`. By default
 typescript-language-server starts a second, lighter TypeScript server and sends each open file to both.
 With Vue's plugin that one needs more than ten minutes for koel's 1,053 files, and a hover waits for it.
-The adapter then takes the server for hung and stops it, and all 38 questions were an `error`. By the
+The adapter then takes the server for hung and stops it, and all of those 38 questions were an `error`. By the
 server's documentation the second one speeds up syntax operations and answers while projects load, so a
 server that is asked after the warm-up gives up nothing by it.
 

@@ -2,7 +2,7 @@
     "version": 1,
     "lane": "koel",
     "corpus": "atelier-bench-corpus",
-    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. Scope: the front end under resources/assets/js, its .vue and .ts files, specs included. The PHP back end is not asked about, and a name that the two halves share is only keyed on the front-end side. A .vue file holds up to three languages. A needle comes from the template or the script, never from a style block, and a CSS class of the asked name is no site. A component has no declaration line of its own: its file is its declaration. So no task asks for the definition of a component, and references to one are asked at an import line of it. references tasks: a site is a line. exact_count is the number of lines that name the asked symbol (from.symbol) and resolve to the declaration on the from line, or, for a component, to the component that the from line imports, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). No component asked about is imported under another name. Counted: imports, calls, type positions, a function passed on as a value, and specs. A use in a template is a site like one in the script: a tag that names a component, its closing tag when that stands on another line, a bound expression, an event handler and an interpolation. A template can write a name in PascalCase or camelCase, or in kebab-case, and both spellings name the same component, prop, model or event; both were searched. The attribute that sets a prop is a site of the prop, and the @name of a listener a site of the event. An event has no name but a string, so for an event, and only there, the string in emit('name') is a site. Not counted: the from line itself, comments, the path string of an import, any other string literal, the title of a describe block, a longer name that contains the asked one, and lines that name a different declaration of the same name. optional_sites names what a tool may return or not: the key in the object that a spec puts in place of a mocked module. definition and resolution tasks: the answer is the declaration, never the import that brings it in. known_sites of a definition holds lines that also carry the name on its way there and may be returned beside the answer: a destructuring of what a composable returns, a defineExpose list, an import that renames, and, for a name registered on the application, the other registrations of it, the test harness included, and the directive object. A prop, a model and an event are declared where defineProps, defineModel and defineEmits name them. A slot is declared at the <slot> element of the component that is given the content. Kind string_key: a component or directive registered on the application by a string; the answer is the registration in app.ts, the application that the asked component runs in. A call through playback(type) resolves by the type map of playbackManager.ts: 'radio' to RadioPlaybackService, 'current' to the abstract base class. A declaration in types.d.ts is global and is used without an import. implementation tasks: exact_count counts the classes that extend the asked class, or the methods of those classes that carry out the asked abstract method. An object that a spec casts to the class is not an implementation. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. A call through a template ref counts as a call of the exposed method. A function passed on without a call is a reference, not a call. hover tasks: the text is from the comment above the declaration and stands on no other one. must_not_include names real look-alikes, a declaration or a use of the same name elsewhere. Generated and vendored files hold no site and no answer of a task here: the built and static files under public, resources/assets/css/vendor and resources/views/vendor. The declarations that vue's compiler makes for a component (the props, emits and exposed types) are in no file and are keyed at the source line they come from.",
+    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. Scope: the front end under resources/assets/js, its .vue and .ts files, specs included. The PHP back end is not asked about, and a name that the two halves share is only keyed on the front-end side. A .vue file holds up to three languages. A needle comes from the template or the script, and from a style block only where v-bind names a binding of the script, which is a use of that binding; and a CSS class of the asked name is no site. A component has no declaration line of its own: its file is its declaration. So no task asks for the definition of a component, and references to one are asked at an import line of it. A constant that holds a component is asked as that constant, whatever it was made from: its sites are the uses of the constant in its own file, and a constant or an import elsewhere that brings in the same component is another declaration. A component named in a table that <component :is> reads has a site at its entry there. references tasks: a site is a line. exact_count is the number of lines that name the asked symbol (from.symbol) and resolve to the declaration on the from line, or, where the from line is an import statement of a component, to the component it imports, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). No component asked about is imported under another name. Counted: imports, calls, type positions, a function passed on as a value, and specs. A use in a template is a site like one in the script: a tag that names a component, its closing tag when that stands on another line, a bound expression, an event handler and an interpolation. A template can write a name in PascalCase or camelCase, or in kebab-case, and both spellings name the same component, prop, model or event; both were searched. The attribute that sets a prop is a site of the prop, and the @name of a listener a site of the event. An event that a component emits has no name but a string, so the string in emit('name') is a site of it. Two other names are strings, and their strings are sites too. An event of the event bus is declared as a member of the interface Events in config/events.ts, and a site is the string given to eventBus.on, off or emit. A directive is registered by a string, and a site is the attribute v-name in a template. A site of a named slot is the template tag that fills it, #name or v-slot:name, inside a tag of the component that declares the slot. A computed key that names a constant, [<symbol>Key] or [Key as symbol] in what a spec provides, is a site of the constant. For a prop, its key in the defaults of withDefaults is a site, and so is an attribute without a value (:name) that reads it. Not counted: the from line itself, comments, the path string of an import, any string literal that is not named above, the title of a describe block, a longer name that contains the asked one, and lines that name a different declaration of the same name. optional_sites names what a tool may return or not: the key in the object that a spec puts in place of a mocked module, the empty directive that the test harness registers under the same string, the name of a bus event in an assertion of a spec, and the key of a prop in the props that a spec renders a component with. definition and resolution tasks: the answer is the declaration, never the import that brings it in. known_sites of a definition holds lines that also carry the name on its way there and may be returned beside the answer: a destructuring of what a composable returns, a defineExpose list, an import that renames, and, for a name registered on the application, the other registrations of it, the test harness included, and the directive object. A prop, a model and an event are declared where defineProps, defineModel and defineEmits name them. A slot is declared at the <slot> element of the component that is given the content, and $slots.name in that component names the same element. For a question asked at $slots.name, and only there, the template tag of a parent that fills the slot may be returned beside it. A slot prop is declared at the attribute of the <slot> element that passes it, and a name in the destructuring of a slot scope asks for that slot prop. A use of a name that only the template binds, in a slot scope or as the alias of a v-for, asks for the line of the template that binds it, also where the slot scope renames the slot prop. A v-model without an argument names the model that defineModel declares without a name; in a component without defineModel it names the prop modelValue, and the emit of update:modelValue may be returned beside it. An attribute without a value (:name) names the prop it sets, or on a <slot> element the slot prop, and the declaration of the value it reads may be returned beside the answer. An object that v-bind spreads on <component :is> sets the props of the component that stands in the same entry, so a key of that object names a prop of it, and so does a key of the object that h() gets as its second argument. A member of an injected value is declared in the type that its key carries, and the constant behind it in the provider may be returned beside it. A prop of the Options API is declared by its string in the props option, and a name in a directives option, like v-name in the template of that component, asks for the directive object; for v-name the line of the option may be returned beside it. A name in the template string of such a component asks for the constant that setup() returns under it, and the return may be returned beside it; for a references task a template string is a string literal and holds no site. A type parameter of a component is declared in the generic attribute of the script tag. A line that exports a name again from another module may be returned beside the declaration. Kind string_key: a name that is a string. For a component or directive registered on the application the answer is the registration in app.ts, the application that the asked component runs in; for an event of the event bus, the member of Events; for a route name, the name entry in config/routes.ts; for inject('name'), the provide call of the application that gives the same string, and the declaration of the value provided may be returned beside it, while what a spec provides is no answer; for the string in useTemplateRef('name'), the ref attribute of the template. A call through playback(type) resolves by the type map of playbackManager.ts: 'radio' to RadioPlaybackService, 'current' to the abstract base class. A declaration in types.d.ts is global and is used without an import. implementation tasks: exact_count counts the classes that extend the asked class, or the methods of those classes that carry out the asked abstract method. An object that a spec casts to the class is not an implementation. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. A call through a template ref counts as a call of the exposed method. A function passed on without a call is a reference, not a call. hover tasks: the text is from the comment above the declaration and stands on no other one. must_not_include names real look-alikes, a declaration or a use of the same name elsewhere. Generated and vendored files hold no site and no answer of a task here: the built and static files under public, resources/assets/css/vendor and resources/views/vendor. The declarations that vue's compiler makes for a component (the props, emits and exposed types) are in no file and are keyed at the source line they come from.",
     "tasks": [
         {
             "id": "def-template-handler",
@@ -1037,6 +1037,1383 @@
             },
             "expect": {
                 "contains": "Convert a duration in seconds into H:i:s format"
+            }
+        },
+        {
+            "id": "def-slot-prop",
+            "surface": "definition",
+            "note": "The name is bound by v-slot on the tag of a component that is imported here. The child passes it to its default slot with the same-name shorthand.",
+            "from": {
+                "file": "resources/assets/js/components/layout/app-footer/index.vue",
+                "needle": "v-slot=\"{ progress }\"",
+                "symbol": "progress"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/layout/app-footer/AudioPlayer.vue",
+                "needle": "<slot :progress />",
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/AudioPlayer.vue",
+                        "needle": "const progress = ref(0)"
+                    }
+                ],
+                "must_not_include": [
+                    "layout/app-footer/SongWaveform.vue"
+                ]
+            }
+        },
+        {
+            "id": "def-renamed-slot-prop",
+            "surface": "definition",
+            "note": "The slot prop item is renamed to row where the slot scope is destructured, and row is what this line uses. A function of the script has a parameter of the same name.",
+            "from": {
+                "file": "resources/assets/js/components/album/AlbumTable.vue",
+                "needle": ":album=\"row.item\"",
+                "symbol": "row"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/album/AlbumTable.vue",
+                "needle": "<template #default=\"{ item: row }: { item: SelectableRow<Album> }\">",
+                "must_not_include": [
+                    "const openContextMenuForRow = async (row: SelectableRow<Album>"
+                ]
+            }
+        },
+        {
+            "id": "def-slot-prop-on-v-for",
+            "surface": "definition",
+            "note": "Asked at the name in the destructuring, the first item of the line; the second is a key of its type. The slot element carries a v-for whose alias is item too. Another scroller passes a slot prop of the same name.",
+            "from": {
+                "file": "resources/assets/js/components/screens/PodcastScreen.vue",
+                "needle": "<template #default=\"{ item }: { item: Episode }\">",
+                "symbol": "item",
+                "occurrence": 1
+            },
+            "expect": {
+                "file": "resources/assets/js/components/ui/VirtualScroller.vue",
+                "needle": "<slot v-for=\"item in renderedItems\" :item=\"item\" />",
+                "must_not_include": [
+                    "ui/VirtualGridScroller.vue"
+                ]
+            }
+        },
+        {
+            "id": "refs-named-slot",
+            "surface": "references",
+            "note": "Asked at the slot element. SearchResultBlock declares a slot of the same name, which nothing fills. Search: #actions and v-slot:actions; the second has no hit. Each hit stands inside a ShelfSection tag.",
+            "from": {
+                "file": "resources/assets/js/components/ui/ShelfSection.vue",
+                "needle": "<slot name=\"actions\" />",
+                "symbol": "actions"
+            },
+            "expect": {
+                "exact_count": 4,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/screens/ArtistScreen.vue",
+                        "needle": "<template #actions>"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/home/AlbumArtistShelf.vue",
+                        "needle": "<template #actions>"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/home/PlayableShelf.vue",
+                        "needle": "<template #actions>"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/home/RecentlyPlayedPlayables.vue",
+                        "needle": "<template #actions>"
+                    }
+                ],
+                "must_not_include": [
+                    "screens/search/SearchResultBlock.vue"
+                ]
+            }
+        },
+        {
+            "id": "def-slot-through-slots-object",
+            "surface": "definition",
+            "note": "The component asks whether its own slot was given content.",
+            "from": {
+                "file": "resources/assets/js/components/layout/main-wrapper/sidebar/SidebarItem.vue",
+                "needle": "v-if=\"$slots.badge\"",
+                "symbol": "badge"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/layout/main-wrapper/sidebar/SidebarItem.vue",
+                "needle": "<slot name=\"badge\" />",
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/layout/main-wrapper/sidebar/SidebarManageSection.vue",
+                        "needle": "<template v-if=\"item.badgeLabel\" #badge>"
+                    }
+                ],
+                "must_not_include": [
+                    "badge?: () => string | null"
+                ]
+            }
+        },
+        {
+            "id": "refs-injection-key",
+            "surface": "references",
+            "note": "Provided once, by the root component, and injected through a function of the project that wraps inject. The specs provide it under a computed key. Search: whole word CurrentStreamableKey.",
+            "from": {
+                "file": "resources/assets/js/config/symbols.ts",
+                "needle": "export const CurrentStreamableKey: InjectionKey",
+                "symbol": "CurrentStreamableKey",
+                "occurrence": 1
+            },
+            "expect": {
+                "exact_count": 50,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/App.vue",
+                        "needle": "  CurrentStreamableKey,"
+                    },
+                    {
+                        "file": "resources/assets/js/App.vue",
+                        "needle": "provide(CurrentStreamableKey, currentStreamable)"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/FooterExtraControls.vue",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/FooterExtraControls.vue",
+                        "needle": "const streamable = requireInjection(CurrentStreamableKey, ref())"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/FooterPlayableInfo.spec.ts",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/FooterPlayableInfo.spec.ts",
+                        "needle": "[<symbol>CurrentStreamableKey]: ref(episode),"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/FooterPlayableInfo.vue",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/FooterPlayableInfo.vue",
+                        "needle": "const playable = requireInjection<Ref<Playable | undefined>>(CurrentStreamableKey, ref())"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/FooterPlaybackControls.spec.ts",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/FooterPlaybackControls.spec.ts",
+                        "needle": "[<symbol>CurrentStreamableKey]: ref(playable),"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/FooterPlaybackControls.vue",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/FooterPlaybackControls.vue",
+                        "needle": "const streamable = requireInjection(CurrentStreamableKey, ref())"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/FooterRadioStationInfo.spec.ts",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/FooterRadioStationInfo.vue",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/FooterRadioStationInfo.vue",
+                        "needle": "const station = requireInjection<Ref<RadioStation | undefined>>(CurrentStreamableKey, ref())"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/index.spec.ts",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/index.spec.ts",
+                        "needle": "[<symbol>CurrentStreamableKey]: currentStreamable,"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/index.vue",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/index.vue",
+                        "needle": "const currentStreamable = requireInjection(CurrentStreamableKey, ref())"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/main-wrapper/MainContent.spec.ts",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/main-wrapper/MainContent.spec.ts",
+                        "needle": "[<symbol>CurrentStreamableKey]: ref(h.factory('song').make()),"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/main-wrapper/MainContent.vue",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/main-wrapper/MainContent.vue",
+                        "needle": "const currentPlayingItem = requireInjection(CurrentStreamableKey, ref())"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/main-wrapper/index.spec.ts",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/main-wrapper/index.spec.ts",
+                        "needle": "[<symbol>CurrentStreamableKey]: ref(h.factory('song').make()),"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/main-wrapper/side-sheet/SideSheet.spec.ts",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/main-wrapper/side-sheet/SideSheet.spec.ts",
+                        "needle": "[<symbol>CurrentStreamableKey]: songRef,"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/main-wrapper/side-sheet/SideSheet.vue",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/main-wrapper/side-sheet/SideSheet.vue",
+                        "needle": "const streamable = requireInjection(CurrentStreamableKey, ref(undefined))"
+                    },
+                    {
+                        "file": "resources/assets/js/components/mini-player/MiniPlayer.spec.ts",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/mini-player/MiniPlayer.spec.ts",
+                        "needle": "[<symbol>CurrentStreamableKey]: ref(streamable),"
+                    },
+                    {
+                        "file": "resources/assets/js/components/mini-player/MiniPlayer.vue",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/mini-player/MiniPlayer.vue",
+                        "needle": "const streamable = requireInjection(CurrentStreamableKey, ref())"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/YouTubeScreen.spec.ts",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/YouTubeScreen.spec.ts",
+                        "needle": "[CurrentStreamableKey as symbol]: ref(null),"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/YouTubeScreen.vue",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/YouTubeScreen.vue",
+                        "needle": "const currentStreamable = requireInjection(CurrentStreamableKey)"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/FooterPlayButton.spec.ts",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/FooterPlayButton.spec.ts",
+                        "needle": "[<symbol>CurrentStreamableKey]: ref(currentPlayable),"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/FooterPlayButton.vue",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/FooterPlayButton.vue",
+                        "needle": "const streamable = requireInjection(CurrentStreamableKey, ref())"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/lyrics/LyricsOverlay.spec.ts",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/lyrics/LyricsOverlay.spec.ts",
+                        "needle": "[<symbol>CurrentStreamableKey]: currentStreamable,"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/lyrics/LyricsOverlay.vue",
+                        "needle": "import { CurrentStreamableKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/lyrics/LyricsOverlay.vue",
+                        "needle": "const streamable = requireInjection(CurrentStreamableKey, ref(undefined))"
+                    }
+                ],
+                "repeated_sites": [
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/FooterPlayableInfo.spec.ts",
+                        "needle": "[<symbol>CurrentStreamableKey]: ref(song),",
+                        "lines": 2
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/FooterRadioStationInfo.spec.ts",
+                        "needle": "[<symbol>CurrentStreamableKey]: ref(station),",
+                        "lines": 3
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-injection-key-of-composable",
+            "surface": "references",
+            "note": "Provided by a composable, and injected as a pair of a value and its setter. The specs provide it under a computed key, and one injects it. Search: whole word SelectedPlayablesKey.",
+            "from": {
+                "file": "resources/assets/js/config/symbols.ts",
+                "needle": "export const SelectedPlayablesKey: ReadonlyInjectionKey",
+                "symbol": "SelectedPlayablesKey"
+            },
+            "expect": {
+                "exact_count": 14,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/playable/playable-list/PlayableList.spec.ts",
+                        "needle": "SelectedPlayablesKey,"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playable/playable-list/PlayableList.spec.ts",
+                        "needle": "[<symbol>SelectedPlayablesKey]: [selectedPlayables, setSelectedPlayables],"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playable/playable-list/PlayableList.vue",
+                        "needle": "SelectedPlayablesKey,"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playable/playable-list/PlayableList.vue",
+                        "needle": "const [selectedPlayables, setSelectedPlayables] = requireInjection<[Ref<Playable[]>, Closure]>(SelectedPlayablesKey)"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playable/playable-list/PlayableListControls.spec.ts",
+                        "needle": "import { FilteredPlayablesKey, PlayablesKey, SelectedPlayablesKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playable/playable-list/PlayableListControls.spec.ts",
+                        "needle": "[<symbol>SelectedPlayablesKey]: [ref(songs.slice(0, selectedCount))],"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playable/playable-list/PlayableListControls.vue",
+                        "needle": "import { FilteredPlayablesKey, PlayablesKey, SelectedPlayablesKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playable/playable-list/PlayableListControls.vue",
+                        "needle": "const [selectedPlayables] = requireInjection<[Ref<Playable[]>]>(SelectedPlayablesKey)"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playable/playable-list/PlayableListHeader.spec.ts",
+                        "needle": "SelectedPlayablesKey,"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playable/playable-list/PlayableListHeader.spec.ts",
+                        "needle": "[<symbol>SelectedPlayablesKey]: [ref(selectedPlayables), (value: Playable[]) => (selectedPlayables = value)],"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/AllSongsScreen.spec.ts",
+                        "needle": "import { SelectedPlayablesKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/AllSongsScreen.spec.ts",
+                        "needle": "const [, setSelectedPlayables] = requireInjection<[unknown, Closure]>(SelectedPlayablesKey)"
+                    },
+                    {
+                        "file": "resources/assets/js/composables/usePlayableList.ts",
+                        "needle": "  SelectedPlayablesKey,"
+                    },
+                    {
+                        "file": "resources/assets/js/composables/usePlayableList.ts",
+                        "needle": "provideReadonly(SelectedPlayablesKey, selectedPlayables, false)"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-injection-key-two-providers",
+            "surface": "references",
+            "note": "Two components provide it, one of them null, and vue's own inject reads it. Search: whole word ScrollAwayHeaderKey.",
+            "from": {
+                "file": "resources/assets/js/config/symbols.ts",
+                "needle": "export const ScrollAwayHeaderKey: InjectionKey",
+                "symbol": "ScrollAwayHeaderKey"
+            },
+            "expect": {
+                "exact_count": 14,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/screens/ScreenBase.vue",
+                        "needle": "import { ScrollAwayHeaderKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/ScreenBase.vue",
+                        "needle": "provide(ScrollAwayHeaderKey, props.scrollsItself ? null : api)"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/search/PlayableExcerptResultsBlock.vue",
+                        "needle": "import { ScrollAwayHeaderKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/search/PlayableExcerptResultsBlock.vue",
+                        "needle": "provide(ScrollAwayHeaderKey, null)"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/ScreenHeader.vue",
+                        "needle": "import { ScrollAwayHeaderKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/ScreenHeader.vue",
+                        "needle": "const scrollAwayHeader = inject(ScrollAwayHeaderKey, null)"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/ScreenHeaderPinned.vue",
+                        "needle": "import { ScrollAwayHeaderKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/ScreenHeaderPinned.vue",
+                        "needle": "const screenHeader = inject(ScrollAwayHeaderKey, null)"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/ScreenHeaderSpace.vue",
+                        "needle": "import { ScrollAwayHeaderKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/ScreenHeaderSpace.vue",
+                        "needle": "const screenHeader = inject(ScrollAwayHeaderKey, null)"
+                    },
+                    {
+                        "file": "resources/assets/js/composables/useScreenHeaderScroller.spec.ts",
+                        "needle": "import { ScrollAwayHeaderKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/composables/useScreenHeaderScroller.spec.ts",
+                        "needle": "global: { provide: { [ScrollAwayHeaderKey as symbol]: screenHeader } },"
+                    },
+                    {
+                        "file": "resources/assets/js/composables/useScreenHeaderScroller.ts",
+                        "needle": "import { ScrollAwayHeaderKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/composables/useScreenHeaderScroller.ts",
+                        "needle": "const screenHeader = inject(ScrollAwayHeaderKey, null)"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-directive-object",
+            "surface": "definition",
+            "note": "The second focus of the line, the object. The first is a part of the string that the directive is registered under.",
+            "from": {
+                "file": "resources/assets/js/app.ts",
+                "needle": ".directive('koel-focus', focus)",
+                "symbol": "focus",
+                "occurrence": 2
+            },
+            "expect": {
+                "file": "resources/assets/js/directives/focus.ts",
+                "needle": "export const focus: Directive = {",
+                "must_not_include": [
+                    "context-menu/ContextMenuItem.vue"
+                ]
+            }
+        },
+        {
+            "id": "refs-directive-by-string",
+            "surface": "references",
+            "note": "Asked at the string of the registration; the templates write v-koel-focus. Search: koel-focus, and vKoelFocus and KoelFocus, which have no hit. 27 lines, less the registration and the one of the test harness.",
+            "from": {
+                "file": "resources/assets/js/app.ts",
+                "needle": ".directive('koel-focus', focus)",
+                "symbol": "koel-focus"
+            },
+            "expect": {
+                "kind": "string_key",
+                "exact_count": 25,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/ai/AiPromptBox.vue",
+                        "needle": "v-koel-focus"
+                    },
+                    {
+                        "file": "resources/assets/js/components/album/EditAlbumForm.vue",
+                        "needle": "<TextInput v-model=\"data.name\" v-koel-focus name=\"name\" placeholder=\"Album name\" required />"
+                    },
+                    {
+                        "file": "resources/assets/js/components/artist/EditArtistForm.vue",
+                        "needle": "<TextInput v-model=\"data.name\" v-koel-focus name=\"name\" placeholder=\"Artist name\" required />"
+                    },
+                    {
+                        "file": "resources/assets/js/components/auth/passkey/AddPasskeyForm.vue",
+                        "needle": "<TextInput v-model=\"data.name\" v-koel-focus name=\"name\" placeholder=\"MacBook, YubiKey…\" required />"
+                    },
+                    {
+                        "file": "resources/assets/js/components/invitation/AcceptInvitation.vue",
+                        "needle": "<TextInput v-model=\"name\" v-koel-focus data-testid=\"name\" placeholder=\"Erm… Bruce Dickinson?\" required />"
+                    },
+                    {
+                        "file": "resources/assets/js/components/koel-plus/ActivateLicenseForm.vue",
+                        "needle": "v-koel-focus"
+                    },
+                    {
+                        "file": "resources/assets/js/components/layout/main-wrapper/side-sheet/ProfileDropdown.vue",
+                        "needle": "<ul v-if=\"open\" v-koel-focus class=\"context-menu\" tabindex=\"0\" @keydown.esc=\"open = false\">"
+                    },
+                    {
+                        "file": "resources/assets/js/components/meta/AboutKoelModal.vue",
+                        "needle": "v-koel-focus"
+                    },
+                    {
+                        "file": "resources/assets/js/components/meta/KeyboardShortcutsModal.vue",
+                        "needle": "<div v-koel-focus class=\"md:w-[640px]\" data-testid=\"keyboard-shortcuts\" tabindex=\"0\" @keydown.esc=\"close\">"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playable/EditSongForm.vue",
+                        "needle": "<TextInput v-model=\"data.title\" v-koel-focus data-testid=\"title-input\" name=\"title\" />"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playable/EditSongForm.vue",
+                        "needle": "            v-koel-focus"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playlist/CreatePlaylistFolderForm.vue",
+                        "needle": "<TextInput v-model=\"data.name\" v-koel-focus name=\"name\" placeholder=\"Folder name\" required />"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playlist/EditPlaylistFolderForm.vue",
+                        "needle": "v-koel-focus"
+                    },
+                    {
+                        "file": "resources/assets/js/components/playlist/PlaylistDetailsFields.vue",
+                        "needle": "<TextInput v-model=\"name\" v-koel-focus name=\"name\" placeholder=\"Playlist name\" required />"
+                    },
+                    {
+                        "file": "resources/assets/js/components/podcast/AddPodcastForm.vue",
+                        "needle": "v-koel-focus"
+                    },
+                    {
+                        "file": "resources/assets/js/components/profile-preferences/theme/CreateThemeForm.vue",
+                        "needle": "<TextInput id=\"themeName\" v-model=\"data.name\" v-koel-focus placeholder=\"My Fancy Theme\" required />"
+                    },
+                    {
+                        "file": "resources/assets/js/components/radio/AddRadioStationForm.vue",
+                        "needle": "<TextInput v-model=\"data.name\" v-koel-focus name=\"name\" placeholder=\"My Favorite Radio Station\" required />"
+                    },
+                    {
+                        "file": "resources/assets/js/components/radio/EditRadioStationForm.vue",
+                        "needle": "<TextInput v-model=\"data.name\" v-koel-focus name=\"name\" placeholder=\"My Favorite Radio Station\" required />"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/home/ReorderBlocksModal.vue",
+                        "needle": "v-koel-focus"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/context-menu/ContextMenu.vue",
+                        "needle": "v-koel-focus"
+                    },
+                    {
+                        "file": "resources/assets/js/components/ui/equalizer/EqualizerSavePresetForm.vue",
+                        "needle": "v-koel-focus"
+                    },
+                    {
+                        "file": "resources/assets/js/components/user/AddUserForm.vue",
+                        "needle": "<TextInput v-model=\"data.name\" v-koel-focus name=\"name\" required />"
+                    },
+                    {
+                        "file": "resources/assets/js/components/user/EditUserForm.vue",
+                        "needle": "<TextInput v-model=\"data.name\" v-koel-focus name=\"name\" required />"
+                    },
+                    {
+                        "file": "resources/assets/js/components/user/InviteUserForm.vue",
+                        "needle": "<TextArea ref=\"emailsEl\" v-model=\"data.raw_emails\" v-koel-focus class=\"h-48 min-h-32\" name=\"emails\" required />"
+                    },
+                    {
+                        "file": "resources/assets/js/components/visualizer/ManageMilkdropPresetsModal.vue",
+                        "needle": "<div v-koel-focus class=\"md:w-[560px]\" tabindex=\"0\" @keydown.esc=\"close\">"
+                    }
+                ],
+                "optional_sites": [
+                    {
+                        "file": "resources/assets/js/__tests__/TestHarness.ts",
+                        "needle": "'koel-focus': {},"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-default-v-model",
+            "surface": "definition",
+            "note": "No argument, so the model has no name in the child either. The component beside it declares its default model with the same line.",
+            "from": {
+                "file": "resources/assets/js/components/auth/two-factor/TwoFactorEnrollment.vue",
+                "needle": "<OneTimeCodeInput v-model=\"data.code\"",
+                "symbol": "v-model"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/auth/two-factor/OneTimeCodeInput.vue",
+                "needle": "const model = defineModel<string>({ default: '' })",
+                "must_not_include": [
+                    "two-factor/TwoFactorChallengeInput.vue",
+                    "v-model=\"digits[i]\""
+                ]
+            }
+        },
+        {
+            "id": "def-v-model-by-hand",
+            "surface": "definition",
+            "note": "The child has no defineModel: it declares the prop modelValue and emits the update itself.",
+            "from": {
+                "file": "resources/assets/js/components/layout/main-wrapper/side-sheet/SideSheet.vue",
+                "needle": "<SideSheetTabHeader v-if=\"songPlaying\" v-model=\"activeTab\" />",
+                "symbol": "v-model"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/layout/main-wrapper/side-sheet/SideSheetTabHeader.vue",
+                "needle": "defineProps<{ modelValue?: SideSheetTab | null }>()",
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/layout/main-wrapper/side-sheet/SideSheetTabHeader.vue",
+                        "needle": "(e: 'update:modelValue', value: SideSheetTab | null): void"
+                    }
+                ],
+                "must_not_include": [
+                    "const activeTab = ref<SideSheetTab | null>(null)"
+                ]
+            }
+        },
+        {
+            "id": "def-method-through-use-template-ref",
+            "surface": "definition",
+            "note": "The ref is bound by useTemplateRef, and the child hands the method out with defineExpose. Three stores have a method of the same name.",
+            "from": {
+                "file": "resources/assets/js/components/auth/two-factor/TwoFactorChallengeForm.vue",
+                "needle": "codeInput.value?.reset()",
+                "symbol": "reset"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/auth/two-factor/TwoFactorChallengeInput.vue",
+                "needle": "const reset = () => {",
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/auth/two-factor/TwoFactorChallengeInput.vue",
+                        "needle": "defineExpose({ reset, mode })"
+                    }
+                ],
+                "must_not_include": [
+                    "resources/assets/js/stores/albumStore.ts",
+                    "resources/assets/js/stores/artistStore.ts",
+                    "resources/assets/js/stores/podcastStore.ts"
+                ]
+            }
+        },
+        {
+            "id": "def-template-ref-by-string",
+            "surface": "definition",
+            "note": "The second codeInput of the line, the string. The first is the constant that this line declares.",
+            "from": {
+                "file": "resources/assets/js/components/auth/two-factor/TwoFactorChallengeForm.vue",
+                "needle": "const codeInput = useTemplateRef<",
+                "symbol": "codeInput",
+                "occurrence": 2
+            },
+            "expect": {
+                "file": "resources/assets/js/components/auth/two-factor/TwoFactorChallengeForm.vue",
+                "needle": "<TwoFactorChallengeInput ref=\"codeInput\"",
+                "kind": "string_key"
+            }
+        },
+        {
+            "id": "def-component-type-parameter",
+            "surface": "definition",
+            "note": "The component is generic: its type parameter stands in an attribute of the script tag.",
+            "from": {
+                "file": "resources/assets/js/components/ui/BasicListSorter.vue",
+                "needle": "const sort = (field: T) => {",
+                "symbol": "T"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/ui/BasicListSorter.vue",
+                "needle": "<script generic=\"T extends SortField\" lang=\"ts\" setup>",
+                "must_not_include": [
+                    "composables/useForm.ts"
+                ]
+            }
+        },
+        {
+            "id": "resolution-v-for-alias",
+            "surface": "resolution",
+            "note": "The alias of the v-for around it. A callback in the script has a parameter of the same name.",
+            "from": {
+                "file": "resources/assets/js/components/ui/BasicListSorter.vue",
+                "needle": "@click=\"sort(item.field)\"",
+                "symbol": "item"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "resources/assets/js/components/ui/BasicListSorter.vue",
+                    "needle": "v-for=\"item in items\""
+                },
+                "must_not_include": [
+                    "(item: BasicListSorterDropDownItem<T>) => item.field"
+                ]
+            }
+        },
+        {
+            "id": "def-bus-event-by-string",
+            "surface": "definition",
+            "note": "An event of the typed event bus, named by a string: the member of the interface that types the bus.",
+            "from": {
+                "file": "resources/assets/js/components/auth/passkey/PasskeySettings.vue",
+                "needle": "eventBus.on('PASSKEY_ADDED', showAddedPasskey)",
+                "symbol": "PASSKEY_ADDED"
+            },
+            "expect": {
+                "file": "resources/assets/js/config/events.ts",
+                "needle": "PASSKEY_ADDED: (passkey: Passkey) => void",
+                "kind": "string_key"
+            }
+        },
+        {
+            "id": "refs-bus-event",
+            "surface": "references",
+            "note": "Asked at the member of the interface. Each site is a string given to the bus. Search: whole word PASSKEY_ADDED. Six lines, less the declaration and an assertion of a spec.",
+            "from": {
+                "file": "resources/assets/js/config/events.ts",
+                "needle": "PASSKEY_ADDED: (passkey: Passkey) => void",
+                "symbol": "PASSKEY_ADDED"
+            },
+            "expect": {
+                "exact_count": 4,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/auth/passkey/AddPasskeyForm.vue",
+                        "needle": "eventBus.emit('PASSKEY_ADDED', passkey)"
+                    },
+                    {
+                        "file": "resources/assets/js/components/auth/passkey/PasskeySettings.spec.ts",
+                        "needle": "eventBus.emit('PASSKEY_ADDED', makePasskey("
+                    },
+                    {
+                        "file": "resources/assets/js/components/auth/passkey/PasskeySettings.vue",
+                        "needle": "eventBus.on('PASSKEY_ADDED', showAddedPasskey)"
+                    },
+                    {
+                        "file": "resources/assets/js/components/auth/passkey/PasskeySettings.vue",
+                        "needle": "eventBus.off('PASSKEY_ADDED', showAddedPasskey)"
+                    }
+                ],
+                "optional_sites": [
+                    {
+                        "file": "resources/assets/js/components/auth/passkey/AddPasskeyForm.spec.ts",
+                        "needle": "toHaveBeenCalledWith('PASSKEY_ADDED', passkey)"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-static-method-through-composable",
+            "surface": "definition",
+            "note": "The composable hands out a static method of the router class under the same name.",
+            "from": {
+                "file": "resources/assets/js/components/album/AlbumCard.vue",
+                "needle": ":href=\"url('albums.show', { id: album.id })\"",
+                "symbol": "url"
+            },
+            "expect": {
+                "file": "resources/assets/js/router.ts",
+                "needle": "public static url(name: RouteName",
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/album/AlbumCard.vue",
+                        "needle": "const { url } = useRouter()"
+                    },
+                    {
+                        "file": "resources/assets/js/composables/useRouter.ts",
+                        "needle": "url: Router.url,"
+                    }
+                ],
+                "must_not_include": [
+                    "const url = new URL(link.href, location.href)"
+                ]
+            }
+        },
+        {
+            "id": "def-route-by-name",
+            "surface": "definition",
+            "note": "The same line as def-static-method-through-composable, asked at the route name.",
+            "from": {
+                "file": "resources/assets/js/components/album/AlbumCard.vue",
+                "needle": ":href=\"url('albums.show', { id: album.id })\"",
+                "symbol": "albums.show"
+            },
+            "expect": {
+                "file": "resources/assets/js/config/routes.ts",
+                "needle": "name: 'albums.show',",
+                "kind": "string_key"
+            }
+        },
+        {
+            "id": "def-as-const-member",
+            "surface": "definition",
+            "note": "A member of an object that is declared as const.",
+            "from": {
+                "file": "resources/assets/js/app.ts",
+                "needle": "doAction(Action.APPLICATION_CREATED, app)",
+                "symbol": "APPLICATION_CREATED"
+            },
+            "expect": {
+                "file": "resources/assets/js/config/hooks.ts",
+                "needle": "APPLICATION_CREATED: 'application-created',"
+            }
+        },
+        {
+            "id": "def-re-export",
+            "surface": "definition",
+            "note": "Asked at the import. The module it names only passes the function on from another one.",
+            "from": {
+                "file": "resources/assets/js/services/uploadService.ts",
+                "needle": "import { postWithProgress } from '@/services/http'",
+                "symbol": "postWithProgress"
+            },
+            "expect": {
+                "file": "resources/assets/js/services/httpUpload.ts",
+                "needle": "export const postWithProgress = <T>(",
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/services/http.ts",
+                        "needle": "export { postWithProgress } from '@/services/httpUpload'"
+                    }
+                ],
+                "must_not_include": [
+                    "services/uploadService.spec.ts"
+                ]
+            }
+        },
+        {
+            "id": "def-prop-from-shorthand-attribute",
+            "surface": "definition",
+            "note": "The attribute has no value: it sets the prop of the child from the prop of the same name of this component.",
+            "from": {
+                "file": "resources/assets/js/components/album/AlbumGrid.vue",
+                "needle": "<AlbumCard :album=\"item\" :show-release-year />",
+                "symbol": "show-release-year"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/album/AlbumCard.vue",
+                "needle": "showReleaseYear?: boolean",
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/album/AlbumGrid.vue",
+                        "needle": "withDefaults(defineProps<{ albums: Album[]; showReleaseYear?: boolean;"
+                    }
+                ],
+                "must_not_include": [
+                    "const { album, showReleaseYear } = toRefs(props)"
+                ]
+            }
+        },
+        {
+            "id": "refs-prop-read-by-shorthand",
+            "surface": "references",
+            "note": "The template reads the prop in a same-name shorthand attribute alone, which also sets the prop of the same name of AlbumCard. Search: whole word showReleaseYear, and show-release-year. The prop of AlbumCard and its uses are another declaration.",
+            "from": {
+                "file": "resources/assets/js/components/album/AlbumGrid.vue",
+                "needle": "withDefaults(defineProps<{ albums: Album[]; showReleaseYear?: boolean;",
+                "symbol": "showReleaseYear"
+            },
+            "expect": {
+                "exact_count": 3,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/album/AlbumGrid.vue",
+                        "needle": "<AlbumCard :album=\"item\" :show-release-year />"
+                    },
+                    {
+                        "file": "resources/assets/js/components/album/AlbumGrid.vue",
+                        "needle": "showReleaseYear: false,"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/AlbumListScreen.vue",
+                        "needle": ":show-release-year=\"preferences.albums_sort_field === 'year'\""
+                    }
+                ],
+                "optional_sites": [
+                    {
+                        "file": "resources/assets/js/components/album/AlbumGrid.spec.ts",
+                        "needle": "props: { albums, showReleaseYear },"
+                    }
+                ],
+                "must_not_include": [
+                    "components/album/AlbumCard.vue",
+                    "components/screens/ArtistScreen.vue"
+                ]
+            }
+        },
+        {
+            "id": "def-function-in-second-script",
+            "surface": "definition",
+            "note": "The file has two script blocks. The function is declared in the plain one and called in the setup one.",
+            "from": {
+                "file": "resources/assets/js/components/podcast/EpisodeItem.vue",
+                "needle": "computed(() => getSanitizedDescription(episode.value))",
+                "symbol": "getSanitizedDescription"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/podcast/EpisodeItem.vue",
+                "needle": "const getSanitizedDescription = (episode: Episode) => {"
+            }
+        },
+        {
+            "id": "def-destructured-prop",
+            "surface": "definition",
+            "note": "The props are destructured where they are declared, so the name and the prop stand on one line.",
+            "from": {
+                "file": "resources/assets/js/components/podcast/PodcastItem.vue",
+                "needle": "textToHsl(podcast.id)",
+                "symbol": "podcast"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/podcast/PodcastItem.vue",
+                "needle": "const { podcast } = defineProps<{ podcast: Podcast }>()",
+                "must_not_include": [
+                    "components/podcast/PodcastCard.vue"
+                ]
+            }
+        },
+        {
+            "id": "resolution-parameter-over-ref",
+            "surface": "resolution",
+            "note": "The parameter has the name of a ref of the component, which other lines of the file use.",
+            "from": {
+                "file": "resources/assets/js/components/layout/main-wrapper/side-sheet/SideSheet.vue",
+                "needle": "switch (activeTab) {",
+                "symbol": "activeTab"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "resources/assets/js/components/layout/main-wrapper/side-sheet/SideSheet.vue",
+                    "needle": "const resolveArtistOrAlbum = (activeTab: SideSheetTab | null = null, song: Song) => {"
+                },
+                "must_not_include": [
+                    "const activeTab = ref<SideSheetTab | null>(null)"
+                ]
+            }
+        },
+        {
+            "id": "resolution-local-over-exports",
+            "surface": "resolution",
+            "note": "A constant inside a function. Two services export a constant of the same name, and another component has a local one.",
+            "from": {
+                "file": "resources/assets/js/components/radio/RadioStationContextMenu.vue",
+                "needle": "await playbackService.stop()",
+                "symbol": "playbackService"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "resources/assets/js/components/radio/RadioStationContextMenu.vue",
+                    "needle": "const playbackService = playback('radio')"
+                },
+                "must_not_include": [
+                    "services/RadioPlaybackService.ts",
+                    "services/QueuePlaybackService.ts",
+                    "layout/app-footer/index.vue"
+                ]
+            }
+        },
+        {
+            "id": "resolution-store-method-through-this",
+            "surface": "resolution",
+            "note": "The object before the dot is the store the line stands in. Other stores have a method of the same name.",
+            "from": {
+                "file": "resources/assets/js/stores/podcastStore.ts",
+                "needle": "return this.byId(id) ?? (await this.fetchOne(id))",
+                "symbol": "byId"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "resources/assets/js/stores/podcastStore.ts",
+                    "needle": "byId(id: Podcast['id']) {"
+                },
+                "must_not_include": [
+                    "stores/playlistStore.ts",
+                    "stores/playableStore.ts",
+                    "stores/radioStationStore.ts"
+                ]
+            }
+        },
+        {
+            "id": "resolution-store-state",
+            "surface": "resolution",
+            "note": "The reactive object of the store named before the dot. Nearly every store has a member of the same name.",
+            "from": {
+                "file": "resources/assets/js/components/screens/home/PlayableShelf.vue",
+                "needle": "const playables = computed(() => overviewStore.state[props.stateKey])",
+                "symbol": "state"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "resources/assets/js/stores/overviewStore.ts",
+                    "needle": "state: reactive({"
+                },
+                "must_not_include": [
+                    "stores/recentlyPlayedStore.ts",
+                    "stores/albumStore.ts",
+                    "stores/artistStore.ts"
+                ]
+            }
+        },
+        {
+            "id": "resolution-prop-in-bound-object",
+            "surface": "resolution",
+            "note": "A key of the object that v-bind spreads on <component :is>. The component stands in the entry around it; another component of the same table has a prop of the same name.",
+            "from": {
+                "file": "resources/assets/js/components/screens/HomeScreen.vue",
+                "needle": "stateKey: 'recentlyAddedAlbums'",
+                "symbol": "stateKey"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "resources/assets/js/components/screens/home/AlbumArtistShelf.vue",
+                    "needle": "stateKey: AlbumArtistStateKey"
+                },
+                "must_not_include": [
+                    "home/PlayableShelf.vue"
+                ]
+            }
+        },
+        {
+            "id": "resolution-prop-through-recursive-tag",
+            "surface": "resolution",
+            "note": "The component uses itself by its file name, without an import, so the prop is one of this file.",
+            "from": {
+                "file": "resources/assets/js/components/layout/main-wrapper/sidebar/PlaylistFolderSidebarItem.vue",
+                "needle": "<PlaylistFolderSidebarItem v-for=\"child in childFolders\"",
+                "symbol": "folder"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "resources/assets/js/components/layout/main-wrapper/sidebar/PlaylistFolderSidebarItem.vue",
+                    "needle": "const props = defineProps<{ folder: PlaylistFolder }>()"
+                },
+                "must_not_include": [
+                    "const { folder } = toRefs(props)",
+                    "v-for=\"folder in rootFolders\""
+                ]
+            }
+        },
+        {
+            "id": "refs-async-component",
+            "surface": "references",
+            "note": "Asked at the constant that holds the component. The other application has a constant of the same name for the same component. Search: whole word Auth.",
+            "from": {
+                "file": "resources/assets/js/remote/App.vue",
+                "needle": "const Auth = defineAsyncComponent(() => import('@/components/auth/Auth.vue'))",
+                "symbol": "Auth",
+                "occurrence": 1
+            },
+            "expect": {
+                "exact_count": 1,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/remote/App.vue",
+                        "needle": "<Auth @logged-in=\"onUserLoggedIn\" />"
+                    }
+                ],
+                "must_not_include": [
+                    "resources/assets/js/App.vue"
+                ]
+            }
+        },
+        {
+            "id": "refs-component-in-dynamic-table",
+            "surface": "references",
+            "note": "No template has a tag of it: the entry of the table that <component :is> reads is its only use. Search: whole word RatingItem, and rating-item, which has no hit.",
+            "from": {
+                "file": "resources/assets/js/components/playable/PlayableContextMenu.vue",
+                "needle": "import RatingItem from '@/components/playable/context-menu/RatingItem.vue'",
+                "symbol": "RatingItem",
+                "occurrence": 1
+            },
+            "expect": {
+                "exact_count": 1,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/playable/PlayableContextMenu.vue",
+                        "needle": "{ id: 'rating', component: RatingItem },"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-key-provided-by-application",
+            "surface": "references",
+            "note": "The application itself provides the value, and a composable injects it. The test harness provides one of its own. Search: whole word RouterKey.",
+            "from": {
+                "file": "resources/assets/js/config/symbols.ts",
+                "needle": "export const RouterKey: InjectionKey<Router>",
+                "symbol": "RouterKey"
+            },
+            "expect": {
+                "exact_count": 6,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/__tests__/TestHarness.ts",
+                        "needle": "import { ContextMenuKey, DialogBoxKey, MessageToasterKey, ModalKey, OverlayKey, RouterKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/__tests__/TestHarness.ts",
+                        "needle": "setPropIfNotExists(options.global.provide, RouterKey, this.router)"
+                    },
+                    {
+                        "file": "resources/assets/js/app.ts",
+                        "needle": "import { RouterKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/app.ts",
+                        "needle": ".provide(RouterKey, new Router())"
+                    },
+                    {
+                        "file": "resources/assets/js/composables/useRouter.ts",
+                        "needle": "import { RouterKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/composables/useRouter.ts",
+                        "needle": "router = router || requireInjection(RouterKey)"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-inject-by-string",
+            "surface": "definition",
+            "note": "The second state of the line, the string. A component above it provides a value under the same string.",
+            "from": {
+                "file": "resources/assets/js/remote/components/VolumeControl.vue",
+                "needle": "const state = inject<RemoteState>('state')",
+                "symbol": "state",
+                "occurrence": 2
+            },
+            "expect": {
+                "file": "resources/assets/js/remote/App.vue",
+                "needle": "provide('state', state)",
+                "kind": "string_key",
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/remote/App.vue",
+                        "needle": "const state = reactive<RemoteState>({"
+                    }
+                ],
+                "must_not_include": [
+                    "remote/components/RemoteFooter.spec.ts"
+                ]
+            }
+        },
+        {
+            "id": "def-component-in-render-function",
+            "surface": "definition",
+            "note": "A component given to h().",
+            "from": {
+                "file": "resources/assets/js/utils/helpers.spec.ts",
+                "needle": "h('div', h(FailingComponent))",
+                "symbol": "FailingComponent"
+            },
+            "expect": {
+                "file": "resources/assets/js/utils/helpers.spec.ts",
+                "needle": "const FailingComponent = defineAsyncComponent(() =>"
+            }
+        },
+        {
+            "id": "def-directive-in-options",
+            "surface": "definition",
+            "note": "Named in the directives option of a component that a spec writes.",
+            "from": {
+                "file": "resources/assets/js/directives/hideBrokenIcon.spec.ts",
+                "needle": "directives: { hideBrokenIcon },",
+                "symbol": "hideBrokenIcon"
+            },
+            "expect": {
+                "file": "resources/assets/js/directives/hideBrokenIcon.ts",
+                "needle": "export const hideBrokenIcon: Directive = {"
+            }
+        },
+        {
+            "id": "def-prop-through-this",
+            "surface": "definition",
+            "note": "A component of the Options API reads its own prop through this.",
+            "from": {
+                "file": "resources/assets/js/components/screens/AlbumScreen.spec.ts",
+                "needle": "if (!this.album.description) {",
+                "symbol": "album"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/screens/AlbumScreen.spec.ts",
+                "needle": "props: ['album'],",
+                "must_not_include": [
+                    "album?: Album,"
+                ]
+            }
+        },
+        {
+            "id": "def-binding-in-style-block",
+            "surface": "definition",
+            "note": "Asked in the style block, at a binding of the script.",
+            "from": {
+                "file": "resources/assets/js/components/ui/VirtualGridScroller.vue",
+                "needle": "grid-template-columns: v-bind(cssColumns);",
+                "symbol": "cssColumns"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/ui/VirtualGridScroller.vue",
+                "needle": "const cssColumns = computed("
+            }
+        },
+        {
+            "id": "def-setup-return",
+            "surface": "definition",
+            "note": "The second model of the line, in the template string of a component that a spec writes without script setup.",
+            "from": {
+                "file": "resources/assets/js/components/screens/settings/BrandingImageField.spec.ts",
+                "needle": "name=\"field\" v-model=\"model\" />",
+                "symbol": "model",
+                "occurrence": 2
+            },
+            "expect": {
+                "file": "resources/assets/js/components/screens/settings/BrandingImageField.spec.ts",
+                "needle": "const model = ref(currentValue)",
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/screens/settings/BrandingImageField.spec.ts",
+                        "needle": "return { model }"
+                    }
+                ],
+                "must_not_include": [
+                    "const { model } = renderComponent()"
+                ]
+            }
+        },
+        {
+            "id": "def-event-of-async-component",
+            "surface": "definition",
+            "note": "The tag is a constant that defineAsyncComponent gives; the component it loads declares the event. Its children declare one of the same name.",
+            "from": {
+                "file": "resources/assets/js/remote/App.vue",
+                "needle": "<Auth @logged-in=\"onUserLoggedIn\" />",
+                "symbol": "logged-in"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/auth/Auth.vue",
+                "needle": "defineEmits<{ (e: 'loggedIn'): void }>()",
+                "must_not_include": [
+                    "auth/CredentialsLoginForm.vue",
+                    "auth/PasskeyLoginButton.vue",
+                    "sso/SsoLoginOptions.vue"
+                ]
+            }
+        },
+        {
+            "id": "refs-destructured-prop",
+            "surface": "references",
+            "note": "The variable and the prop are one: the parents set it by an attribute. Search: whole word label in the file, and every tag of the component.",
+            "from": {
+                "file": "resources/assets/js/components/ui/ListFilter.vue",
+                "needle": "const { label = 'Filter', icon = faFilter } = defineProps<",
+                "symbol": "label",
+                "occurrence": 1
+            },
+            "expect": {
+                "exact_count": 3,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/ui/ListFilter.vue",
+                        "needle": "{{ label }}"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/ArtistListScreen.vue",
+                        "needle": "<ListFilter :icon=\"faSearch\" label=\"Search\" />"
+                    },
+                    {
+                        "file": "resources/assets/js/components/screens/AlbumListScreen.vue",
+                        "needle": "<ListFilter :icon=\"faSearch\" label=\"Search\" />"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-member-of-injected-value",
+            "surface": "definition",
+            "note": "The value comes from inject, and only the type of the key says what it is.",
+            "from": {
+                "file": "resources/assets/js/components/ui/ScreenHeaderPinned.vue",
+                "needle": "screenHeader?.columnHeaderTop.value",
+                "symbol": "columnHeaderTop"
+            },
+            "expect": {
+                "file": "resources/assets/js/config/symbols.ts",
+                "needle": "columnHeaderTop: Readonly<Ref<number>>",
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/composables/useScrollAwayHeader.ts",
+                        "needle": "const columnHeaderTop = computed(() =>"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-directive-of-options-in-template",
+            "surface": "definition",
+            "note": "In the template string of a component that a spec writes. The application registers the same directive under a longer name.",
+            "from": {
+                "file": "resources/assets/js/directives/hideBrokenIcon.spec.ts",
+                "needle": "<img v-hide-broken-icon src=\"\"",
+                "symbol": "hide-broken-icon"
+            },
+            "expect": {
+                "file": "resources/assets/js/directives/hideBrokenIcon.ts",
+                "needle": "export const hideBrokenIcon: Directive = {",
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/directives/hideBrokenIcon.spec.ts",
+                        "needle": "directives: { hideBrokenIcon },"
+                    }
+                ],
+                "must_not_include": [
+                    "resources/assets/js/app.ts"
+                ]
+            }
+        },
+        {
+            "id": "def-prop-in-render-function",
+            "surface": "definition",
+            "note": "A key of the object that h() gets as the props of the component.",
+            "from": {
+                "file": "resources/assets/js/components/ui/Popover.spec.ts",
+                "needle": "anchor: trigger.value,",
+                "symbol": "anchor"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/ui/Popover.vue",
+                "needle": "anchor: HTMLElement | undefined"
+            }
+        },
+        {
+            "id": "def-field-of-reactive-store",
+            "surface": "definition",
+            "note": "A field of the object that reactive() wraps. The search store has a field of the same name.",
+            "from": {
+                "file": "resources/assets/js/components/screens/PodcastListScreen.vue",
+                "needle": "fuzzy.setDocuments(podcastStore.state.podcasts)",
+                "symbol": "podcasts"
+            },
+            "expect": {
+                "file": "resources/assets/js/stores/podcastStore.ts",
+                "needle": "podcasts: [] as Podcast[],",
+                "must_not_include": [
+                    "stores/searchStore.ts"
+                ]
             }
         }
     ]
