@@ -1,0 +1,173 @@
+{
+    "constructs": {
+        "template-binding": {
+            "tasks": ["def-renamed-import", "hover-renamed-import", "hover-function-in-template", "refs-function-from-template"]
+        },
+        "event-handler": {
+            "tasks": ["def-template-handler", "resolution-handler-beside-event"]
+        },
+        "v-for-alias": {
+            "tasks": ["resolution-v-for-alias"]
+        },
+        "same-name-shorthand": {
+            "tasks": ["def-prop-from-shorthand-attribute", "refs-prop-read-by-shorthand"]
+        },
+        "component-local": {
+            "tasks": ["refs-component-hook-slot", "refs-component-with-closing-tags"]
+        },
+        "component-global": {
+            "tasks": ["def-global-component"]
+        },
+        "component-kebab-case": {
+            "absent": "grep -rnE '</?[a-z]+-[a-z-]+[ />]' over the .vue and .ts files under resources/assets/js finds no tag"
+        },
+        "component-dynamic": {
+            "tasks": ["refs-component-in-dynamic-table"]
+        },
+        "component-recursive": {
+            "tasks": ["resolution-prop-through-recursive-tag"]
+        },
+        "component-namespaced": {
+            "absent": "grep -rnE '<[A-Za-z]+\\.[A-Za-z]' over the .vue files under resources/assets/js finds no tag with a dot"
+        },
+        "component-async": {
+            "tasks": ["refs-async-component"]
+        },
+        "component-generic": {
+            "tasks": ["def-component-type-parameter"]
+        },
+        "prop": {
+            "tasks": ["refs-prop-points"]
+        },
+        "prop-kebab-case": {
+            "tasks": ["def-prop-from-attribute"]
+        },
+        "prop-destructured": {
+            "tasks": ["def-destructured-prop"]
+        },
+        "prop-object-binding": {
+            "tasks": ["resolution-prop-in-bound-object"]
+        },
+        "attribute-fallthrough": {
+            "gap": "three components read name and aria-label through useAttrs, and nothing declares either: each parent that sets the attribute is an equally good answer, and so is the useAttrs call"
+        },
+        "emit": {
+            "tasks": ["def-emitted-event", "refs-emitted-event"]
+        },
+        "model-default": {
+            "tasks": ["def-default-v-model"]
+        },
+        "model-argument": {
+            "tasks": ["def-v-model-argument"]
+        },
+        "model-by-hand": {
+            "tasks": ["def-v-model-by-hand"]
+        },
+        "model-modifier": {
+            "absent": "grep -rn 'odifiers' under resources/assets/js finds only the modifiers of a directive (directives/tooltip.ts), and the one v-model with a modifier, .number, is on an <input>"
+        },
+        "slot-named": {
+            "tasks": ["def-named-slot", "refs-named-slot"]
+        },
+        "slot-scoped": {
+            "tasks": ["def-slot-prop", "def-renamed-slot-prop", "def-slot-prop-on-v-for"]
+        },
+        "slot-conditional": {
+            "tasks": ["def-slot-through-slots-object"]
+        },
+        "slot-dynamic": {
+            "absent": "grep -rnE '<slot[^>]* :name|#\\[|v-slot:\\[' over the .vue files under resources/assets/js finds nothing"
+        },
+        "slot-typed": {
+            "absent": "grep -rn 'defineSlots' under resources/assets/js finds nothing"
+        },
+        "inject-symbol": {
+            "tasks": ["refs-injection-key", "refs-injection-key-of-composable", "refs-injection-key-two-providers"]
+        },
+        "inject-string": {
+            "tasks": ["def-inject-by-string"]
+        },
+        "provide-app": {
+            "tasks": ["refs-key-provided-by-application"]
+        },
+        "template-ref": {
+            "tasks": ["def-template-ref-by-string"]
+        },
+        "component-exposed": {
+            "tasks": ["def-exposed-method", "def-method-through-use-template-ref", "callers-of-exposed-method", "calls-from-apply-selection", "hover-exposed-method"]
+        },
+        "directive-local": {
+            "absent": "grep -rnE '\\bv[A-Z][a-zA-Z]+\\b' under resources/assets/js finds only the shader variable vUv; the directives that specs register locally stand in a directives option"
+        },
+        "directive-global": {
+            "tasks": ["def-global-directive", "def-directive-object", "refs-directive-by-string"]
+        },
+        "composable": {
+            "tasks": ["def-composable-function", "refs-composable-use-download", "def-static-method-through-composable"]
+        },
+        "setup-return": {
+            "tasks": ["def-setup-return"]
+        },
+        "plugin": {
+            "absent": "grep -rnE '\\.use\\(' under resources/assets/js finds nothing"
+        },
+        "global-property": {
+            "absent": "grep -rn 'globalProperties' under resources/assets/js finds nothing"
+        },
+        "two-script-blocks": {
+            "tasks": ["def-function-in-second-script"]
+        },
+        "script-src": {
+            "absent": "grep -rnE '<(script|template|style)[^>]* src=' under resources/assets/js finds nothing"
+        },
+        "css-module": {
+            "absent": "grep -rnE '<style[^>]*module|\\$style|useCssModule' under resources/assets/js finds nothing"
+        },
+        "css-v-bind": {
+            "tasks": ["def-binding-in-style-block"]
+        },
+        "options-member": {
+            "tasks": ["def-prop-through-this"]
+        },
+        "options-registration": {
+            "tasks": ["def-directive-in-options"]
+        },
+        "options-mixin": {
+            "absent": "grep -rnE 'mixins|extends: *[A-Z]' over the .vue and .ts files under resources/assets/js finds nothing"
+        },
+        "render-function": {
+            "tasks": ["def-component-in-render-function"]
+        },
+        "jsx": {
+            "absent": "git ls-files '*.tsx' '*.jsx' prints nothing"
+        },
+        "functional-component": {
+            "absent": "grep -rn 'FunctionalComponent' under resources/assets/js finds nothing, and every function that returns h() is the setup or render of a component made by defineComponent (grep -rnE '=> *(h|createVNode|createElement)\\(')"
+        },
+        "store-reactive": {
+            "tasks": ["resolution-store-state"]
+        },
+        "store-pinia": {
+            "absent": "package.json has no pinia, and grep -rn 'defineStore' under resources/assets/js finds nothing"
+        },
+        "route": {
+            "absent": "package.json has no vue-router; the application has a router of its own (resources/assets/js/router.ts)"
+        },
+        "custom-element": {
+            "absent": "grep -rnE 'defineCustomElement|customElements' under resources/assets/js finds nothing"
+        }
+    },
+    "beyond": {
+        "an abstract class, its methods and the classes that extend it": ["def-abstract-method", "impl-playback-service", "impl-rotate-repeat-mode", "impl-rewind"],
+        "a service chosen by a string key": ["resolution-service-by-key"],
+        "a type that a component exports, or a global one": ["def-type-from-component", "refs-type-from-component", "resolution-ambient-type"],
+        "a method of a store": ["def-store-method", "refs-store-method", "callers-of-clear-silently", "callers-of-replace-playables", "resolution-store-method-through-this"],
+        "a function of a module, used by components": ["resolution-wrapped-library-function", "refs-force-reload-window", "hover-force-reload-window"],
+        "the calls a function of a component makes": ["calls-from-confirm-delete"],
+        "an event of a typed event bus": ["def-bus-event-by-string", "refs-bus-event"],
+        "a route of the application's own router, by name": ["def-route-by-name"],
+        "a member of an object that is const": ["def-as-const-member"],
+        "a re-export": ["def-re-export"],
+        "a local name that another declaration shares": ["resolution-parameter-over-ref", "resolution-local-over-exports"]
+    }
+}

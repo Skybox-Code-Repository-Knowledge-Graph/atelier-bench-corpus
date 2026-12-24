@@ -2,7 +2,7 @@
     "version": 1,
     "lane": "koel",
     "corpus": "atelier-bench-corpus",
-    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. Scope: the front end under resources/assets/js, its .vue and .ts files, specs included. The PHP back end is not asked about, and a name that the two halves share is only keyed on the front-end side. A .vue file holds up to three languages. A needle comes from the template or the script, never from a style block, and a CSS class of the asked name is no site. A component has no declaration line of its own: its file is its declaration. So no task asks for the definition of a component, and references to one are asked at an import line of it. references tasks: a site is a line. exact_count is the number of lines that name the asked symbol (from.symbol) and resolve to the declaration on the from line, or, for a component, to the component that the from line imports, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). No component asked about is imported under another name. Counted: imports, calls, type positions, a function passed on as a value, and specs. A use in a template is a site like one in the script: a tag that names a component, its closing tag when that stands on another line, a bound expression, an event handler and an interpolation. A template can write a name in PascalCase or camelCase, or in kebab-case, and both spellings name the same component, prop, model or event; both were searched. The attribute that sets a prop is a site of the prop, and the @name of a listener a site of the event. An event that a component emits has no name but a string, so the string in emit('name') is a site of it. Two other names are strings, and their strings are sites too. An event of the event bus is declared as a member of the interface Events in config/events.ts, and a site is the string given to eventBus.on, off or emit. A directive is registered by a string, and a site is the attribute v-name in a template. A site of a named slot is the template tag that fills it, #name or v-slot:name, inside a tag of the component that declares the slot. A computed key that names a constant, [<symbol>Key] or [Key as symbol] in what a spec provides, is a site of the constant. For a prop, its key in the defaults of withDefaults is a site, and so is an attribute without a value (:name) that reads it. Not counted: the from line itself, comments, the path string of an import, any string literal that is not named above, the title of a describe block, a longer name that contains the asked one, and lines that name a different declaration of the same name. optional_sites names what a tool may return or not: the key in the object that a spec puts in place of a mocked module, the empty directive that the test harness registers under the same string, the name of a bus event in an assertion of a spec, and the key of a prop in the props that a spec renders a component with. definition and resolution tasks: the answer is the declaration, never the import that brings it in. known_sites of a definition holds lines that also carry the name on its way there and may be returned beside the answer: a destructuring of what a composable returns, a defineExpose list, an import that renames, and, for a name registered on the application, the other registrations of it, the test harness included, and the directive object. A prop, a model and an event are declared where defineProps, defineModel and defineEmits name them. A slot is declared at the <slot> element of the component that is given the content, and $slots.name in that component names the same element; the template tag of a parent that fills the slot may be returned beside it. A slot prop is declared at the attribute of the <slot> element that passes it, and a name in the destructuring of a slot scope asks for that slot prop. A use of a name that only the template binds, in a slot scope or as the alias of a v-for, asks for the line of the template that binds it, also where the slot scope renames the slot prop. A v-model without an argument names the model that defineModel declares without a name; in a component without defineModel it names the prop modelValue, and the emit of update:modelValue may be returned beside it. An attribute without a value (:name) names the prop it sets, and the declaration of the value it reads may be returned beside it. A type parameter of a component is declared in the generic attribute of the script tag. A line that exports a name again from another module may be returned beside the declaration. Kind string_key: a name that is a string. For a component or directive registered on the application the answer is the registration in app.ts, the application that the asked component runs in; for an event of the event bus, the member of Events; for a route name, the name entry in config/routes.ts; for the string in useTemplateRef('name'), the ref attribute of the template. A call through playback(type) resolves by the type map of playbackManager.ts: 'radio' to RadioPlaybackService, 'current' to the abstract base class. A declaration in types.d.ts is global and is used without an import. implementation tasks: exact_count counts the classes that extend the asked class, or the methods of those classes that carry out the asked abstract method. An object that a spec casts to the class is not an implementation. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. A call through a template ref counts as a call of the exposed method. A function passed on without a call is a reference, not a call. hover tasks: the text is from the comment above the declaration and stands on no other one. must_not_include names real look-alikes, a declaration or a use of the same name elsewhere. Generated and vendored files hold no site and no answer of a task here: the built and static files under public, resources/assets/css/vendor and resources/views/vendor. The declarations that vue's compiler makes for a component (the props, emits and exposed types) are in no file and are keyed at the source line they come from.",
+    "notes": "Known-answer navigation tasks over real, unmodified third-party code, keyed by hand from the tree at the pinned commit (bench/real/repos.json). Needle-based, not line-based: each file and needle pair names exactly one line of that commit. Every key was made with plain reads and whole-word text search; no code-navigation tool found or confirmed one. Scope: the front end under resources/assets/js, its .vue and .ts files, specs included. The PHP back end is not asked about, and a name that the two halves share is only keyed on the front-end side. A .vue file holds up to three languages. A needle comes from the template or the script, and from a style block only where v-bind names a binding of the script, which is a use of that binding; and a CSS class of the asked name is no site. A component has no declaration line of its own: its file is its declaration. So no task asks for the definition of a component, and references to one are asked at an import line of it. A component loaded by defineAsyncComponent is held by a constant, so references to it are asked at that constant and are the uses of the constant in its file. A component named in a table that <component :is> reads has a site at its entry there. references tasks: a site is a line. exact_count is the number of lines that name the asked symbol (from.symbol) and resolve to the declaration on the from line, or, for a component, to the component that the from line imports, each line counted once however often it names the symbol; known_sites and repeated_sites together list every one of them (repeated_sites holds lines whose text occurs more than once in one file). No component asked about is imported under another name. Counted: imports, calls, type positions, a function passed on as a value, and specs. A use in a template is a site like one in the script: a tag that names a component, its closing tag when that stands on another line, a bound expression, an event handler and an interpolation. A template can write a name in PascalCase or camelCase, or in kebab-case, and both spellings name the same component, prop, model or event; both were searched. The attribute that sets a prop is a site of the prop, and the @name of a listener a site of the event. An event that a component emits has no name but a string, so the string in emit('name') is a site of it. Two other names are strings, and their strings are sites too. An event of the event bus is declared as a member of the interface Events in config/events.ts, and a site is the string given to eventBus.on, off or emit. A directive is registered by a string, and a site is the attribute v-name in a template. A site of a named slot is the template tag that fills it, #name or v-slot:name, inside a tag of the component that declares the slot. A computed key that names a constant, [<symbol>Key] or [Key as symbol] in what a spec provides, is a site of the constant. For a prop, its key in the defaults of withDefaults is a site, and so is an attribute without a value (:name) that reads it. Not counted: the from line itself, comments, the path string of an import, any string literal that is not named above, the title of a describe block, a longer name that contains the asked one, and lines that name a different declaration of the same name. optional_sites names what a tool may return or not: the key in the object that a spec puts in place of a mocked module, the empty directive that the test harness registers under the same string, the name of a bus event in an assertion of a spec, and the key of a prop in the props that a spec renders a component with. definition and resolution tasks: the answer is the declaration, never the import that brings it in. known_sites of a definition holds lines that also carry the name on its way there and may be returned beside the answer: a destructuring of what a composable returns, a defineExpose list, an import that renames, and, for a name registered on the application, the other registrations of it, the test harness included, and the directive object. A prop, a model and an event are declared where defineProps, defineModel and defineEmits name them. A slot is declared at the <slot> element of the component that is given the content, and $slots.name in that component names the same element. For a question asked at $slots.name, and only there, the template tag of a parent that fills the slot may be returned beside it. A slot prop is declared at the attribute of the <slot> element that passes it, and a name in the destructuring of a slot scope asks for that slot prop. A use of a name that only the template binds, in a slot scope or as the alias of a v-for, asks for the line of the template that binds it, also where the slot scope renames the slot prop. A v-model without an argument names the model that defineModel declares without a name; in a component without defineModel it names the prop modelValue, and the emit of update:modelValue may be returned beside it. An attribute without a value (:name) names the prop it sets, or on a <slot> element the slot prop, and the declaration of the value it reads may be returned beside the answer. An object that v-bind spreads on <component :is> sets the props of the component that stands in the same entry, so a key of that object names a prop of it. A prop of the Options API is declared by its string in the props option, and a name in a directives option asks for the directive object. A name in the template string of such a component asks for the constant that setup() returns under it, and the return may be returned beside it; for a references task a template string is a string literal and holds no site. A type parameter of a component is declared in the generic attribute of the script tag. A line that exports a name again from another module may be returned beside the declaration. Kind string_key: a name that is a string. For a component or directive registered on the application the answer is the registration in app.ts, the application that the asked component runs in; for an event of the event bus, the member of Events; for a route name, the name entry in config/routes.ts; for inject('name'), the provide call of the application that gives the same string, and the declaration of the value provided may be returned beside it, while what a spec provides is no answer; for the string in useTemplateRef('name'), the ref attribute of the template. A call through playback(type) resolves by the type map of playbackManager.ts: 'radio' to RadioPlaybackService, 'current' to the abstract base class. A declaration in types.d.ts is global and is used without an import. implementation tasks: exact_count counts the classes that extend the asked class, or the methods of those classes that carry out the asked abstract method. An object that a spec casts to the class is not an implementation. call_hierarchy tasks: outgoing_includes names callee declarations and incoming_includes names call sites, both part of the answer and never all of it. A call through a template ref counts as a call of the exposed method. A function passed on without a call is a reference, not a call. hover tasks: the text is from the comment above the declaration and stands on no other one. must_not_include names real look-alikes, a declaration or a use of the same name elsewhere. Generated and vendored files hold no site and no answer of a task here: the built and static files under public, resources/assets/css/vendor and resources/views/vendor. The declarations that vue's compiler makes for a component (the props, emits and exposed types) are in no file and are keyed at the source line they come from.",
     "tasks": [
         {
             "id": "def-template-handler",
@@ -1050,7 +1050,16 @@
             },
             "expect": {
                 "file": "resources/assets/js/components/layout/app-footer/AudioPlayer.vue",
-                "needle": "<slot :progress />"
+                "needle": "<slot :progress />",
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/layout/app-footer/AudioPlayer.vue",
+                        "needle": "const progress = ref(0)"
+                    }
+                ],
+                "must_not_include": [
+                    "layout/app-footer/SongWaveform.vue"
+                ]
             }
         },
         {
@@ -1507,7 +1516,10 @@
             },
             "expect": {
                 "file": "resources/assets/js/directives/focus.ts",
-                "needle": "export const focus: Directive = {"
+                "needle": "export const focus: Directive = {",
+                "must_not_include": [
+                    "context-menu/ContextMenuItem.vue"
+                ]
             }
         },
         {
@@ -1725,7 +1737,10 @@
             },
             "expect": {
                 "file": "resources/assets/js/components/ui/BasicListSorter.vue",
-                "needle": "<script generic=\"T extends SortField\" lang=\"ts\" setup>"
+                "needle": "<script generic=\"T extends SortField\" lang=\"ts\" setup>",
+                "must_not_include": [
+                    "composables/useForm.ts"
+                ]
             }
         },
         {
@@ -1895,6 +1910,9 @@
                         "file": "resources/assets/js/components/album/AlbumGrid.vue",
                         "needle": "withDefaults(defineProps<{ albums: Album[]; showReleaseYear?: boolean;"
                     }
+                ],
+                "must_not_include": [
+                    "const { album, showReleaseYear } = toRefs(props)"
                 ]
             }
         },
@@ -1960,7 +1978,321 @@
             },
             "expect": {
                 "file": "resources/assets/js/components/podcast/PodcastItem.vue",
-                "needle": "const { podcast } = defineProps<{ podcast: Podcast }>()"
+                "needle": "const { podcast } = defineProps<{ podcast: Podcast }>()",
+                "must_not_include": [
+                    "components/podcast/PodcastCard.vue"
+                ]
+            }
+        },
+        {
+            "id": "resolution-parameter-over-ref",
+            "surface": "resolution",
+            "note": "The parameter has the name of a ref of the component, which other lines of the file use.",
+            "from": {
+                "file": "resources/assets/js/components/layout/main-wrapper/side-sheet/SideSheet.vue",
+                "needle": "switch (activeTab) {",
+                "symbol": "activeTab"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "resources/assets/js/components/layout/main-wrapper/side-sheet/SideSheet.vue",
+                    "needle": "const resolveArtistOrAlbum = (activeTab: SideSheetTab | null = null, song: Song) => {"
+                },
+                "must_not_include": [
+                    "const activeTab = ref<SideSheetTab | null>(null)"
+                ]
+            }
+        },
+        {
+            "id": "resolution-local-over-exports",
+            "surface": "resolution",
+            "note": "A constant inside a function. Two services export a constant of the same name, and another component has a local one.",
+            "from": {
+                "file": "resources/assets/js/components/radio/RadioStationContextMenu.vue",
+                "needle": "await playbackService.stop()",
+                "symbol": "playbackService"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "resources/assets/js/components/radio/RadioStationContextMenu.vue",
+                    "needle": "const playbackService = playback('radio')"
+                },
+                "must_not_include": [
+                    "services/RadioPlaybackService.ts",
+                    "services/QueuePlaybackService.ts",
+                    "layout/app-footer/index.vue"
+                ]
+            }
+        },
+        {
+            "id": "resolution-store-method-through-this",
+            "surface": "resolution",
+            "note": "The object before the dot is the store the line stands in. Other stores have a method of the same name.",
+            "from": {
+                "file": "resources/assets/js/stores/podcastStore.ts",
+                "needle": "return this.byId(id) ?? (await this.fetchOne(id))",
+                "symbol": "byId"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "resources/assets/js/stores/podcastStore.ts",
+                    "needle": "byId(id: Podcast['id']) {"
+                },
+                "must_not_include": [
+                    "stores/playlistStore.ts",
+                    "stores/playableStore.ts",
+                    "stores/radioStationStore.ts"
+                ]
+            }
+        },
+        {
+            "id": "resolution-store-state",
+            "surface": "resolution",
+            "note": "The reactive object of the store named before the dot. Nearly every store has a member of the same name.",
+            "from": {
+                "file": "resources/assets/js/components/screens/home/PlayableShelf.vue",
+                "needle": "const playables = computed(() => overviewStore.state[props.stateKey])",
+                "symbol": "state"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "resources/assets/js/stores/overviewStore.ts",
+                    "needle": "state: reactive({"
+                },
+                "must_not_include": [
+                    "stores/recentlyPlayedStore.ts",
+                    "stores/albumStore.ts",
+                    "stores/artistStore.ts"
+                ]
+            }
+        },
+        {
+            "id": "resolution-prop-in-bound-object",
+            "surface": "resolution",
+            "note": "A key of the object that v-bind spreads on <component :is>. The component stands in the entry around it; another component of the same table has a prop of the same name.",
+            "from": {
+                "file": "resources/assets/js/components/screens/HomeScreen.vue",
+                "needle": "stateKey: 'recentlyAddedAlbums'",
+                "symbol": "stateKey"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "resources/assets/js/components/screens/home/AlbumArtistShelf.vue",
+                    "needle": "stateKey: AlbumArtistStateKey"
+                },
+                "must_not_include": [
+                    "home/PlayableShelf.vue"
+                ]
+            }
+        },
+        {
+            "id": "resolution-prop-through-recursive-tag",
+            "surface": "resolution",
+            "note": "The component uses itself by its file name, without an import, so the prop is one of this file.",
+            "from": {
+                "file": "resources/assets/js/components/layout/main-wrapper/sidebar/PlaylistFolderSidebarItem.vue",
+                "needle": "<PlaylistFolderSidebarItem v-for=\"child in childFolders\"",
+                "symbol": "folder"
+            },
+            "expect": {
+                "candidate": {
+                    "file": "resources/assets/js/components/layout/main-wrapper/sidebar/PlaylistFolderSidebarItem.vue",
+                    "needle": "const props = defineProps<{ folder: PlaylistFolder }>()"
+                },
+                "must_not_include": [
+                    "const { folder } = toRefs(props)",
+                    "v-for=\"folder in rootFolders\""
+                ]
+            }
+        },
+        {
+            "id": "refs-async-component",
+            "surface": "references",
+            "note": "Asked at the constant that holds the component. The other application has a constant of the same name for the same component. Search: whole word Auth.",
+            "from": {
+                "file": "resources/assets/js/remote/App.vue",
+                "needle": "const Auth = defineAsyncComponent(() => import('@/components/auth/Auth.vue'))",
+                "symbol": "Auth",
+                "occurrence": 1
+            },
+            "expect": {
+                "exact_count": 1,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/remote/App.vue",
+                        "needle": "<Auth @logged-in=\"onUserLoggedIn\" />"
+                    }
+                ],
+                "must_not_include": [
+                    "resources/assets/js/App.vue"
+                ]
+            }
+        },
+        {
+            "id": "refs-component-in-dynamic-table",
+            "surface": "references",
+            "note": "No template has a tag of it: the entry of the table that <component :is> reads is its only use. Search: whole word RatingItem, and rating-item, which has no hit.",
+            "from": {
+                "file": "resources/assets/js/components/playable/PlayableContextMenu.vue",
+                "needle": "import RatingItem from '@/components/playable/context-menu/RatingItem.vue'",
+                "symbol": "RatingItem",
+                "occurrence": 1
+            },
+            "expect": {
+                "exact_count": 1,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/playable/PlayableContextMenu.vue",
+                        "needle": "{ id: 'rating', component: RatingItem },"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "refs-key-provided-by-application",
+            "surface": "references",
+            "note": "The application itself provides the value, and a composable injects it. The test harness provides one of its own. Search: whole word RouterKey.",
+            "from": {
+                "file": "resources/assets/js/config/symbols.ts",
+                "needle": "export const RouterKey: InjectionKey<Router>",
+                "symbol": "RouterKey"
+            },
+            "expect": {
+                "exact_count": 6,
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/__tests__/TestHarness.ts",
+                        "needle": "import { ContextMenuKey, DialogBoxKey, MessageToasterKey, ModalKey, OverlayKey, RouterKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/__tests__/TestHarness.ts",
+                        "needle": "setPropIfNotExists(options.global.provide, RouterKey, this.router)"
+                    },
+                    {
+                        "file": "resources/assets/js/app.ts",
+                        "needle": "import { RouterKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/app.ts",
+                        "needle": ".provide(RouterKey, new Router())"
+                    },
+                    {
+                        "file": "resources/assets/js/composables/useRouter.ts",
+                        "needle": "import { RouterKey } from '@/config/symbols'"
+                    },
+                    {
+                        "file": "resources/assets/js/composables/useRouter.ts",
+                        "needle": "router = router || requireInjection(RouterKey)"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "def-inject-by-string",
+            "surface": "definition",
+            "note": "The second state of the line, the string. A component above it provides a value under the same string.",
+            "from": {
+                "file": "resources/assets/js/remote/components/VolumeControl.vue",
+                "needle": "const state = inject<RemoteState>('state')",
+                "symbol": "state",
+                "occurrence": 2
+            },
+            "expect": {
+                "file": "resources/assets/js/remote/App.vue",
+                "needle": "provide('state', state)",
+                "kind": "string_key",
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/remote/App.vue",
+                        "needle": "const state = reactive<RemoteState>({"
+                    }
+                ],
+                "must_not_include": [
+                    "remote/components/RemoteFooter.spec.ts"
+                ]
+            }
+        },
+        {
+            "id": "def-component-in-render-function",
+            "surface": "definition",
+            "note": "A component given to h().",
+            "from": {
+                "file": "resources/assets/js/utils/helpers.spec.ts",
+                "needle": "h('div', h(FailingComponent))",
+                "symbol": "FailingComponent"
+            },
+            "expect": {
+                "file": "resources/assets/js/utils/helpers.spec.ts",
+                "needle": "const FailingComponent = defineAsyncComponent(() =>"
+            }
+        },
+        {
+            "id": "def-directive-in-options",
+            "surface": "definition",
+            "note": "Named in the directives option of a component that a spec writes.",
+            "from": {
+                "file": "resources/assets/js/directives/hideBrokenIcon.spec.ts",
+                "needle": "directives: { hideBrokenIcon },",
+                "symbol": "hideBrokenIcon"
+            },
+            "expect": {
+                "file": "resources/assets/js/directives/hideBrokenIcon.ts",
+                "needle": "export const hideBrokenIcon: Directive = {"
+            }
+        },
+        {
+            "id": "def-prop-through-this",
+            "surface": "definition",
+            "note": "A component of the Options API reads its own prop through this.",
+            "from": {
+                "file": "resources/assets/js/components/screens/AlbumScreen.spec.ts",
+                "needle": "if (!this.album.description) {",
+                "symbol": "album"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/screens/AlbumScreen.spec.ts",
+                "needle": "props: ['album'],",
+                "must_not_include": [
+                    "album?: Album,"
+                ]
+            }
+        },
+        {
+            "id": "def-binding-in-style-block",
+            "surface": "definition",
+            "note": "Asked in the style block, at a binding of the script.",
+            "from": {
+                "file": "resources/assets/js/components/ui/VirtualGridScroller.vue",
+                "needle": "grid-template-columns: v-bind(cssColumns);",
+                "symbol": "cssColumns"
+            },
+            "expect": {
+                "file": "resources/assets/js/components/ui/VirtualGridScroller.vue",
+                "needle": "const cssColumns = computed("
+            }
+        },
+        {
+            "id": "def-setup-return",
+            "surface": "definition",
+            "note": "The second model of the line, in the template string of a component that a spec writes without script setup.",
+            "from": {
+                "file": "resources/assets/js/components/screens/settings/BrandingImageField.spec.ts",
+                "needle": "name=\"field\" v-model=\"model\" />",
+                "symbol": "model",
+                "occurrence": 2
+            },
+            "expect": {
+                "file": "resources/assets/js/components/screens/settings/BrandingImageField.spec.ts",
+                "needle": "const model = ref(currentValue)",
+                "known_sites": [
+                    {
+                        "file": "resources/assets/js/components/screens/settings/BrandingImageField.spec.ts",
+                        "needle": "return { model }"
+                    }
+                ],
+                "must_not_include": [
+                    "const { model } = renderComponent()"
+                ]
             }
         }
     ]
