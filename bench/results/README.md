@@ -27,6 +27,12 @@ Tools that answer questions about source code were asked questions whose answers
 
 Only *right* counts as passed. The exact definitions are in [the scorer's README](../score/README.md#outcomes). **Every number counts questions of one set.** Sets differ in language, size and difficulty, so nothing here is added up over sets, and neither should a quote from it be.
 
+## How to read this page
+
+Start with the first two pairs of tables. *Told the name only* sets skybox and another code-graph tool beside the matcher, the floor. *Told the place* sets skybox beside the language server, the reference. Read along a row, not down a column. Next to *right* stands *among others*: answers that had the place and did not single it out. The section after that takes the same questions one by one, since two tools with the same count can be right on different questions.
+
+[`0.12.1.md`](0.12.1.md) has every tool on every kind of question, set by set.
+
 ## Where is it declared?
 
 The same questions in all four tables: surfaces `definition`, `resolution` and `import-precision`, rule class exact.
@@ -95,59 +101,67 @@ By name:
 
 **The lanes**
 
-| Set | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| php | 36 | 18 | 0 | 10 | 19 | 6 | 0 |
-| rust | 24 | 27 | 0 | 10 | 8 | 13 | 0 |
-| typescript | 41 | 19 | 0 | 3 | 31 | 10 | 0 |
-| javascript | 33 | 23 | 0 | 6 | 21 | 13 | 0 |
-| python | 30 | 15 | 0 | 10 | 14 | 25 | 0 |
-| go | 32 | 23 | 0 | 3 | 12 | 9 | 0 |
+| Set | right | right among others | other place only | nothing | not asked |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| php | 36 | 18 | 10 | 19 | 6 |
+| rust | 24 | 27 | 10 | 8 | 13 |
+| typescript | 41 | 19 | 3 | 31 | 10 |
+| javascript | 33 | 23 | 6 | 21 | 13 |
+| python | 30 | 15 | 10 | 14 | 25 |
+| go | 32 | 23 | 3 | 12 | 9 |
+
+0 in every set: *some of them*, *error*.
 
 **The open-source repositories**
 
-| Set | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| express | 7 | 4 | 0 | 3 | 4 | 0 | 0 |
-| gin | 6 | 11 | 0 | 0 | 1 | 0 | 0 |
-| django | 5 | 11 | 0 | 1 | 2 | 0 | 0 |
-| laravel | 2 | 10 | 0 | 3 | 1 | 0 | 0 |
-| nest | 6 | 7 | 0 | 5 | 0 | 0 | 0 |
-| actix-web | 6 | 12 | 0 | 2 | 0 | 0 | 0 |
-| laravel-rust-demo | 11 | 12 | 0 | 0 | 0 | 0 | 0 |
-| koel | 5 | 7 | 0 | 12 | 28 | 1 | 0 |
-| mybatis | 7 | 21 | 0 | 16 | 19 | 0 | 0 |
-| petclinic | 8 | 2 | 0 | 0 | 0 | 6 | 0 |
-| soybean-admin | 5 | 1 | 0 | 2 | 9 | 0 | 0 |
+| Set | right | right among others | other place only | nothing | not asked |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| express | 7 | 4 | 3 | 4 | 0 |
+| gin | 6 | 11 | 0 | 1 | 0 |
+| django | 5 | 11 | 1 | 2 | 0 |
+| laravel | 2 | 10 | 3 | 1 | 0 |
+| nest | 6 | 7 | 5 | 0 | 0 |
+| actix-web | 6 | 12 | 2 | 0 | 0 |
+| laravel-rust-demo | 11 | 12 | 0 | 0 | 0 |
+| koel | 5 | 7 | 12 | 28 | 1 |
+| mybatis | 7 | 21 | 16 | 19 | 0 |
+| petclinic | 8 | 2 | 0 | 0 | 6 |
+| soybean-admin | 5 | 1 | 2 | 9 | 0 |
+
+0 in every set: *some of them*, *error*.
 
 By place:
 
 **The lanes**
 
-| Set | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| php | 18 | 0 | 0 | 3 | 66 | 2 | 0 |
-| rust | 24 | 0 | 0 | 9 | 45 | 4 | 0 |
-| typescript | 18 | 1 | 1 | 3 | 80 | 1 | 0 |
-| javascript | 22 | 0 | 0 | 3 | 68 | 3 | 0 |
-| python | 14 | 1 | 0 | 3 | 55 | 21 | 0 |
-| go | 17 | 0 | 0 | 5 | 56 | 1 | 0 |
+| Set | right | right among others | some of them | other place only | nothing | not asked |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| php | 18 | 0 | 0 | 3 | 66 | 2 |
+| rust | 24 | 0 | 0 | 9 | 45 | 4 |
+| typescript | 18 | 1 | 1 | 3 | 80 | 1 |
+| javascript | 22 | 0 | 0 | 3 | 68 | 3 |
+| python | 14 | 1 | 0 | 3 | 55 | 21 |
+| go | 17 | 0 | 0 | 5 | 56 | 1 |
+
+0 in every set: *error*.
 
 **The open-source repositories**
 
-| Set | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| express | 1 | 0 | 0 | 0 | 17 | 0 | 0 |
-| gin | 13 | 0 | 0 | 0 | 5 | 0 | 0 |
-| django | 3 | 0 | 0 | 0 | 16 | 0 | 0 |
-| laravel | 5 | 0 | 0 | 1 | 10 | 0 | 0 |
-| nest | 10 | 0 | 0 | 1 | 7 | 0 | 0 |
-| actix-web | 9 | 0 | 0 | 0 | 11 | 0 | 0 |
-| laravel-rust-demo | 8 | 0 | 0 | 0 | 15 | 0 | 0 |
-| koel | 4 | 0 | 0 | 0 | 49 | 0 | 0 |
-| mybatis | 2 | 0 | 0 | 2 | 59 | 0 | 0 |
-| petclinic | 5 | 0 | 0 | 0 | 11 | 0 | 0 |
-| soybean-admin | 0 | 0 | 0 | 0 | 17 | 0 | 0 |
+| Set | right | other place only | nothing |
+| --- | ---: | ---: | ---: |
+| express | 1 | 0 | 17 |
+| gin | 13 | 0 | 5 |
+| django | 3 | 0 | 16 |
+| laravel | 5 | 1 | 10 |
+| nest | 10 | 1 | 7 |
+| actix-web | 9 | 0 | 11 |
+| laravel-rust-demo | 8 | 0 | 15 |
+| koel | 4 | 0 | 49 |
+| mybatis | 2 | 2 | 59 |
+| petclinic | 5 | 0 | 11 |
+| soybean-admin | 0 | 0 | 17 |
+
+0 in every set: *right among others*, *some of them*, *not asked*, *error*.
 
 ## Where one is right and the other is not
 
@@ -155,65 +169,65 @@ The same declaration questions, one by one: how many the first is right on and t
 
 ### skybox by name
 
-The server is told the place here and skybox is not.
+All three are told the name only.
 
 **The lanes**
 
-| Set | skybox, not matcher | matcher, not skybox | skybox, not server | server, not skybox |
+| Set | skybox, not matcher | matcher, not skybox | skybox, not codebase-memory-mcp | codebase-memory-mcp, not skybox |
 | --- | ---: | ---: | ---: | ---: |
-| php | 0 | 2 | 12 | 16 |
-| rust | 0 | 12 | 1 | 38 |
-| typescript | 8 | 14 | 3 | 44 |
-| javascript | 1 | 7 | 10 | 37 |
-| python | 3 | 5 | 1 | 20 |
-| go | 3 | 5 | 0 | 33 |
+| php | 0 | 2 | 16 | 0 |
+| rust | 0 | 12 | 3 | 10 |
+| typescript | 8 | 14 | 13 | 12 |
+| javascript | 1 | 7 | 14 | 6 |
+| python | 3 | 5 | 4 | 5 |
+| go | 3 | 5 | 2 | 3 |
 
 **The open-source repositories**
 
-| Set | skybox, not matcher | matcher, not skybox | skybox, not server | server, not skybox |
+| Set | skybox, not matcher | matcher, not skybox | skybox, not codebase-memory-mcp | codebase-memory-mcp, not skybox |
 | --- | ---: | ---: | ---: | ---: |
-| express | 4 | 1 | 3 | 3 |
-| gin | 1 | 1 | 0 | 12 |
-| django | 0 | 1 | 2 | 10 |
-| laravel | 0 | 0 | 1 | 8 |
-| nest | 0 | 1 | 1 | 11 |
-| actix-web | 0 | 1 | 0 | 14 |
-| laravel-rust-demo | 2 | 0 | 0 | 12 |
-| koel | 0 | 6 | 0 | 28 |
-| mybatis | 1 | 4 | 4 | 51 |
-| petclinic | 0 | 0 | 0 | 2 |
-| soybean-admin | 1 | 1 | 0 | 4 |
+| express | 4 | 1 | 3 | 2 |
+| gin | 1 | 1 | 2 | 2 |
+| django | 0 | 1 | 0 | 1 |
+| laravel | 0 | 0 | 0 | 0 |
+| nest | 0 | 1 | 1 | 1 |
+| actix-web | 0 | 1 | 0 | 1 |
+| laravel-rust-demo | 2 | 0 | 5 | 1 |
+| koel | 0 | 6 | 0 | 4 |
+| mybatis | 1 | 4 | 2 | 3 |
+| petclinic | 0 | 0 | 3 | 0 |
+| soybean-admin | 1 | 1 | 3 | 0 |
 
 ### skybox by place
 
-The matcher is told the name only here and skybox the place.
+The server is told the place as well. The matcher is told less than skybox here, the name only, so a question that it is right on and skybox is not weighs more.
 
 **The lanes**
 
-| Set | skybox, not matcher | matcher, not skybox | skybox, not server | server, not skybox |
+| Set | skybox, not server | server, not skybox | skybox, not matcher | matcher, not skybox |
 | --- | ---: | ---: | ---: | ---: |
-| php | 6 | 26 | 1 | 23 |
-| rust | 4 | 16 | 0 | 37 |
-| typescript | 6 | 35 | 2 | 66 |
-| javascript | 8 | 25 | 4 | 42 |
-| python | 6 | 24 | 0 | 35 |
-| go | 10 | 27 | 0 | 48 |
+| php | 1 | 23 | 6 | 26 |
+| rust | 0 | 37 | 4 | 16 |
+| typescript | 2 | 66 | 6 | 35 |
+| javascript | 4 | 42 | 8 | 25 |
+| python | 0 | 35 | 6 | 24 |
+| go | 0 | 48 | 10 | 27 |
 
 **The open-source repositories**
 
-| Set | skybox, not matcher | matcher, not skybox | skybox, not server | server, not skybox |
+| Set | skybox, not server | server, not skybox | skybox, not matcher | matcher, not skybox |
 | --- | ---: | ---: | ---: | ---: |
-| express | 0 | 3 | 0 | 6 |
-| gin | 9 | 2 | 0 | 5 |
-| django | 2 | 5 | 0 | 10 |
-| laravel | 4 | 1 | 0 | 4 |
-| nest | 5 | 2 | 0 | 6 |
-| actix-web | 4 | 2 | 0 | 11 |
-| laravel-rust-demo | 4 | 5 | 0 | 15 |
-| koel | 1 | 8 | 0 | 29 |
-| mybatis | 2 | 10 | 0 | 52 |
-| petclinic | 1 | 4 | 0 | 5 |
-| soybean-admin | 0 | 5 | 0 | 9 |
+| express | 0 | 6 | 0 | 3 |
+| gin | 0 | 5 | 9 | 2 |
+| django | 0 | 10 | 2 | 5 |
+| laravel | 0 | 4 | 4 | 1 |
+| nest | 0 | 6 | 5 | 2 |
+| actix-web | 0 | 11 | 4 | 2 |
+| laravel-rust-demo | 0 | 15 | 4 | 5 |
+| koel | 0 | 29 | 1 | 8 |
+| mybatis | 0 | 52 | 2 | 10 |
+| petclinic | 0 | 5 | 1 | 4 |
+| soybean-admin | 0 | 9 | 0 | 5 |
 
 ## Who uses it, what implements it, who calls it, what does it say?
 
@@ -277,7 +291,7 @@ Each cell: **skybox right and the server not / the server right and skybox not**
 | petclinic | 0 / 7 | 0 / 0 | 0 / 3 | 0 / 5 |
 | soybean-admin | 0 / 7 | 0 / 0 | 2 / 0 | 0 / 3 |
 
-The lanes ask a few more kinds of question, too few per set for a table here. They are in the folded tables at the end.
+The lanes ask a few more kinds of question, too few per set for a table here. They are only in [`0.12.1.md`](0.12.1.md).
 
 ## What each can be asked
 
@@ -303,7 +317,7 @@ The lanes ask a few more kinds of question, too few per set for a table here. Th
 
 Against [run 51587125627](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/actions/runs/51587125627) on corpus commit `24fae6a`, task by task, for skybox alone.
 
-Nothing: every compared answer has the verdict and the outcome it had.
+Nothing: every compared answer has the outcome it had.
 
 ## The sets
 
@@ -329,408 +343,6 @@ Nothing: every compared answer has the verdict and the outcome it had.
 | petclinic | java | open source | 37 | 0 | no | jdtls 1.64.0 |
 | soybean-admin | vue | open source | 40 | 0 | no | vue-language-server 3.4.4, typescript-language-server 6.1.0, @vue/typescript-plugin 3.4.4, typescript 6.0.3-bridge.19.tsgo.7.0.2 |
 
-**42 questions no rule scores.** Their key does not say which answer is right in a way a rule can read. They are in no number above; [the scorer's README](../score/README.md#key-shapes-no-rule-scores) gives the reasons.
+**Questions no rule scores: 42.** Their key does not say which answer is right in a way a rule can read. They are in no number above; [the scorer's README](../score/README.md#key-shapes-no-rule-scores) gives the reasons.
 
 **Keys under `vendor/`.** 6 questions of php have their answer inside an installed package, and the job of the name matcher does not install packages, so they are not scored for it. The other tools are scored on them, though only the language server is given the packages.
-
-## Every set in full
-
-A tool that was asked none of a kind has no row there. The verdict and the outcome of every question are in [`0.12.1.json`](0.12.1.json).
-
-<details><summary>php</summary>
-
-| Kind of question | Tool | Questions | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| declarations | skybox, by name | 89 | 36 | 18 | 0 | 10 | 19 | 6 | 0 |
-| declarations | skybox, by place | 89 | 18 | 0 | 0 | 3 | 66 | 2 | 0 |
-| declarations | codebase-memory-mcp | 89 | 20 | 23 | 0 | 12 | 28 | 6 | 0 |
-| declarations | name matcher | 83 | 38 | 16 | 0 | 7 | 20 | 2 | 0 |
-| declarations | language server | 89 | 40 | 0 | 0 | 7 | 40 | 2 | 0 |
-| references | skybox | 12 | 4 | 0 | 1 | 2 | 5 | 0 | 0 |
-| references | language server | 12 | 5 | 0 | 4 | 0 | 3 | 0 | 0 |
-| implementation | skybox | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| implementation | language server | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | skybox | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| hover (recall-only) | skybox | 6 | 5 | 0 | 0 | 0 | 1 | 0 | 0 |
-| hover (recall-only) | language server | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
-| multi-parent | skybox | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| cardinality | skybox | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| cardinality | language server | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| direction (recall-only) | skybox | 4 | 3 | 0 | 0 | 0 | 1 | 0 | 0 |
-| document_symbol | skybox | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| document_symbol | codebase-memory-mcp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
-| document_symbol | language server | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| parse-negative | codebase-memory-mcp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| parse-negative | language server | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| diagnostics | codebase-memory-mcp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| diagnostics | language server | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-
-</details>
-
-<details><summary>rust</summary>
-
-| Kind of question | Tool | Questions | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| declarations | skybox, by name | 82 | 24 | 27 | 0 | 10 | 8 | 13 | 0 |
-| declarations | skybox, by place | 82 | 24 | 0 | 0 | 9 | 45 | 4 | 0 |
-| declarations | codebase-memory-mcp | 82 | 31 | 24 | 0 | 4 | 10 | 13 | 0 |
-| declarations | name matcher | 82 | 36 | 26 | 0 | 10 | 6 | 4 | 0 |
-| declarations | language server | 82 | 61 | 3 | 0 | 14 | 0 | 4 | 0 |
-| references | skybox | 14 | 3 | 0 | 8 | 0 | 3 | 0 | 0 |
-| references | language server | 14 | 9 | 0 | 2 | 0 | 3 | 0 | 0 |
-| implementation | skybox | 5 | 0 | 0 | 0 | 4 | 1 | 0 | 0 |
-| implementation | language server | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | skybox | 4 | 2 | 0 | 2 | 0 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | language server | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| hover (recall-only) | skybox | 4 | 3 | 0 | 0 | 0 | 1 | 0 | 0 |
-| hover (recall-only) | language server | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| multi-parent | skybox | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| cardinality | skybox | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
-| cardinality | language server | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| direction (recall-only) | skybox | 3 | 0 | 0 | 0 | 2 | 1 | 0 | 0 |
-| document_symbol | skybox | 2 | 0 | 1 | 1 | 0 | 0 | 0 | 0 |
-| document_symbol | codebase-memory-mcp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
-| document_symbol | language server | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| parse-negative | codebase-memory-mcp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| parse-negative | language server | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-
-</details>
-
-<details><summary>typescript</summary>
-
-| Kind of question | Tool | Questions | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| declarations | skybox, by name | 104 | 41 | 19 | 0 | 3 | 31 | 10 | 0 |
-| declarations | skybox, by place | 104 | 18 | 1 | 1 | 3 | 80 | 1 | 0 |
-| declarations | codebase-memory-mcp | 104 | 40 | 18 | 1 | 10 | 25 | 10 | 0 |
-| declarations | name matcher | 104 | 47 | 33 | 0 | 6 | 17 | 1 | 0 |
-| declarations | language server | 104 | 82 | 6 | 0 | 7 | 8 | 1 | 0 |
-| references | skybox | 12 | 3 | 0 | 4 | 0 | 5 | 0 | 0 |
-| references | language server | 12 | 11 | 0 | 0 | 0 | 1 | 0 | 0 |
-| implementation | skybox | 6 | 1 | 0 | 1 | 0 | 4 | 0 | 0 |
-| implementation | language server | 6 | 2 | 3 | 0 | 0 | 1 | 0 | 0 |
-| call_hierarchy (recall-only) | skybox | 4 | 2 | 0 | 1 | 1 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | language server | 4 | 3 | 0 | 1 | 0 | 0 | 0 | 0 |
-| hover (recall-only) | skybox | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 0 |
-| hover (recall-only) | language server | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| multi-parent | skybox | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| cardinality | skybox | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| cardinality | language server | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| direction (recall-only) | skybox | 4 | 1 | 0 | 0 | 0 | 3 | 0 | 0 |
-| direction | skybox | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| direction | name matcher | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| direction | language server | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| document_symbol | skybox | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| document_symbol | codebase-memory-mcp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| document_symbol | language server | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| parse-negative | codebase-memory-mcp | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| parse-negative | language server | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-
-</details>
-
-<details><summary>javascript</summary>
-
-| Kind of question | Tool | Questions | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| declarations | skybox, by name | 96 | 33 | 23 | 0 | 6 | 21 | 13 | 0 |
-| declarations | skybox, by place | 96 | 22 | 0 | 0 | 3 | 68 | 3 | 0 |
-| declarations | codebase-memory-mcp | 96 | 25 | 26 | 0 | 13 | 19 | 13 | 0 |
-| declarations | name matcher | 96 | 39 | 24 | 0 | 7 | 23 | 3 | 0 |
-| declarations | language server | 96 | 60 | 9 | 0 | 13 | 11 | 3 | 0 |
-| references | skybox | 10 | 3 | 0 | 4 | 0 | 3 | 0 | 0 |
-| references | language server | 10 | 6 | 0 | 3 | 1 | 0 | 0 | 0 |
-| implementation | skybox | 6 | 0 | 0 | 0 | 1 | 5 | 0 | 0 |
-| implementation | language server | 6 | 0 | 0 | 0 | 4 | 2 | 0 | 0 |
-| call_hierarchy (recall-only) | skybox | 4 | 2 | 0 | 1 | 1 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | language server | 4 | 2 | 0 | 1 | 0 | 1 | 0 | 0 |
-| hover (recall-only) | skybox | 6 | 0 | 0 | 0 | 0 | 6 | 0 | 0 |
-| hover (recall-only) | language server | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
-| multi-parent | skybox | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
-| cardinality | skybox | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| cardinality | language server | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
-| direction (recall-only) | skybox | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 0 |
-| parse-negative | codebase-memory-mcp | 3 | 2 | 0 | 0 | 0 | 1 | 0 | 0 |
-| parse-negative | language server | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
-
-</details>
-
-<details><summary>python</summary>
-
-| Kind of question | Tool | Questions | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| declarations | skybox, by name | 94 | 30 | 15 | 0 | 10 | 14 | 25 | 0 |
-| declarations | skybox, by place | 94 | 14 | 1 | 0 | 3 | 55 | 21 | 0 |
-| declarations | codebase-memory-mcp | 94 | 31 | 15 | 0 | 10 | 13 | 25 | 0 |
-| declarations | name matcher | 94 | 32 | 18 | 0 | 14 | 9 | 21 | 0 |
-| declarations | language server | 94 | 49 | 3 | 0 | 15 | 6 | 21 | 0 |
-| references | skybox | 13 | 3 | 0 | 2 | 0 | 8 | 0 | 0 |
-| references | language server | 13 | 10 | 0 | 0 | 0 | 3 | 0 | 0 |
-| implementation | skybox | 6 | 3 | 0 | 1 | 0 | 2 | 0 | 0 |
-| call_hierarchy (recall-only) | skybox | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | language server | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| hover (recall-only) | skybox | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 0 |
-| hover (recall-only) | language server | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| multi-parent | skybox | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| cardinality | skybox | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| direction (recall-only) | skybox | 3 | 2 | 0 | 0 | 0 | 1 | 0 | 0 |
-| parse-negative | codebase-memory-mcp | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| parse-negative | language server | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-
-</details>
-
-<details><summary>go</summary>
-
-| Kind of question | Tool | Questions | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| declarations | skybox, by name | 79 | 32 | 23 | 0 | 3 | 12 | 9 | 0 |
-| declarations | skybox, by place | 79 | 17 | 0 | 0 | 5 | 56 | 1 | 0 |
-| declarations | codebase-memory-mcp | 79 | 33 | 22 | 1 | 8 | 6 | 9 | 0 |
-| declarations | name matcher | 79 | 34 | 28 | 0 | 3 | 13 | 1 | 0 |
-| declarations | language server | 79 | 65 | 0 | 0 | 10 | 3 | 1 | 0 |
-| references | skybox | 15 | 3 | 0 | 7 | 0 | 5 | 0 | 0 |
-| references | language server | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 |
-| implementation | skybox | 9 | 3 | 1 | 1 | 2 | 2 | 0 | 0 |
-| implementation | language server | 9 | 8 | 0 | 0 | 1 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | skybox | 6 | 3 | 1 | 1 | 0 | 1 | 0 | 0 |
-| call_hierarchy (recall-only) | language server | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
-| hover (recall-only) | skybox | 6 | 5 | 0 | 0 | 0 | 1 | 0 | 0 |
-| hover (recall-only) | language server | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
-| multi-parent | skybox | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
-| multi-parent | language server | 2 | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
-| cardinality | skybox | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
-| cardinality | language server | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| direction (recall-only) | skybox | 4 | 0 | 0 | 0 | 1 | 3 | 0 | 0 |
-| direction (recall-only) | language server | 4 | 1 | 0 | 0 | 2 | 0 | 1 | 0 |
-| document_symbol | skybox | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
-| document_symbol | codebase-memory-mcp | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
-| document_symbol | language server | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| parse-negative | codebase-memory-mcp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| parse-negative | language server | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
-| diagnostics | codebase-memory-mcp | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| diagnostics | language server | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-
-</details>
-
-<details><summary>express</summary>
-
-| Kind of question | Tool | Questions | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| declarations | skybox, by name | 18 | 7 | 4 | 0 | 3 | 4 | 0 | 0 |
-| declarations | skybox, by place | 18 | 1 | 0 | 0 | 0 | 17 | 0 | 0 |
-| declarations | codebase-memory-mcp | 18 | 6 | 1 | 0 | 4 | 7 | 0 | 0 |
-| declarations | name matcher | 18 | 4 | 3 | 0 | 2 | 9 | 0 | 0 |
-| declarations | language server | 18 | 7 | 1 | 0 | 0 | 10 | 0 | 0 |
-| references | skybox | 7 | 1 | 0 | 3 | 0 | 3 | 0 | 0 |
-| references | language server | 7 | 3 | 0 | 3 | 0 | 1 | 0 | 0 |
-| implementation | skybox | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
-| implementation | language server | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
-| call_hierarchy (recall-only) | skybox | 5 | 4 | 0 | 0 | 1 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | language server | 5 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
-| hover (recall-only) | skybox | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 0 |
-| hover (recall-only) | language server | 4 | 1 | 0 | 0 | 3 | 0 | 0 | 0 |
-
-</details>
-
-<details><summary>gin</summary>
-
-| Kind of question | Tool | Questions | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| declarations | skybox, by name | 18 | 6 | 11 | 0 | 0 | 1 | 0 | 0 |
-| declarations | skybox, by place | 18 | 13 | 0 | 0 | 0 | 5 | 0 | 0 |
-| declarations | codebase-memory-mcp | 18 | 6 | 6 | 0 | 6 | 0 | 0 | 0 |
-| declarations | name matcher | 18 | 6 | 12 | 0 | 0 | 0 | 0 | 0 |
-| declarations | language server | 18 | 18 | 0 | 0 | 0 | 0 | 0 | 0 |
-| references | skybox | 6 | 1 | 0 | 3 | 0 | 2 | 0 | 0 |
-| references | language server | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
-| implementation | skybox | 4 | 2 | 0 | 1 | 0 | 1 | 0 | 0 |
-| implementation | language server | 4 | 3 | 1 | 0 | 0 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | skybox | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | language server | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| hover (recall-only) | skybox | 4 | 3 | 0 | 0 | 1 | 0 | 0 | 0 |
-| hover (recall-only) | language server | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-
-</details>
-
-<details><summary>django</summary>
-
-| Kind of question | Tool | Questions | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| declarations | skybox, by name | 19 | 5 | 11 | 0 | 1 | 2 | 0 | 0 |
-| declarations | skybox, by place | 19 | 3 | 0 | 0 | 0 | 16 | 0 | 0 |
-| declarations | codebase-memory-mcp | 19 | 6 | 11 | 0 | 1 | 1 | 0 | 0 |
-| declarations | name matcher | 19 | 6 | 12 | 0 | 0 | 1 | 0 | 0 |
-| declarations | language server | 19 | 13 | 0 | 0 | 0 | 6 | 0 | 0 |
-| references | skybox | 7 | 1 | 0 | 1 | 0 | 5 | 0 | 0 |
-| references | language server | 7 | 5 | 0 | 2 | 0 | 0 | 0 | 0 |
-| implementation | skybox | 4 | 2 | 0 | 1 | 0 | 1 | 0 | 0 |
-| call_hierarchy (recall-only) | skybox | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | language server | 5 | 4 | 0 | 1 | 0 | 0 | 0 | 0 |
-| hover (recall-only) | skybox | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 0 |
-| hover (recall-only) | language server | 4 | 2 | 0 | 0 | 2 | 0 | 0 | 0 |
-
-</details>
-
-<details><summary>laravel</summary>
-
-| Kind of question | Tool | Questions | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| declarations | skybox, by name | 16 | 2 | 10 | 0 | 3 | 1 | 0 | 0 |
-| declarations | skybox, by place | 16 | 5 | 0 | 0 | 1 | 10 | 0 | 0 |
-| declarations | codebase-memory-mcp | 16 | 2 | 10 | 0 | 2 | 1 | 0 | 1 |
-| declarations | name matcher | 16 | 2 | 11 | 0 | 2 | 1 | 0 | 0 |
-| declarations | language server | 16 | 9 | 0 | 0 | 4 | 3 | 0 | 0 |
-| references | skybox | 5 | 1 | 0 | 2 | 0 | 2 | 0 | 0 |
-| references | language server | 5 | 1 | 1 | 3 | 0 | 0 | 0 | 0 |
-| implementation | skybox | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| implementation | language server | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | skybox | 4 | 3 | 0 | 1 | 0 | 0 | 0 | 0 |
-| hover (recall-only) | skybox | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| hover (recall-only) | language server | 4 | 2 | 0 | 0 | 2 | 0 | 0 | 0 |
-| multi-parent | skybox | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-
-</details>
-
-<details><summary>nest</summary>
-
-| Kind of question | Tool | Questions | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| declarations | skybox, by name | 18 | 6 | 7 | 0 | 5 | 0 | 0 | 0 |
-| declarations | skybox, by place | 18 | 10 | 0 | 0 | 1 | 7 | 0 | 0 |
-| declarations | codebase-memory-mcp | 18 | 6 | 9 | 0 | 2 | 1 | 0 | 0 |
-| declarations | name matcher | 18 | 7 | 10 | 0 | 1 | 0 | 0 | 0 |
-| declarations | language server | 18 | 16 | 1 | 0 | 0 | 1 | 0 | 0 |
-| references | skybox | 6 | 0 | 0 | 6 | 0 | 0 | 0 | 0 |
-| references | language server | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
-| implementation | skybox | 5 | 3 | 0 | 0 | 0 | 2 | 0 | 0 |
-| implementation | language server | 5 | 3 | 0 | 0 | 0 | 2 | 0 | 0 |
-| call_hierarchy (recall-only) | skybox | 4 | 3 | 0 | 0 | 1 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | language server | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| hover (recall-only) | skybox | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 0 |
-| hover (recall-only) | language server | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| multi-parent | skybox | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-
-</details>
-
-<details><summary>actix-web</summary>
-
-| Kind of question | Tool | Questions | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| declarations | skybox, by name | 20 | 6 | 12 | 0 | 2 | 0 | 0 | 0 |
-| declarations | skybox, by place | 20 | 9 | 0 | 0 | 0 | 11 | 0 | 0 |
-| declarations | codebase-memory-mcp | 20 | 7 | 12 | 0 | 1 | 0 | 0 | 0 |
-| declarations | name matcher | 20 | 7 | 12 | 0 | 1 | 0 | 0 | 0 |
-| declarations | language server | 20 | 20 | 0 | 0 | 0 | 0 | 0 | 0 |
-| references | skybox | 5 | 1 | 0 | 3 | 1 | 0 | 0 | 0 |
-| references | language server | 5 | 2 | 2 | 0 | 0 | 1 | 0 | 0 |
-| implementation | skybox | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 0 |
-| implementation | language server | 4 | 3 | 0 | 1 | 0 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | skybox | 5 | 4 | 0 | 0 | 0 | 1 | 0 | 0 |
-| call_hierarchy (recall-only) | language server | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| hover (recall-only) | skybox | 4 | 2 | 0 | 0 | 1 | 1 | 0 | 0 |
-| hover (recall-only) | language server | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-
-</details>
-
-<details><summary>laravel-rust-demo</summary>
-
-| Kind of question | Tool | Questions | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| declarations | skybox, by name | 23 | 11 | 12 | 0 | 0 | 0 | 0 | 0 |
-| declarations | skybox, by place | 23 | 8 | 0 | 0 | 0 | 15 | 0 | 0 |
-| declarations | codebase-memory-mcp | 23 | 7 | 16 | 0 | 0 | 0 | 0 | 0 |
-| declarations | name matcher | 23 | 9 | 14 | 0 | 0 | 0 | 0 | 0 |
-| declarations | language server | 23 | 23 | 0 | 0 | 0 | 0 | 0 | 0 |
-| references | skybox | 6 | 0 | 0 | 6 | 0 | 0 | 0 | 0 |
-| references | language server | 6 | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
-| implementation | skybox | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
-| implementation | language server | 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | skybox | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | language server | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| hover (recall-only) | skybox | 4 | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
-| hover (recall-only) | language server | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-
-</details>
-
-<details><summary>koel</summary>
-
-| Kind of question | Tool | Questions | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| declarations | skybox, by name | 53 | 5 | 7 | 0 | 12 | 28 | 1 | 0 |
-| declarations | skybox, by place | 53 | 4 | 0 | 0 | 0 | 49 | 0 | 0 |
-| declarations | codebase-memory-mcp | 53 | 9 | 9 | 0 | 19 | 15 | 1 | 0 |
-| declarations | name matcher | 53 | 11 | 9 | 0 | 17 | 16 | 0 | 0 |
-| declarations | language server | 53 | 33 | 1 | 0 | 9 | 10 | 0 | 0 |
-| references | skybox | 20 | 1 | 0 | 2 | 0 | 17 | 0 | 0 |
-| references | language server | 20 | 16 | 0 | 2 | 0 | 2 | 0 | 0 |
-| implementation | skybox | 3 | 1 | 0 | 0 | 0 | 2 | 0 | 0 |
-| implementation | language server | 3 | 2 | 1 | 0 | 0 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | skybox | 5 | 3 | 0 | 1 | 1 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | language server | 5 | 3 | 0 | 1 | 0 | 1 | 0 | 0 |
-| hover (recall-only) | skybox | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 0 |
-| hover (recall-only) | language server | 4 | 3 | 0 | 0 | 1 | 0 | 0 | 0 |
-
-</details>
-
-<details><summary>mybatis</summary>
-
-| Kind of question | Tool | Questions | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| declarations | skybox, by name | 63 | 7 | 21 | 0 | 16 | 19 | 0 | 0 |
-| declarations | skybox, by place | 63 | 2 | 0 | 0 | 2 | 59 | 0 | 0 |
-| declarations | codebase-memory-mcp | 63 | 8 | 17 | 0 | 30 | 8 | 0 | 0 |
-| declarations | name matcher | 63 | 10 | 41 | 0 | 5 | 7 | 0 | 0 |
-| declarations | language server | 63 | 54 | 0 | 0 | 0 | 9 | 0 | 0 |
-| references | skybox | 12 | 2 | 1 | 1 | 1 | 7 | 0 | 0 |
-| references | language server | 12 | 11 | 1 | 0 | 0 | 0 | 0 | 0 |
-| implementation | skybox | 11 | 5 | 0 | 2 | 0 | 4 | 0 | 0 |
-| implementation | language server | 11 | 10 | 0 | 1 | 0 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | skybox | 5 | 3 | 0 | 2 | 0 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | language server | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| hover (recall-only) | skybox | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 0 |
-| hover (recall-only) | language server | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| multi-parent | skybox | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| multi-parent | language server | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-
-</details>
-
-<details><summary>petclinic</summary>
-
-| Kind of question | Tool | Questions | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| declarations | skybox, by name | 16 | 8 | 2 | 0 | 0 | 0 | 6 | 0 |
-| declarations | skybox, by place | 16 | 5 | 0 | 0 | 0 | 11 | 0 | 0 |
-| declarations | codebase-memory-mcp | 16 | 5 | 2 | 0 | 3 | 0 | 6 | 0 |
-| declarations | name matcher | 16 | 8 | 2 | 0 | 0 | 6 | 0 | 0 |
-| declarations | language server | 16 | 10 | 0 | 0 | 0 | 6 | 0 | 0 |
-| references | skybox | 9 | 2 | 0 | 2 | 2 | 3 | 0 | 0 |
-| references | language server | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
-| implementation | skybox | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| implementation | language server | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | skybox | 5 | 2 | 0 | 3 | 0 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | language server | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| hover (recall-only) | skybox | 5 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
-| hover (recall-only) | language server | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| multi-parent | skybox | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| multi-parent | language server | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-
-</details>
-
-<details><summary>soybean-admin</summary>
-
-| Kind of question | Tool | Questions | right | right among others | some of them | other place only | nothing | not asked | error |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| declarations | skybox, by name | 17 | 5 | 1 | 0 | 2 | 9 | 0 | 0 |
-| declarations | skybox, by place | 17 | 0 | 0 | 0 | 0 | 17 | 0 | 0 |
-| declarations | codebase-memory-mcp | 17 | 2 | 5 | 0 | 4 | 6 | 0 | 0 |
-| declarations | name matcher | 17 | 5 | 3 | 0 | 2 | 7 | 0 | 0 |
-| declarations | language server | 17 | 9 | 0 | 0 | 5 | 3 | 0 | 0 |
-| references | skybox | 14 | 0 | 0 | 3 | 0 | 11 | 0 | 0 |
-| references | language server | 14 | 7 | 0 | 6 | 0 | 1 | 0 | 0 |
-| implementation | skybox | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
-| implementation | language server | 2 | 0 | 1 | 1 | 0 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | skybox | 4 | 3 | 0 | 1 | 0 | 0 | 0 | 0 |
-| call_hierarchy (recall-only) | language server | 4 | 1 | 0 | 2 | 0 | 1 | 0 | 0 |
-| hover (recall-only) | skybox | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 0 |
-| hover (recall-only) | language server | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
-
-</details>

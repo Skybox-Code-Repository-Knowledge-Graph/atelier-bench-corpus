@@ -1,14 +1,17 @@
 #!/usr/bin/env node
-// Make the results of one score-tools run: bench/results/<version>.json, small and committed, and the
-// page bench/results/README.md.
+// Make the results of one score-tools run: bench/results/<version>.json with every verdict, small and
+// committed, the page bench/results/README.md, and <version>.md with every set in full.
 //
 //   node bench/results/make.mjs --artifacts <dir> --version 0.12.1 --run 51649269797 --commit <sha>
-//   node bench/results/make.mjs --page bench/results/0.12.1.json        # the page again, from the JSON alone
+//   node bench/results/make.mjs --page bench/results/0.12.1.json        # both pages again, from the JSON alone
 //
 // <dir> holds one directory per artifact, as "gh run download" and actions/download-artifact lay them
 // out. Of each only <artifact>/<artifact>.report.json is read: the skybox jobs keep the report of a
 // baseline version in the same directory, and reading every report there would mix two versions. As a
 // second guard every skybox report must be of --version. --out <dir> writes somewhere else than here.
+//
+// The reports of a run before issue #291 state no outcome. Score that run's answers again first, with
+// bench/score/score.mjs --format json, each into the place of its report: 0.12.0 and 0.12.1 were made so.
 //
 // Exit 2, with one line on stderr, when the input cannot be used. A report that is not there is no
 // error: it is listed in the JSON and on the page. Node built-ins only, run from anywhere.
@@ -23,7 +26,8 @@ import { isHeldOut } from "../real/held-out.mjs";
 import { LANES } from "../score/lib/plan.mjs";
 import { byCodeUnit, readJson, reportProblem } from "../score/lib/report.mjs";
 import { OUTCOMES } from "../score/lib/score.mjs";
-import { renderPage } from "./page.mjs";
+import { decode, encode, serialize } from "./data.mjs";
+import { renderFull, renderPage } from "./page.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const VERSION = /^\d+\.\d+\.\d+$/;
@@ -88,7 +92,7 @@ export function collect({ artifacts, version, run, commit }) {
                 // The report of a place run lists the surfaces that protocol does not ask as UNANSWERED.
                 // They are asked in the run by name, and are no part of this one.
                 if (key !== "skybox-by-place" || result.protocol === "place") {
-                    task[key] = [result.protocol, result.verdict, result.outcome];
+                    task[key] = { protocol: result.protocol, verdict: result.verdict, outcome: result.outcome };
                 }
             }
         }
@@ -117,8 +121,8 @@ function mismatch(report, { tool, version, name }) {
 }
 
 /**
- * What a skybox version changed against the one before it: every task whose verdict or outcome differs,
- * per set and way of asking. A task whose rule, class or protocol differs, or that one side does not
+ * What a skybox version changed against the one before it: every task whose outcome differs, per set and
+ * way of asking. An outcome says the verdict, but for the two verdicts of a task that was not asked. A task whose rule, class or protocol differs, or that one side does not
  * have, was changed by the key or the adapter and is counted apart.
  */
 export function changesSince(before, after) {
@@ -133,13 +137,13 @@ export function changesSince(before, after) {
                 if (left === undefined && right === undefined) {
                     continue;
                 }
-                if (left === undefined || right === undefined || was[id].rule !== now[id].rule || was[id].class !== now[id].class || left[0] !== right[0]) {
+                if (left === undefined || right === undefined || was[id].rule !== now[id].rule || was[id].class !== now[id].class || (was[id].rule !== undefined && left.protocol !== right.protocol)) {
                     notCompared += 1;
                     continue;
                 }
                 compared += 1;
-                if (left[1] !== right[1] || left[2] !== right[2]) {
-                    changes.push({ run: key, set, id, before: left.slice(1), after: right.slice(1) });
+                if (left.outcome !== right.outcome) {
+                    changes.push({ run: key, set, id, before: left.outcome, after: right.outcome });
                 }
             }
         }
@@ -156,20 +160,12 @@ function resultsBefore(version) {
         .map((name) => name.slice(0, -5))
         .filter((name) => compare(name, version) < 0)
         .sort(compare);
-    return earlier.length === 0 ? null : JSON.parse(readFileSync(join(HERE, `${earlier.at(-1)}.json`), "utf8"));
+    return earlier.length === 0 ? null : decode(JSON.parse(readFileSync(join(HERE, `${earlier.at(-1)}.json`), "utf8")));
 }
 
-/** JSON with one line per task: levels of objects are opened, what lies deeper stays on its line. */
-export function serialize(value, levels = 4, indent = "") {
-    if (levels === 0 || value === null || typeof value !== "object" || Object.keys(value).length === 0) {
-        return JSON.stringify(value);
-    }
-    const inner = `${indent}  `;
-    const rows = Array.isArray(value)
-        ? value.map((item) => `${inner}${JSON.stringify(item)}`)
-        : Object.entries(value).map(([key, item]) => `${inner}${JSON.stringify(key)}: ${serialize(item, levels - 1, inner)}`);
-    const [open, close] = Array.isArray(value) ? "[]" : "{}";
-    return `${open}\n${rows.join(",\n")}\n${indent}${close}`;
+function writePages(out, doc) {
+    writeFileSync(join(out, "README.md"), renderPage(doc));
+    writeFileSync(join(out, `${doc.skybox}.md`), renderFull(doc));
 }
 
 function main(args) {
@@ -189,7 +185,7 @@ function main(args) {
             return fail(read.problem);
         }
         mkdirSync(out, { recursive: true });
-        writeFileSync(join(out, "README.md"), renderPage(read.value));
+        writePages(out, decode(read.value));
         return 0;
     }
 
@@ -202,9 +198,13 @@ function main(args) {
     }
     const before = resultsBefore(doc.skybox);
     doc.since = before === null ? null : changesSince(before, doc);
+    const encoded = encode(doc, Object.keys(RUNS));
+    if (encoded.problem) {
+        return fail(encoded.problem);
+    }
     mkdirSync(out, { recursive: true });
-    writeFileSync(join(out, `${doc.skybox}.json`), `${serialize(doc)}\n`);
-    writeFileSync(join(out, "README.md"), renderPage(doc));
+    writeFileSync(join(out, `${doc.skybox}.json`), `${serialize(encoded.committed)}\n`);
+    writePages(out, doc);
     return 0;
 }
 

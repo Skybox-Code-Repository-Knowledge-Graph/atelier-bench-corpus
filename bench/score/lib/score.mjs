@@ -14,7 +14,7 @@ export const VERDICTS = ["PASS", "FAIL", "UNSUPPORTED", "UNANSWERED", "ERROR", "
 export const OUTCOMES = ["right", "among_others", "some", "elsewhere", "nothing", "not_asked", "error", "not_scored"];
 
 // The outcome of a verdict that judged no answer.
-const UNJUDGED = { UNSUPPORTED: "not_asked", UNANSWERED: "not_asked", ERROR: "error", UNSCORABLE: "not_scored", UNRESOLVED: "not_scored" };
+export const UNJUDGED = { UNSUPPORTED: "not_asked", UNANSWERED: "not_asked", ERROR: "error", UNSCORABLE: "not_scored", UNRESOLVED: "not_scored" };
 
 const STATUSES = new Set(["answered", "unsupported", "error"]);
 const SCOPES = new Set(["repo", "lane"]);
