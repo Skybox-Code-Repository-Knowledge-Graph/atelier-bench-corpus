@@ -10,6 +10,12 @@ import { FILE_LEVEL_SURFACES } from "./symbol.mjs";
 
 export const VERDICTS = ["PASS", "FAIL", "UNSUPPORTED", "UNANSWERED", "ERROR", "UNSCORABLE", "UNRESOLVED"];
 
+// What came back, beside the verdict (README.md, "Outcomes"). The first five are of a judged answer.
+export const OUTCOMES = ["right", "among_others", "some", "elsewhere", "nothing", "not_asked", "error", "not_scored"];
+
+// The outcome of a verdict that judged no answer.
+const UNJUDGED = { UNSUPPORTED: "not_asked", UNANSWERED: "not_asked", ERROR: "error", UNSCORABLE: "not_scored", UNRESOLVED: "not_scored" };
+
 const STATUSES = new Set(["answered", "unsupported", "error"]);
 const SCOPES = new Set(["repo", "lane"]);
 
@@ -234,7 +240,27 @@ function checkExclusions(plan, answer, locations, context, reasons, notes) {
     }
 }
 
-/** Score one task. Returns { verdict, detail, rule, class, notScored, notes }. */
+/**
+ * The outcome of a judged answer: `returned` results came back, and `found` of the `wanted` entries the
+ * key requires are among them.
+ */
+function judgedOutcome(passed, { returned, found, wanted }) {
+    if (passed) {
+        return "right";
+    }
+    if (returned === 0) {
+        return "nothing";
+    }
+    if (found === 0) {
+        return "elsewhere";
+    }
+    return found < wanted ? "some" : "among_others";
+}
+
+/**
+ * Score one task. Returns { verdict, detail, rule, class, notScored, notes, outcome }; `outcome` only
+ * when an answer was judged (scoreLane fills in the others).
+ */
 export function scoreTask(task, answer, context) {
     const plan = planTask(task, context.lane);
     if (!plan.scorable) {
@@ -298,9 +324,12 @@ export function scoreTask(task, answer, context) {
 
     const reasons = [];
     const notes = [];
-    const finish = () => (reasons.length === 0
-        ? { ...base, verdict: "PASS", notes }
-        : { ...base, verdict: "FAIL", detail: reasons.join("; "), notes });
+    const finish = (counts) => {
+        const outcome = judgedOutcome(reasons.length === 0, counts);
+        return reasons.length === 0
+            ? { ...base, verdict: "PASS", notes, outcome }
+            : { ...base, verdict: "FAIL", detail: reasons.join("; "), notes, outcome };
+    };
 
     if (plan.check === "names") {
         // Exact: the identifiers the file declares, as a multiset. A name declared twice is returned
@@ -329,7 +358,8 @@ export function scoreTask(task, answer, context) {
                 reasons.push(`${extra.length} name(s) beyond the file's symbols, first ${JSON.stringify(extra[0])}`);
             }
         }
-        return finish();
+        const total = named(plan.symbols).length;
+        return finish({ returned: returned.length, found: total - missing.length, wanted: total });
     }
 
     if (plan.check === "contains") {
@@ -339,7 +369,7 @@ export function scoreTask(task, answer, context) {
         } else if (!text.includes(plan.contains)) {
             reasons.push(`text does not contain ${JSON.stringify(plan.contains)}`);
         }
-        return finish();
+        return finish({ returned: text === "" ? 0 : 1, found: text.includes(plan.contains) ? 1 : 0, wanted: 1 });
     }
 
     if (plan.check === "callees" || plan.check === "callers") {
@@ -354,7 +384,7 @@ export function scoreTask(task, answer, context) {
         }
         const unlisted = read.locations.filter((location) => !needed.resolved.some((entry) => matches(location, entry)));
         checkExclusions(plan, answer, unlisted, context, reasons, notes);
-        return finish();
+        return finish({ returned: read.locations.length + unlocated, found: needed.resolved.length - missing.length, wanted: needed.resolved.length });
     }
 
     if (plan.check === "parse") {
@@ -370,7 +400,7 @@ export function scoreTask(task, answer, context) {
         } else if (forFile.length === 0) {
             reasons.push(`${errors.length} parse error(s) reported, none for ${plan.file}`);
         }
-        return finish();
+        return finish({ returned: errors.length, found: forFile.length > 0 ? 1 : 0, wanted: 1 });
     }
 
     if (plan.check === "twoSided") {
@@ -396,7 +426,7 @@ export function scoreTask(task, answer, context) {
         }
         const others = read.locations.filter((location) => !isDeclaration(location, expected));
         checkExclusions(plan, answer, others, context, reasons, notes);
-        return finish();
+        return finish({ returned: read.locations.length + unlocated, found: others.length < read.locations.length ? 1 : 0, wanted: 1 });
     }
 
     if (plan.check === "sites") {
@@ -426,7 +456,7 @@ export function scoreTask(task, answer, context) {
             reasons.push(`${unlocated} result(s) without a file and line`);
         }
         checkExclusions(plan, answer, extra, context, reasons, notes);
-        return finish();
+        return finish({ returned: read.locations.length + unlocated, found: required.size - missing.length, wanted: required.size });
     }
 
     // The target and each known site are matched by their line. A range stands for its first line:
@@ -453,7 +483,11 @@ export function scoreTask(task, answer, context) {
 
     // A known site is listed by the key itself, so it is never an excluded hit.
     checkExclusions(plan, answer, read.locations.filter((location) => !isKnownSite(location)), context, reasons, notes);
-    return finish();
+    return finish({
+        returned: read.locations.length + unlocated,
+        found: read.locations.some((location) => isTarget(location, expected)) ? 1 : 0,
+        wanted: 1,
+    });
 }
 
 /** Score every task of a lane. `root` is the lane directory, `lane` its name in the repository. */
@@ -466,11 +500,17 @@ export function scoreLane({ root, lane, tasks, answersDoc }) {
         // Every adapter asks by `from.symbol`. A task that states none cannot be asked honestly:
         // its lane is not annotated yet, or it is a misfit. A null symbol is a statement, and is scored.
         const asked = FILE_LEVEL_SURFACES.has(task.surface) || (task.from && Object.hasOwn(task.from, "symbol"));
-        const outcome = asked
+        const scored = asked
             ? scoreTask(task, answer, context)
             : { verdict: "UNSCORABLE", detail: "task states no from.symbol" };
         const kind = typeof task.expect?.kind === "string" ? task.expect.kind : null;
-        results.push({ id: task.id, surface: task.surface, protocol: protocolOf(answersDoc, task.surface, kind), ...outcome });
+        results.push({
+            id: task.id,
+            surface: task.surface,
+            protocol: protocolOf(answersDoc, task.surface, kind),
+            ...scored,
+            outcome: scored.outcome ?? UNJUDGED[scored.verdict],
+        });
     }
 
     // An answer for an id the lane does not have is reported: a renamed id must not look UNANSWERED.
