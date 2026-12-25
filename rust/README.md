@@ -215,7 +215,7 @@ Box B.1 for this lane: closed. Every id above is mapped, and `parse-negative-unc
 
 ## Indexer surface (box E)
 
-The tools under test are skybox at the version `.github/workflows/score-tools.yml` pins (ruling R1);
+The tools under test are skybox at the version `bench/TOOL-SURFACE.md` pins (ruling R1);
 for Rust its published framework extractors are "Axum routes, Reqwest HTTP" (ruling R2,
 `bench/TOOL-SURFACE.md`).
 
