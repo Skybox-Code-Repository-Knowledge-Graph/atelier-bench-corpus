@@ -17,15 +17,16 @@ read to fill it.
 "Scored by" cell must exist in that lane's `bench/tasks.json`, every quote must be text of that
 lane's README, the quoted list below and each lane's rows must equal the list `check-matrix.mjs`
 pins for the version (`SKYBOX_EXTRACTORS`), each row must carry the class the Classes table below
-gives its extractor, and the pinned version must equal the one `score-tools.yml` installs. A lane
-that renames or retires a task id named here updates its row in the same pull request. Each lane
-edits only its own section, so the lanes' pull requests do not conflict here.
+gives its extractor, and the pinned version must be the one that list was read from, which the
+command below fetches. A lane that renames or retires a task id named here updates its row in the
+same pull request. Each lane edits only its own section, so the lanes' pull requests do not conflict
+here.
 
 ## Scope (ruling R1)
 
 The tool under test for section E is skybox, the npm package `@skylence-ai/skybox`, at the version
-`.github/workflows/score-tools.yml` installs by default
-(`SKYBOX_VERSION: ${{ inputs.skybox_version || '0.9.0' }}`):
+whose list the lanes are graded against. The `score-tools` workflow scores later versions too, and its
+weekly run the latest one; this pin does not follow it:
 
 Pinned version: `0.9.0`
 

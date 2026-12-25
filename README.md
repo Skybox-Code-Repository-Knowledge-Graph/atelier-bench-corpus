@@ -87,6 +87,8 @@ format, and the scorer only reads that file and the answer key. The format, the 
 rules this version scores are in [`bench/score/README.md`](bench/score/README.md). The scorer's own
 checks run in the `score` workflow, which is separate from the corpus checks above.
 
+[`bench/results/README.md`](bench/results/README.md) shows how the tools stand on the corpus, as of skybox 0.12.2.
+
 [`bench/README.md`](bench/README.md) lists what lies under `bench/` and says how a defect found in a tool
 becomes a task.
 

@@ -25,8 +25,8 @@
 //    (what checklist section E is graded against) names only task ids its lanes have, quotes only
 //    text its lanes' READMEs have (a gap quote that names the extractor and says gap, a server
 //    source that names the server and its version), lists each lane's extractors as
-//    SKYBOX_EXTRACTORS pins them, each in the class its own R3 table gives it, and pins the skybox
-//    version score-tools.yml installs (issue #223). Where git is asked (tracked files, the `text`
+//    SKYBOX_EXTRACTORS pins them, each in the class its own R3 table gives it, and names the skybox
+//    version that list was read from (issue #223). Where git is asked (tracked files, the `text`
 //    attribute), it is asked about the checked tree only, whatever repository the caller exports.
 // 1. For each lane in matrix.json's `lanes`, runs its verifier from the lane directory and
 //    requires exit 0.
@@ -60,14 +60,14 @@ const TASK_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // The surfaces whose answer is an `implementations` list (listCountProblem).
 const LIST_SURFACES = new Set(["implementation", "cardinality", "multi-parent"]);
 const TOOL_SURFACE_PATH = join(REPO_ROOT, "bench", "TOOL-SURFACE.md");
-const SCORE_TOOLS_PATH = join(REPO_ROOT, ".github", "workflows", "score-tools.yml");
 // The language each lane is written in, as bench/TOOL-SURFACE.md's quoted list names it.
 const LANE_LANGUAGES = { php: "PHP", rust: "Rust", typescript: "TypeScript", javascript: "JavaScript", python: "Python", go: "Go" };
 const EXTRACTOR_CLASSES = new Set(["route parser", "ORM, schema or serialization", "other"]);
 // The framework extractors the README packed in `@skylence-ai/skybox@<version>` lists for each lane's
 // language (section "Supported languages", column "Framework extractors"; ruling R2), pinned with
 // that version. bench/TOOL-SURFACE.md quotes them and gives the commands that print that README; a
-// version bump re-runs them and updates both this constant and the file.
+// version bump re-runs them and updates both this constant and the file. The pin is of this list alone:
+// the version score-tools.yml scores moves without it (issue #291).
 const SKYBOX_EXTRACTORS = {
     version: "0.9.0",
     Rust: ["Axum routes", "Reqwest HTTP"],
@@ -256,7 +256,8 @@ function staticProblem(lanes) {
 /**
  * bench/TOOL-SURFACE.md cannot rot (issue #223, checklist section E):
  *   - it has exactly one `Pinned version:` line outside a code block, the skybox version
- *     .github/workflows/score-tools.yml installs and SKYBOX_EXTRACTORS pins;
+ *     SKYBOX_EXTRACTORS pins, and its one `npm pack` command, which prints the README the list was
+ *     read from, fetches that version;
  *   - its quoted extractor list for each lane's language equals SKYBOX_EXTRACTORS, and each lane's
  *     coverage table ("### <lane>" under "## Per-lane coverage") has one row per extractor of that
  *     list, in that order. Both are the FIRST table of their section (markdownTables reads no
@@ -285,21 +286,20 @@ function toolSurfaceProblem(lanes) {
     if (!existsSync(TOOL_SURFACE_PATH)) {
         return `${where} is missing: checklist section E is graded against it`;
     }
-    const tables = markdownTables(readFileSync(TOOL_SURFACE_PATH, "utf8"));
+    const surface = readFileSync(TOOL_SURFACE_PATH, "utf8");
+    const tables = markdownTables(surface);
 
     const pinLines = [...tables.values()].flatMap((section) => section.lines).filter((line) => line.startsWith("Pinned version:"));
     if (pinLines.length !== 1) {
         return `${where}: needs exactly one "Pinned version:" line outside a code block (${pinLines.length} found)`;
     }
     const pinned = /^Pinned version: `(\d+\.\d+\.\d+)`$/.exec(pinLines[0])?.[1];
-    const installed = existsSync(SCORE_TOOLS_PATH)
-        ? /inputs\.skybox_version \|\| '(\d+\.\d+\.\d+)'/.exec(readFileSync(SCORE_TOOLS_PATH, "utf8"))?.[1]
-        : undefined;
-    if (pinned === undefined || pinned !== installed) {
-        return `${where}: pinned version ${pinned ?? "(no \"Pinned version: `x.y.z`\" line)"} is not the one ${relative(SCORE_TOOLS_PATH)} installs (${installed ?? "none found"}); read the README packed in that version (${where} gives the commands) and update the file`;
+    if (pinned !== SKYBOX_EXTRACTORS.version) {
+        return `${where}: pinned version ${pinned ?? "(no \"Pinned version: `x.y.z`\" line)"}, but SKYBOX_EXTRACTORS in bench/check-matrix.mjs is the list of ${SKYBOX_EXTRACTORS.version}; read the README packed in the version you mean (${where} gives the commands) and update both`;
     }
-    if (installed !== SKYBOX_EXTRACTORS.version) {
-        return `${where}: ${relative(SCORE_TOOLS_PATH)} installs skybox ${installed}, but SKYBOX_EXTRACTORS in bench/check-matrix.mjs is the list of ${SKYBOX_EXTRACTORS.version}; read the README packed in ${installed} (${where} gives the commands) and update both`;
+    const packed = [...surface.matchAll(/^npm pack @skylence-ai\/skybox@(\S+)$/gm)].map(([, version]) => version);
+    if (packed.length !== 1 || packed[0] !== pinned) {
+        return `${where}: needs one "npm pack @skylence-ai/skybox@${pinned}" line, the command that prints the README of the pinned version (found: ${packed.join(", ") || "none"})`;
     }
 
     // A section's first table is the only one read (markdownTables), so it must be the table this

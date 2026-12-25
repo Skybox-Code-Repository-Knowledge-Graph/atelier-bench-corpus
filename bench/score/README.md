@@ -151,6 +151,40 @@ many were not asked. The per-surface table has no total row, since it would add 
 recall-only verdicts. The lines are separate measures and are never summed: an exact pass under one protocol does not mean what it means under another, and a
 recall-only pass means less than either. The JSON report carries them as `summary.columns`.
 
+## Outcomes
+
+A `FAIL` does not say how far off an answer was. The JSON report gives every task an `outcome` beside its
+`verdict`: what came back. It is counted from the answer and the key, never read from the reason, and it
+changes no verdict. The text report does not print it.
+
+| Outcome | Meaning |
+| --- | --- |
+| `right` | The verdict is `PASS` |
+| `among_others` | Everything the key requires came back, with more than the key allows: another location, a result without a file and line, or something `must_not_include` names |
+| `some` | A part of what the key requires came back, and a part did not. Only a key that requires two or more entries can have it |
+| `elsewhere` | Something came back, and nothing of what the key requires is in it. A result without a file and line counts as something |
+| `nothing` | The answer is empty |
+| `not_asked` | `UNSUPPORTED` (the tool cannot be asked) or `UNANSWERED` (the adapter did not ask). The verdict says which |
+| `error` | The verdict is `ERROR` |
+| `not_scored` | `UNSCORABLE` or `UNRESOLVED`: the key or the checkout, not the tool |
+
+What the key requires depends on the question:
+
+- **One place** (`definition`, `resolution`, `import-precision`, except the rules that want every declaration of
+  a name): the target. `among_others` then reads: the right place is among those returned.
+- **A list** (`references`, `implementation`, `cardinality`, `multi-parent`, and those declaration rules):
+  every site or declaration. `among_others` is all of them and more, `some` is part of them with or without
+  more, `elsewhere` is none of them. Where the key requires an empty list, any answer that is not empty is
+  `elsewhere`. A line the rule holds neutral is not one of them.
+- **`call_hierarchy`**: every listed caller or callee. Others beside them are allowed, so `among_others` means
+  that an excluded one came back.
+- **`direction`, asked both ways**: the candidate, in the direction asked. `among_others` means that it also came
+  back in the opposite direction, that the opposite direction was not asked, or that an excluded one came back.
+  An answer with nothing in the direction asked is `nothing`, also when the opposite direction is filled.
+- **`document_symbol`**: every name of the file.
+- **`hover`**: the text; one without the string is `elsewhere`. **`parse-negative`, `diagnostics`**: a failure
+  reported for the asked file; one for other files only is `elsewhere`.
+
 ## Rules in this version
 
 Semantics come from the rule table in `lib/plan.mjs`, never from the shape of an `expect` block:

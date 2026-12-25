@@ -12,6 +12,7 @@ What scores a tool against the lanes, and the rule by which a defect in a tool b
 | [`adapters/`](adapters/README.md) | Ask one tool the corpus's questions and write down its replies |
 | [`score/`](score/README.md) | Compare the replies with the key, compare two reports, list what a tool fails today |
 | [`real/`](real/README.md) | Tasks keyed by hand on pinned open-source repositories, each scored in its own column |
+| [`results/`](results/README.md) | How the tools stand: a page and the outcome of every task, per scored skybox version. Made by `results/make.mjs` from one `score-tools` run |
 
 The lanes' answer keys are in the lanes: `<lane>/bench/tasks.json`.
 

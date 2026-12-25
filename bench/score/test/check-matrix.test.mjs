@@ -757,7 +757,8 @@ const classOf = (extractor) => (["Eloquent", "SQLAlchemy", "Pydantic"].includes(
 // README by the tests that quote it.
 const PYTHON_GAP = "SQLAlchemy is a deliberate gap: the lane has no database layer, only Flask.";
 const GO_PIN = "The language server this lane's stack starts is gopls v0.24.0.";
-const installedVersion = (root) => /inputs\.skybox_version \|\| '(\d+\.\d+\.\d+)'/.exec(readFileSync(join(root, ".github", "workflows", "score-tools.yml"), "utf8"))[1];
+const PIN = /(const SKYBOX_EXTRACTORS = \{\n    version: ")(\d+\.\d+\.\d+)"/;
+const pinnedVersion = (root) => PIN.exec(readFileSync(join(root, "bench", "check-matrix.mjs"), "utf8"))[2];
 
 /**
  * Write a TOOL-SURFACE.md into the copy: each lane's first extractor is scored by the lane's first
@@ -767,7 +768,8 @@ const installedVersion = (root) => /inputs\.skybox_version \|\| '(\d+\.\d+\.\d+)
  */
 function writeSurface(root, edit = () => {}) {
     const model = {
-        versionLines: [`Pinned version: \`${installedVersion(root)}\``],
+        versionLines: [`Pinned version: \`${pinnedVersion(root)}\``],
+        command: `npm pack @skylence-ai/skybox@${pinnedVersion(root)}`,
         quoted: structuredClone(QUOTED),
         quotedBefore: [],
         classes: structuredClone(CLASSES),
@@ -783,7 +785,7 @@ function writeSurface(root, edit = () => {}) {
     };
     edit(model);
     const out = ["# Tool surface (test copy)", "", "## Scope (ruling R1)", "", ...model.versionLines, "", "## Framework extractors (ruling R2)", "",
-        "```", "npm pack (not run by this test)", "Pinned version: `0.0.1`", "```", "", ...model.quotedBefore,
+        "```", model.command, "Pinned version: `0.0.1`", "```", "", ...model.quotedBefore,
         "| Language | Framework extractors |", "| --- | --- |",
         ...Object.entries(model.quoted).map(([language, list]) => `| ${language} | ${list.join(", ")} |`), "",
         "## Classes (ruling R3)", "", ...model.classesBefore, "| Class | Extractors | What it obliges the lane to carry |", "| --- | --- | --- |",
@@ -959,10 +961,10 @@ test("guard: a deliberate gap names the extractor as a whole word and says it is
     }
 });
 
-test("guard: TOOL-SURFACE.md pins the version score-tools.yml installs, once, and quotes each pinned server", (t) => {
+test("guard: TOOL-SURFACE.md pins the version its list was read from, once, and quotes each pinned server", (t) => {
     assertRefused(t, (root) => writeSurface(root, (model) => {
         model.versionLines = ["Pinned version: `999.0.0`"];
-    }), /^matrix: FAIL bench\/TOOL-SURFACE\.md: pinned version 999\.0\.0 is not the one \.github\/workflows\/score-tools\.yml installs \(\d+\.\d+\.\d+\)/);
+    }), /^matrix: FAIL bench\/TOOL-SURFACE\.md: pinned version 999\.0\.0, but SKYBOX_EXTRACTORS in bench\/check-matrix\.mjs is the list of \d+\.\d+\.\d+;/);
     assertRefused(t, (root) => writeSurface(root, (model) => {
         model.versionLines = [model.versionLines[0].replaceAll("`", "")];
     }), /pinned version \(no "Pinned version: `x\.y\.z`" line\)/);
@@ -973,17 +975,26 @@ test("guard: TOOL-SURFACE.md pins the version score-tools.yml installs, once, an
     assertRefused(t, (root) => writeSurface(root, (model) => {
         model.versionLines = [];
     }), /needs exactly one "Pinned version:" line outside a code block \(0 found\)/);
-    // SKYBOX_EXTRACTORS is the list of ONE version: a workflow that installs another is refused even
-    // when the file's Pinned version follows the workflow.
-    assertRefused(t, (root) => {
-        const workflow = join(root, ".github", "workflows", "score-tools.yml");
-        const installed = installedVersion(root);
-        const [major, minor, patch] = installed.split(".").map(Number);
+    // SKYBOX_EXTRACTORS is the list of ONE version: moving its pin alone is refused, and so is moving it
+    // together with the file's Pinned version while the command still fetches the README of the old one.
+    const movePin = (root) => {
+        const script = join(root, "bench", "check-matrix.mjs");
+        const [major, minor, patch] = pinnedVersion(root).split(".").map(Number);
         const next = `${major}.${minor}.${patch + 1}`;
-        writeFileSync(workflow, readFileSync(workflow, "utf8").replace(`inputs.skybox_version || '${installed}'`, `inputs.skybox_version || '${next}'`));
-        assert.equal(installedVersion(root), next);
+        writeFileSync(script, readFileSync(script, "utf8").replace(PIN, (_, before) => `${before}${next}"`));
+        assert.equal(pinnedVersion(root), next);
+    };
+    assertRefused(t, (root) => {
         writeSurface(root);
-    }, /^matrix: FAIL bench\/TOOL-SURFACE\.md: \.github\/workflows\/score-tools\.yml installs skybox \d+\.\d+\.\d+, but SKYBOX_EXTRACTORS in bench\/check-matrix\.mjs is the list of \d+\.\d+\.\d+;/);
+        movePin(root);
+    }, /^matrix: FAIL bench\/TOOL-SURFACE\.md: pinned version \d+\.\d+\.\d+, but SKYBOX_EXTRACTORS in bench\/check-matrix\.mjs is the list of \d+\.\d+\.\d+;/);
+    assertRefused(t, (root) => {
+        const command = `npm pack @skylence-ai/skybox@${pinnedVersion(root)}`;
+        movePin(root);
+        writeSurface(root, (model) => {
+            model.command = command;
+        });
+    }, /^matrix: FAIL bench\/TOOL-SURFACE\.md: needs one "npm pack @skylence-ai\/skybox@\d+\.\d+\.\d+" line, the command that prints the README of the pinned version \(found: \d+\.\d+\.\d+\)/);
 
     const pinRefused = /go language server: name the server with its version, then end the line with ; source "<go\/README\.md text of 5 or more words that names that server and pins that version>"/;
     const withPinText = (server) => (root) => {

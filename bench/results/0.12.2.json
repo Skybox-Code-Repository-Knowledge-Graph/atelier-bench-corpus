@@ -1,0 +1,2467 @@
+{
+ "version": 1,
+ "skybox": "0.12.2",
+ "run": "51804024733",
+ "commit": "5f523a807a8598e082658a4d6f47cbafba05a538",
+ "missing": {},
+ "since": {
+  "skybox": "0.12.1",
+  "run": "51649269797",
+  "commit": "453fe5201c2fdfbd0e30646951421baff2af230a",
+  "compared": 2189,
+  "not_compared": {
+   "no_report": 0,
+   "changed": 0
+  },
+  "changes": []
+ },
+ "runs": [
+  "skybox-by-name",
+  "skybox-by-place",
+  "codebase-memory-mcp",
+  "name-only",
+  "language-server"
+ ],
+ "rules": {
+  "definition/target": {
+   "surface": "definition",
+   "class": "exact",
+   "protocols": {
+    "skybox-by-name": "raw",
+    "skybox-by-place": "place",
+    "codebase-memory-mcp": "raw",
+    "name-only": "raw",
+    "language-server": "position"
+   }
+  },
+  "references/sites": {
+   "surface": "references",
+   "class": "exact",
+   "protocols": {
+    "skybox-by-name": "anchored",
+    "codebase-memory-mcp": "unstated",
+    "name-only": "unstated",
+    "language-server": "position"
+   }
+  },
+  "hover/contains": {
+   "surface": "hover",
+   "class": "recall",
+   "protocols": {
+    "skybox-by-name": "anchored",
+    "codebase-memory-mcp": "unstated",
+    "name-only": "unstated",
+    "language-server": "position"
+   }
+  },
+  "document_symbol/names": {
+   "surface": "document_symbol",
+   "class": "exact",
+   "protocols": {
+    "skybox-by-name": "file",
+    "codebase-memory-mcp": "file",
+    "name-only": "unstated",
+    "language-server": "file"
+   }
+  },
+  "call_hierarchy/callers": {
+   "surface": "call_hierarchy",
+   "class": "recall",
+   "protocols": {
+    "skybox-by-name": "anchored",
+    "codebase-memory-mcp": "unstated",
+    "name-only": "unstated",
+    "language-server": "position"
+   }
+  },
+  "call_hierarchy/callees": {
+   "surface": "call_hierarchy",
+   "class": "recall",
+   "protocols": {
+    "skybox-by-name": "anchored",
+    "codebase-memory-mcp": "unstated",
+    "name-only": "unstated",
+    "language-server": "position"
+   }
+  },
+  "diagnostics/loud": {
+   "surface": "diagnostics",
+   "class": "behaviour",
+   "protocols": {
+    "skybox-by-name": "file",
+    "codebase-memory-mcp": "file",
+    "name-only": "unstated",
+    "language-server": "file"
+   }
+  },
+  "cardinality/list": {
+   "surface": "cardinality",
+   "class": "exact",
+   "protocols": {
+    "skybox-by-name": "anchored",
+    "codebase-memory-mcp": "unstated",
+    "name-only": "unstated",
+    "language-server": "position"
+   }
+  },
+  "direction/two-sided": {
+   "surface": "direction",
+   "class": "recall",
+   "protocols": {
+    "skybox-by-name": "anchored",
+    "codebase-memory-mcp": "unstated",
+    "name-only": "unstated",
+    "language-server": "position"
+   }
+  },
+  "import-precision/candidate": {
+   "surface": "import-precision",
+   "class": "exact",
+   "protocols": {
+    "skybox-by-name": "raw",
+    "skybox-by-place": "place",
+    "codebase-memory-mcp": "raw",
+    "name-only": "raw",
+    "language-server": "position"
+   }
+  },
+  "resolution/candidate": {
+   "surface": "resolution",
+   "class": "exact",
+   "protocols": {
+    "skybox-by-name": "raw",
+    "skybox-by-place": "place",
+    "codebase-memory-mcp": "raw",
+    "name-only": "raw",
+    "language-server": "position"
+   }
+  },
+  "multi-parent/list": {
+   "surface": "multi-parent",
+   "class": "exact",
+   "protocols": {
+    "skybox-by-name": "anchored",
+    "codebase-memory-mcp": "unstated",
+    "name-only": "unstated",
+    "language-server": "position"
+   }
+  },
+  "implementation/list": {
+   "surface": "implementation",
+   "class": "exact",
+   "protocols": {
+    "skybox-by-name": "anchored",
+    "codebase-memory-mcp": "unstated",
+    "name-only": "unstated",
+    "language-server": "position"
+   }
+  },
+  "parse-negative/reported": {
+   "surface": "parse-negative",
+   "class": "behaviour",
+   "protocols": {
+    "skybox-by-name": "file",
+    "codebase-memory-mcp": "file",
+    "name-only": "unstated",
+    "language-server": "file"
+   }
+  },
+  "definition/candidate": {
+   "surface": "definition",
+   "class": "exact",
+   "protocols": {
+    "skybox-by-name": "raw",
+    "skybox-by-place": "place",
+    "codebase-memory-mcp": "raw",
+    "name-only": "raw",
+    "language-server": "position"
+   }
+  },
+  "resolution/dispatch": {
+   "surface": "resolution",
+   "class": "exact",
+   "protocols": {
+    "skybox-by-name": "raw",
+    "skybox-by-place": "place",
+    "codebase-memory-mcp": "raw",
+    "name-only": "raw",
+    "language-server": "position"
+   }
+  },
+  "resolution/merged-member": {
+   "surface": "resolution",
+   "class": "exact",
+   "protocols": {
+    "skybox-by-name": "raw",
+    "skybox-by-place": "place",
+    "codebase-memory-mcp": "raw",
+    "name-only": "raw",
+    "language-server": "position"
+   }
+  },
+  "direction/list": {
+   "surface": "direction",
+   "class": "exact",
+   "protocols": {
+    "skybox-by-name": "raw",
+    "codebase-memory-mcp": "unstated",
+    "name-only": "raw",
+    "language-server": "position"
+   }
+  },
+  "resolution/merged-name": {
+   "surface": "resolution",
+   "class": "exact",
+   "protocols": {
+    "skybox-by-name": "raw",
+    "skybox-by-place": "place",
+    "codebase-memory-mcp": "raw",
+    "name-only": "raw",
+    "language-server": "position"
+   }
+  },
+  "definition/string-key": {
+   "surface": "definition",
+   "class": "exact",
+   "protocols": {
+    "skybox-by-name": "raw",
+    "skybox-by-place": "place",
+    "codebase-memory-mcp": "raw",
+    "name-only": "raw",
+    "language-server": "position"
+   }
+  }
+ },
+ "sets": {
+  "php": {
+   "kind": "lane",
+   "language": "php",
+   "held_out": false,
+   "tools": {
+    "skybox-by-name": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "skybox-by-place": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "codebase-memory-mcp": {
+     "name": "codebase-memory-mcp",
+     "version": "0.12.1"
+    },
+    "name-only": {
+     "name": "name-only",
+     "version": "1"
+    },
+    "language-server": {
+     "name": "phpactor",
+     "version": "2026.11.22.0"
+    }
+   },
+   "tasks": {
+    "definition/target": {
+     "def-enum-method": ["167e8f66","right","right","right","right","right"],
+     "def-shadow-alias-billing": ["0ff4c37e","among_others","right","among_others","among_others","right"],
+     "def-shadow-alias-reporting": ["a82d2a3f","right","right","right","right","right"],
+     "def-blade-model-method": ["28a6ab44","among_others","nothing","among_others","among_others","nothing"],
+     "def-livewire-computed": ["68d33868","right","nothing","elsewhere","right","nothing"],
+     "lw-sfc-computed": ["fb415fdb","right","nothing","nothing","right","nothing"],
+     "lw-wireclick-method": ["a9987a21","right","nothing","right","right","nothing"],
+     "lw-form-object-magic": ["3a0fe62f","among_others","nothing","elsewhere","right","nothing"],
+     "lw-di-in-mount": ["4ebb3698","right","right","right","right","right"],
+     "lw-fullpage-route": ["e396d43b","elsewhere","nothing","elsewhere","elsewhere","elsewhere"],
+     "lw-embed-tag": ["c28b3916","nothing","nothing","nothing","nothing","nothing"],
+     "rel-hasonethrough": ["b90016c1","right","nothing","among_others","right","right"],
+     "rel-hasmanythrough": ["79f38983","right","nothing","right","right","right"],
+     "vendor-scout-trait": ["7388073b","elsewhere","nothing","nothing","UNRESOLVED","right"],
+     "def-cross-crate-trait": ["37f829f1","elsewhere","nothing","nothing","UNRESOLVED","right"],
+     "int-folio-filename-binding": ["4af174a7","elsewhere","nothing","nothing","elsewhere","nothing"],
+     "int-volt-functional-prop": ["770a9ec4","nothing","nothing","nothing","nothing","nothing"],
+     "vendor-sanctum-trait": ["a84de040","elsewhere","nothing","nothing","UNRESOLVED","right"],
+     "def-enum-implements": ["3d689307","right","nothing","right","right","right"],
+     "def-first-class-callable": ["2626475b","right","right","right","right","right"],
+     "def-readonly-promoted": ["7756b4e9","nothing","nothing","nothing","nothing","right"],
+     "def-intersection-type": ["c856c7a3","right","right","right","right","right"],
+     "def-attribute-class": ["b601fd6a","right","nothing","elsewhere","right","elsewhere"],
+     "def-new-in-initializer": ["1b16795f","elsewhere","right","elsewhere","elsewhere","elsewhere"],
+     "def-named-args": ["e35e6f4a","right","right","among_others","right","right"],
+     "def-nullsafe-chain": ["d0d50e7b","among_others","nothing","among_others","among_others","nothing"],
+     "def-docblock-generic": ["d1d41e7d","right","right","right","right","right"],
+     "def-interface-const-via-impl": ["2bdbca9a","right","nothing","nothing","right","right"],
+     "def-facade-static-call": ["dc72968d","elsewhere","nothing","nothing","UNRESOLVED","elsewhere"],
+     "def-policy-ability": ["44e1ee71","among_others","nothing","among_others","among_others","nothing"],
+     "def-query-scope": ["e63255d9","elsewhere","candidates","elsewhere","elsewhere","nothing"],
+     "def-accessor-attribute": ["dc0269b6","nothing","nothing","nothing","nothing","nothing"],
+     "def-container-string-key": ["c9a29a53","nothing","nothing","nothing","nothing","nothing"],
+     "def-middleware-alias": ["9f3b263f","nothing","nothing","nothing","nothing","nothing"],
+     "def-route-to-handler": ["cd5b3ec9","among_others","nothing","among_others","among_others","nothing"],
+     "def-config-key": ["31d83732","nothing","nothing","nothing","nothing","nothing"],
+     "def-lang-key": ["478d1ee5","nothing","nothing","nothing","nothing","nothing"],
+     "def-free-function": ["190d76f2","right","candidates","right","right","right"],
+     "def-assoc-const": ["2358aefe","right","nothing","nothing","right","right"],
+     "def-enum-variant": ["fc1aa047","right","nothing","elsewhere","right","right"],
+     "def-static-factory": ["dc5a3128","right","right","right","right","right"],
+     "def-container-binding": ["d1c1168a","right","nothing","right","right","right"],
+     "def-trait-method-through-binding": ["46aab037","among_others","candidates","among_others","among_others","nothing"],
+     "def-import-alias": ["6ab4ded1","among_others","right","among_others","among_others","right"],
+     "def-error-subclass": ["ec360013","right","elsewhere","right","right","right"],
+     "def-proxy-forwarded-method": ["e89c0fc3","right","candidates","right","right","elsewhere"],
+     "def-module-const": ["9ad1ab63","right","nothing","elsewhere","right","nothing"],
+     "def-mixin-method": ["a1708dfe","among_others","candidates","among_others","among_others","nothing"],
+     "def-generator-function": ["a77adcad","right","right","right","right","right"],
+     "def-callback-style": ["e4a4d50e","right","right","right","right","right"],
+     "def-broadcast-channel": ["bc7b670c","elsewhere","nothing","elsewhere","nothing","nothing"],
+     "def-view-name": ["f1eb2f03","nothing","nothing","nothing","nothing","nothing"],
+     "def-blade-component-tag": ["a02b0ffe","nothing","nothing","nothing","nothing","nothing"],
+     "def-relation-name": ["4642f543","right","nothing","among_others","right","nothing"],
+     "def-artisan-command-name": ["14d707f1","nothing","nothing","nothing","nothing","nothing"],
+     "def-pennant-flag": ["1e79a030","nothing","nothing","nothing","nothing","nothing"],
+     "def-anonymous-component": ["c3c16316","nothing","nothing","nothing","nothing","nothing"],
+     "def-relation-property": ["bc60d63d","right","nothing","among_others","right","nothing"],
+     "def-named-route-api": ["7b347fe5","nothing","nothing","nothing","nothing","nothing"],
+     "def-late-static-return": ["a50f4702","among_others","right","among_others","among_others","right"],
+     "def-callable-array": ["42d9d174","among_others","nothing","among_others","among_others","nothing"],
+     "def-callable-string": ["6eba26ad","among_others","nothing","among_others","among_others","nothing"],
+     "def-trait-alias": ["e88e3b82","nothing","nothing","nothing","nothing","right"],
+     "def-static-creating": ["b2a880c2","nothing","nothing","nothing","UNRESOLVED","nothing"],
+     "def-super-cooperative": ["a1541571","elsewhere","nothing","elsewhere","UNRESOLVED","right"],
+     "def-closure-field": ["92f33748","among_others","nothing","elsewhere","right","right"],
+     "def-dunder-format": ["a02ac531","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-generic-pinned-method": ["5688e467","among_others","right","among_others","among_others","right"]
+    },
+    "references/sites": {
+     "refs-transition-to": ["ac24e7b2","right","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-consumed-quantity": ["6b0353f8","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-trait-usage": ["d2cb964e","nothing","","UNANSWERED","UNSUPPORTED","some"],
+     "rel-morphedbymany": ["9a9a16be","nothing","","UNANSWERED","UNSUPPORTED","nothing"],
+     "int-pennant-flag": ["aa68e15e","nothing","","UNANSWERED","UNSUPPORTED","nothing"],
+     "refs-attribute-usage": ["d0039102","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-money-class": ["cd87759b","elsewhere","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-dataset-seeded": ["7b1922d8","elsewhere","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-row-from-cents": ["f8250f47","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-report-registry": ["0c8a3e56","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-string-event-name": ["5ee9b792","nothing","","UNANSWERED","UNSUPPORTED","nothing"],
+     "refs-format-reference": ["19934e4a","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "hover/contains": {
+     "hover-schedule-method": ["f1b456a1","right","","UNANSWERED","UNSUPPORTED","right"],
+     "lw-url-attribute": ["54740949","right","","UNANSWERED","UNSUPPORTED","right"],
+     "rel-ofmany-builder": ["51622369","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-free-function": ["3cd48fe7","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-frozen-seed": ["71328ee5","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-proxy-forwarding": ["ba334de1","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "document_symbol/names": {
+     "docsym-repair-order": ["a117fed5","among_others","","some","UNSUPPORTED","right"],
+     "docsym-report-registry": ["e1a86e14","among_others","","some","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callers": {
+     "card-complete-hub": ["b386e0f7","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "hierarchy-incoming-transition": ["2a2dd3c5","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "call_hierarchy/callees": {
+     "hierarchy-complete-chain": ["fbf35c2d","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "hierarchy-cross-package": ["85763d78","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "diagnostics/loud": {
+     "broken-syntax-degradation": ["a62a44a0","UNSUPPORTED","","right","UNSUPPORTED","right"]
+    },
+    "cardinality": {
+     "card-rule-contract": ["16829aa3","UNSCORABLE","","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "cardinality/list": {
+     "card-report-contract": ["4d4ab849","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "direction/two-sided": {
+     "dir-contract-parent": ["f4614208","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "dir-implementor-child": ["f5ac4e1a","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "dir-self-reference": ["16508fae","nothing","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "dir-trait-user": ["cd991f9b","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "import-precision/candidate": {
+     "imp-const-not-function": ["6e2e3d8f","right","nothing","nothing","right","nothing"],
+     "imp-function-not-const": ["e7f2a62c","right","nothing","right","right","nothing"],
+     "imp-one-of-two-siblings": ["37cc0659","right","right","right","right","right"],
+     "imp-type-only-no-value-edge": ["b1e7c959","right","right","among_others","right","right"],
+     "imp-barrel-no-fanout": ["080a437a","right","nothing","right","right","nothing"],
+     "imp-namespace-one-member": ["8d831df9","UNANSWERED","nothing","UNANSWERED","nothing","nothing"]
+    },
+    "resolution/candidate": {
+     "lane-local-money": ["3e792bbf","right","nothing","among_others","right","right"],
+     "lane-local-customer": ["30d0d0ce","right","nothing","among_others","right","right"],
+     "lane-local-dataset": ["ef3fa5ac","right","nothing","right","right","right"],
+     "lane-local-ref-prefix": ["2a59a826","right","nothing","elsewhere","right","nothing"],
+     "lane-local-calculate": ["aa6c79d0","among_others","candidates","among_others","among_others","nothing"],
+     "lane-local-formatter-billing": ["0e356336","nothing","candidates","nothing","nothing","right"],
+     "resolution-route-model-binding": ["14711b91","UNANSWERED","nothing","UNANSWERED","elsewhere","nothing"],
+     "resolution-shadow-type-billing": ["a56bfa8e","nothing","candidates","nothing","nothing","right"],
+     "resolution-shadow-type-reporting": ["74c7d355","nothing","candidates","nothing","nothing","right"],
+     "resolution-structural-concern": ["47222b32","UNANSWERED","elsewhere","UNANSWERED","elsewhere","elsewhere"],
+     "resolution-same-name-command-vs-job": ["1c120772","among_others","right","among_others","among_others","right"],
+     "resolution-trait-conflict-insteadof": ["732d715d","among_others","nothing","among_others","among_others","right"],
+     "resolution-diamond-mro": ["2eb098e1","UNANSWERED","elsewhere","UNANSWERED","elsewhere","elsewhere"]
+    },
+    "multi-parent/list": {
+     "parents-contract-three": ["719c9a70","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "parents-class-one-plus-two": ["52535960","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "definition": {
+     "def-static-closure": ["698a697d","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "implementation": {
+     "impl-trait-abstract": ["ba81434a","UNSCORABLE","","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "implementation/list": {
+     "impl-invoice-calculator": ["253b5ad0","right","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-notifier-contract": ["7d40e760","right","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-report-contract": ["4636c8d7","right","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-repository-generic": ["4ce4407b","right","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-abstract-report": ["a654f680","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "import-precision": {
+     "imp-glob-import": ["855e1ff2","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "parse-negative/reported": {
+     "parse-negative-unclosed-class": ["761c3a35","UNSUPPORTED","","right","UNSUPPORTED","right"],
+     "parse-negative-unclosed-blade": ["4f1e16df","UNSUPPORTED","","right","UNSUPPORTED","nothing"]
+    },
+    "definition/candidate": {
+     "def-string-key-exporter": ["8849335f","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "resolution/dispatch": {
+     "resolution-calculate-through-binding": ["7522b48e","among_others","candidates","among_others","among_others","nothing"]
+    }
+   }
+  },
+  "rust": {
+   "kind": "lane",
+   "language": "rust",
+   "held_out": false,
+   "tools": {
+    "skybox-by-name": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "skybox-by-place": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "codebase-memory-mcp": {
+     "name": "codebase-memory-mcp",
+     "version": "0.12.1"
+    },
+    "name-only": {
+     "name": "name-only",
+     "version": "1"
+    },
+    "language-server": {
+     "name": "rust-analyzer",
+     "version": "1.96.0"
+    }
+   },
+   "tasks": {
+    "definition/target": {
+     "def-enum-method": ["77ec1ac9","right","right","right","right","right"],
+     "def-enum-variant": ["c3cc12e2","nothing","nothing","nothing","right","right"],
+     "def-free-function": ["34370975","right","right","right","right","right"],
+     "def-crate-const": ["87d247cd","right","right","right","right","right"],
+     "def-assoc-const": ["b72b08f1","right","right","nothing","right","right"],
+     "def-shadow-alias-billing": ["e6018f83","among_others","candidates","among_others","among_others","right"],
+     "def-shadow-alias-reporting": ["f6a5ff8c","right","candidates","right","right","right"],
+     "def-trait-method-through-binding": ["10cfc74a","among_others","candidates","among_others","among_others","right"],
+     "def-macro-generated-method": ["51675dca","nothing","nothing","nothing","right","among_others"],
+     "def-macro-invocation": ["18ed92c2","among_others","right","nothing","among_others","right"],
+     "def-blanket-impl-method": ["0fe71876","among_others","nothing","among_others","among_others","right"],
+     "def-async-function": ["019014ea","right","candidates","right","right","among_others"],
+     "def-operator-overload": ["cb5329fc","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-extension-trait-on-primitive": ["b3c7c6b3","among_others","nothing","among_others","among_others","right"],
+     "def-associated-type": ["8337b706","elsewhere","elsewhere","elsewhere","among_others","right"],
+     "def-cross-crate-trait": ["47b27548","right","right","right","right","right"],
+     "def-route-to-handler": ["7f3cbf20","right","nothing","right","right","right"],
+     "def-route-axum-generic-handler": ["e9712bb8","right","nothing","right","right","right"],
+     "def-error-conversion": ["0b9a69e5","right","right","right","right","right"],
+     "def-container-binding": ["a9d49167","among_others","nothing","right","right","right"],
+     "def-registry-entry": ["5c659d99","among_others","nothing","right","right","right"],
+     "def-serde-tagged-enum": ["07a5b2dc","right","right","right","right","right"],
+     "def-const-generic": ["519b7d37","among_others","right","right","right","right"],
+     "def-impl-trait-return": ["99bfbeaf","among_others","nothing","among_others","among_others","right"],
+     "def-closure-field": ["81600600","elsewhere","nothing","among_others","among_others","right"],
+     "def-generic-impl-two-params": ["86eee42a","elsewhere","right","among_others","among_others","right"],
+     "def-reexport-two-levels": ["57e67304","right","right","right","right","right"],
+     "def-macro-repetition-impl": ["5ec104af","nothing","nothing","nothing","nothing","elsewhere"],
+     "def-path-attribute-module": ["a65850b2","right","nothing","right","right","right"],
+     "def-lifetime-struct": ["5d6ca890","among_others","right","right","right","right"],
+     "def-hrtb-bound": ["31bcb5ee","right","right","right","right","right"],
+     "def-gat-assoc-type": ["b0f17e04","among_others","right","among_others","among_others","right"],
+     "def-error-subclass": ["f3165c71","among_others","nothing","right","right","right"],
+     "def-import-alias": ["f4c897cb","among_others","nothing","among_others","among_others","right"],
+     "def-proxy-forwarded-method": ["c897a5ba","right","candidates","right","right","right"],
+     "def-static-factory": ["9f40fd65","right","right","right","right","right"],
+     "def-callback-style": ["cf37285d","right","right","right","right","right"],
+     "def-generator-function": ["e2746990","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-mixin-method": ["b8bfdae6","right","nothing","right","right","right"],
+     "def-module-const": ["dda60640","right","right","right","right","right"],
+     "def-match-class-pattern": ["67b3002a","right","nothing","among_others","right","right"],
+     "def-typed-dict-key": ["6d18c922","right","right","right","right","right"],
+     "def-readonly-promoted": ["9e5326d1","nothing","nothing","nothing","nothing","elsewhere"],
+     "def-generic-pinned-method": ["8b7a65e5","among_others","nothing","among_others","among_others","right"],
+     "def-dunder-format": ["8206b0a9","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-namedtuple-field": ["a9c09683","among_others","nothing","right","right","right"],
+     "def-first-class-callable": ["fd1c4fec","right","nothing","right","right","right"]
+    },
+    "implementation/list": {
+     "impl-invoice-calculator": ["a8db6b53","elsewhere","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-report-contract": ["0f250eb0","elsewhere","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-extension-trait-primitive": ["fd101907","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-notifier-contract": ["c4d864ef","elsewhere","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-repository-generic": ["534ab997","elsewhere","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "references/sites": {
+     "refs-transition-to": ["25f1ac0e","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-consumed-quantity": ["482f2eb8","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-dataset-seeded": ["1d62869e","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-macro-rules-export": ["5181ccb3","some","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-macro-generated-method": ["fc321d96","nothing","","UNANSWERED","UNSUPPORTED","nothing"],
+     "refs-cfg-gated-type": ["e52b9baa","nothing","","UNANSWERED","UNSUPPORTED","nothing"],
+     "refs-assoc-const-override": ["77d02aaf","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-rule-registry": ["91b9e2e5","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-money-class": ["36bc7635","some","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-report-registry": ["409344cf","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-row-from-cents": ["d23ae08d","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-string-event-name": ["96c5b97b","nothing","","UNANSWERED","UNSUPPORTED","nothing"],
+     "refs-trait-usage": ["91e8039a","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-format-reference": ["d9085e2e","some","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "hover/contains": {
+     "hover-free-function": ["35b8d479","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-macro-generated": ["5bb30bbd","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-frozen-seed": ["2ab93a0f","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-proxy-forwarding": ["3206f80b","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "resolution/candidate": {
+     "resolution-shadow-type-billing": ["e03c966e","nothing","candidates","nothing","nothing","right"],
+     "resolution-shadow-type-reporting": ["9f54afb7","nothing","candidates","nothing","nothing","right"],
+     "resolution-blanket-impl": ["920c1a71","UNANSWERED","nothing","UNANSWERED","elsewhere","elsewhere"],
+     "resolution-foreign-bound-blanket": ["fa8ff0b9","UNANSWERED","nothing","UNANSWERED","elsewhere","elsewhere"],
+     "resolution-assoc-const-override": ["649718c3","among_others","elsewhere","right","among_others","right"],
+     "resolution-question-mark-from": ["7e6103e4","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "resolution-into-response": ["15004dfa","elsewhere","elsewhere","elsewhere","elsewhere","elsewhere"],
+     "resolution-parse-from-str": ["298a0c98","elsewhere","candidates","elsewhere","elsewhere","right"],
+     "resolution-default-derive": ["6a67ea96","UNANSWERED","nothing","UNANSWERED","elsewhere","right"],
+     "resolution-into-from-attribute": ["1cf571df","nothing","nothing","nothing","nothing","elsewhere"],
+     "resolution-trait-in-scope-method": ["c30b07a6","elsewhere","nothing","among_others","among_others","right"],
+     "resolution-trait-path-call": ["a75728ba","among_others","elsewhere","elsewhere","among_others","right"],
+     "resolution-by-value-receiver-trait": ["17767581","elsewhere","nothing","among_others","among_others","right"],
+     "resolution-impl-by-type-arg": ["78bbcd63","elsewhere","nothing","right","among_others","right"],
+     "resolution-return-type-impl": ["d71fcf71","elsewhere","elsewhere","among_others","among_others","right"],
+     "resolution-collect-from-iterator": ["793362af","nothing","nothing","nothing","nothing","elsewhere"],
+     "resolution-sum-by-item-type": ["73c4f7ac","elsewhere","candidates","among_others","among_others","elsewhere"],
+     "lane-local-money": ["d357e4e5","among_others","nothing","among_others","among_others","right"],
+     "lane-local-customer": ["f4a5c860","among_others","nothing","among_others","among_others","right"],
+     "lane-local-dataset": ["7444a39d","among_others","nothing","right","right","right"],
+     "lane-local-ref-prefix": ["6b0310c9","right","right","right","right","right"],
+     "lane-local-calculate": ["0bc127f5","among_others","candidates","among_others","among_others","right"],
+     "lane-local-formatter-billing": ["c2f37f6c","among_others","nothing","among_others","among_others","right"],
+     "impl-derived-serialize": ["523fc27e","UNANSWERED","elsewhere","UNANSWERED","elsewhere","elsewhere"],
+     "resolution-blanket-foreign-generic": ["6c4712bf","UNANSWERED","nothing","UNANSWERED","elsewhere","elsewhere"],
+     "resolution-dyn-upcast": ["f64f9fe1","UNANSWERED","right","UNANSWERED","right","right"],
+     "resolution-structural-concern": ["2cde26a9","UNANSWERED","elsewhere","UNANSWERED","elsewhere","elsewhere"],
+     "resolution-same-name-command-vs-job": ["39038708","among_others","candidates","among_others","among_others","among_others"],
+     "resolution-diamond-mro": ["59975f8c","UNANSWERED","elsewhere","UNANSWERED","elsewhere","elsewhere"]
+    },
+    "parse-negative/reported": {
+     "parse-negative-unclosed-impl": ["29349709","UNSUPPORTED","","right","UNSUPPORTED","right"],
+     "parse-negative-bad-generics": ["a5f380e9","UNSUPPORTED","","right","UNSUPPORTED","right"]
+    },
+    "cardinality": {
+     "card-rule-contract": ["34fd9fbe","UNSCORABLE","","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "cardinality/list": {
+     "card-report-contract": ["a8d886fb","elsewhere","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "direction/two-sided": {
+     "dir-contract-parent": ["7fc41f7d","elsewhere","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "dir-implementor-child": ["62ffd7d2","nothing","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "dir-self-reference": ["635ac0df","elsewhere","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "direction": {
+     "dir-inherent-not-trait": ["ca17c01d","UNSCORABLE","","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "import-precision/candidate": {
+     "imp-one-of-two-siblings": ["ef2d999b","right","right","among_others","right","right"],
+     "imp-barrel-no-fanout": ["09f76d24","among_others","right","among_others","among_others","right"],
+     "imp-type-only-no-value-edge": ["9e03316b","among_others","right","among_others","right","right"],
+     "imp-namespace-one-member": ["e2e7fd71","UNANSWERED","elsewhere","UNANSWERED","elsewhere","elsewhere"],
+     "imp-relative-import": ["ea74bcbe","among_others","right","right","right","right"]
+    },
+    "import-precision": {
+     "imp-glob-import": ["b436ffc1","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "multi-parent/list": {
+     "parents-contract-three": ["d048adb0","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "parents-class-one-plus-two": ["d025c280","nothing","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "multi-parent": {
+     "parents-supertrait-send-sync": ["79ee8c63","UNSCORABLE","","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "implementation": {
+     "def-async-trait-method": ["dd28b7a7","UNSCORABLE","","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "definition": {
+     "def-cfg-gated": ["3bde435d","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"],
+     "def-build-script-generated": ["8b39bfb7","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "document_symbol/names": {
+     "docsym-repair-order": ["f2837f9d","some","","some","UNSUPPORTED","right"],
+     "docsym-report-registry": ["013c5c22","among_others","","some","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callees": {
+     "hierarchy-complete-chain": ["c1b40c1a","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-cross-package": ["e1b4466e","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callers": {
+     "hierarchy-incoming-transition": ["ce29d8c8","some","","UNANSWERED","UNSUPPORTED","right"],
+     "card-complete-hub": ["60518057","some","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "resolution/dispatch": {
+     "resolution-calculate-through-binding": ["64918209","among_others","candidates","among_others","among_others","elsewhere"]
+    }
+   }
+  },
+  "typescript": {
+   "kind": "lane",
+   "language": "typescript",
+   "held_out": false,
+   "tools": {
+    "skybox-by-name": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "skybox-by-place": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "codebase-memory-mcp": {
+     "name": "codebase-memory-mcp",
+     "version": "0.12.1"
+    },
+    "name-only": {
+     "name": "name-only",
+     "version": "1"
+    },
+    "language-server": {
+     "name": "typescript-language-server",
+     "version": "6.1.0",
+     "components": {"typescript":"5.9.3"}
+    }
+   },
+   "tasks": {
+    "definition/target": {
+     "def-enum-method": ["400ee8cf","among_others","candidates","among_others","among_others","right"],
+     "def-enum-variant": ["b2d5024a","nothing","nothing","right","right","right"],
+     "def-namespace-merge-value": ["402363a7","nothing","nothing","nothing","right","right"],
+     "def-free-function": ["2854092c","elsewhere","among_others","elsewhere","among_others","right"],
+     "def-crate-const": ["f55629e4","nothing","nothing","right","right","right"],
+     "def-assoc-const": ["ea1cf153","right","nothing","nothing","right","right"],
+     "def-shadow-alias-billing": ["2fa2f1dc","right","candidates","among_others","among_others","right"],
+     "def-shadow-alias-reporting": ["b50fe8a4","right","candidates","right","right","right"],
+     "def-trait-method-through-binding": ["1cd651e2","among_others","candidates","elsewhere","among_others","right"],
+     "def-mixin-method": ["fe884a6f","among_others","candidates","among_others","among_others","right"],
+     "def-proxy-forwarded-method": ["5dfbe387","right","candidates","right","right","right"],
+     "def-through-barrel": ["bc546864","right","nothing","among_others","among_others","right"],
+     "def-subpath-export": ["536be762","among_others","right","among_others","among_others","right"],
+     "def-module-augmentation": ["01a50c1c","among_others","candidates","elsewhere","among_others","right"],
+     "def-inferred-type": ["2474b241","nothing","nothing","right","right","right"],
+     "def-route-to-handler": ["d7aed7fa","right","right","right","right","right"],
+     "def-error-subclass": ["3b70849c","right","right","right","right","among_others"],
+     "def-static-factory": ["55a262a5","right","right","right","right","right"],
+     "def-import-alias": ["69ddeec2","nothing","nothing","nothing","nothing","right"],
+     "def-container-binding": ["73badf4e","right","right","right","right","among_others"],
+     "def-type-alias-intersection": ["4c7eab6a","right","nothing","right","right","right"],
+     "def-generic-pinned-method": ["d2c16d89","among_others","right","among_others","among_others","right"],
+     "def-conditional-type": ["3598c13a","right","nothing","right","right","right"],
+     "def-mapped-type": ["9ee25f0a","right","nothing","right","right","right"],
+     "def-template-literal-type": ["704cd9a5","right","nothing","right","right","right"],
+     "def-decorator": ["0185ec36","among_others","nothing","right","right","right"],
+     "def-global-augmentation": ["18e794b8","among_others","candidates","elsewhere","among_others","right"],
+     "def-type-guard": ["87746acc","right","nothing","right","right","right"],
+     "def-unique-symbol": ["513cbf7e","nothing","nothing","right","right","right"],
+     "def-const-enum": ["df02c9cd","right","nothing","right","right","right"],
+     "def-class-expression": ["b0daa0e9","nothing","nothing","right","right","among_others"],
+     "def-keyof-typeof": ["c5a6b267","right","nothing","right","right","right"],
+     "def-export-star-as": ["ac75b7c2","UNANSWERED","nothing","UNANSWERED","nothing","elsewhere"],
+     "def-jsx-component": ["f7109375","right","right","right","right","right"],
+     "def-jsx-factory": ["1a666429","nothing","nothing","nothing","nothing","elsewhere"],
+     "def-ambient-global-namespace": ["e123f24a","nothing","nothing","nothing","nothing","elsewhere"],
+     "def-ambient-module-declaration": ["8ea420b8","nothing","nothing","nothing","nothing","right"],
+     "def-paths-alias-import": ["d4e936c8","right","right","right","right","right"],
+     "def-async-function": ["5509c8f2","right","right","right","right","right"],
+     "def-generator-function": ["2efe761d","nothing","nothing","right","right","right"],
+     "def-async-generator": ["55f867a9","nothing","nothing","right","right","right"],
+     "def-callback-style": ["95a5e9f9","among_others","right","among_others","among_others","right"],
+     "def-module-const": ["f55629e4","nothing","nothing","right","right","right"],
+     "def-this-parameter": ["592d83c3","nothing","nothing","nothing","among_others","right"],
+     "def-import-type-expression": ["013592f9","right","nothing","among_others","right","right"],
+     "def-import-equals-alias": ["0b29eb37","nothing","nothing","nothing","right","right"],
+     "def-ambient-declare-const": ["3fbc8a1b","nothing","nothing","nothing","right","right"],
+     "def-infer-type-variable": ["8a66db5d","nothing","nothing","nothing","among_others","right"],
+     "def-this-type-marker": ["95cb6863","nothing","nothing","nothing","among_others","right"],
+     "def-this-predicate-method": ["fa16129a","among_others","elsewhere","among_others","among_others","right"],
+     "def-function-namespace-merge": ["d66d44e3","nothing","nothing","nothing","among_others","right"],
+     "def-event-map-handler-param": ["8f79e3a7","nothing","nothing","nothing","elsewhere","right"],
+     "def-import-type-query-member": ["2aa12fc7","among_others","candidates","among_others","among_others","right"],
+     "def-route-express-router": ["94cfa88d","among_others","right","among_others","among_others","right"],
+     "def-route-hono": ["f7bfeb30","among_others","nothing","among_others","among_others","right"],
+     "def-route-fastify": ["9db2dd42","among_others","nothing","among_others","among_others","right"],
+     "def-route-nestjs": ["f8d707d5","UNANSWERED","nothing","UNANSWERED","nothing","nothing"],
+     "def-route-remix": ["2f827b2c","UNANSWERED","nothing","UNANSWERED","nothing","nothing"],
+     "def-route-sveltekit": ["fdbf8edc","UNANSWERED","nothing","UNANSWERED","nothing","nothing"],
+     "def-route-nuxt": ["6dde41ae","UNANSWERED","nothing","UNANSWERED","nothing","nothing"],
+     "def-route-expo": ["e85ec511","UNANSWERED","nothing","UNANSWERED","nothing","nothing"],
+     "def-generic-pep695": ["08c49b7c","right","right","right","right","right"],
+     "def-property": ["979cb12a","right","nothing","right","right","right"],
+     "def-typed-dict-key": ["270ff5ed","right","nothing","right","right","right"],
+     "def-new-in-initializer": ["2a6bb180","elsewhere","elsewhere","elsewhere","elsewhere","right"],
+     "def-nullsafe-chain": ["e769b129","among_others","candidates","among_others","among_others","right"],
+     "def-generic-struct-method": ["3d57c772","among_others","right","right","among_others","right"],
+     "def-anonymous-struct": ["5f4c5f5a","right","right","right","right","right"],
+     "def-cross-crate-trait": ["b4c5f647","right","nothing","right","right","right"],
+     "def-name-mangling": ["c1e1021e","right","nothing","nothing","right","right"],
+     "def-dunder-format": ["b8f39f97","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-closure-field": ["0787f5ab","right","nothing","nothing","right","right"],
+     "def-first-class-callable": ["5b032e86","right","nothing","right","right","right"],
+     "def-readonly-promoted": ["cb27e4e6","nothing","nothing","nothing","nothing","among_others"]
+    },
+    "definition": {
+     "def-overload": ["7ea71a30","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"],
+     "def-method-overload": ["49f0877d","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "implementation/list": {
+     "impl-invoice-calculator": ["cde0aa85","right","","UNANSWERED","UNSUPPORTED","among_others"],
+     "impl-report-contract": ["0e8fce0c","nothing","","UNANSWERED","UNSUPPORTED","among_others"],
+     "impl-abstract-report": ["7f576e1c","some","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-repository-generic": ["6cb0722c","nothing","","UNANSWERED","UNSUPPORTED","nothing"],
+     "impl-notifier-contract": ["2bfe4349","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-type-alias-contract": ["f7442937","nothing","","UNANSWERED","UNSUPPORTED","among_others"]
+    },
+    "references/sites": {
+     "refs-transition-to": ["05c0973a","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-consumed-quantity": ["75be0dea","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-dataset-seeded": ["4bc064d7","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-money-class": ["550cd64a","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-row-from-cents": ["f34e6f42","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-report-registry": ["02037a1a","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-decorator-usage": ["29166f85","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-jsx-component-usage": ["3fa78d47","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-string-event-name": ["2a07eae4","nothing","","UNANSWERED","UNSUPPORTED","nothing"],
+     "refs-type-only-report-row": ["8bca9c69","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-format-reference": ["04eb24e4","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-trait-usage": ["b1839dd1","some","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "hover/contains": {
+     "hover-free-function": ["97e2f8ef","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-frozen-seed": ["3b4ebe9c","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-proxy-forwarding": ["d093af7b","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-conditional-type": ["4ad2a26a","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "resolution/candidate": {
+     "resolution-shadow-type-billing": ["abef93ae","nothing","nothing","nothing","nothing","right"],
+     "resolution-shadow-type-reporting": ["88077be3","nothing","nothing","nothing","nothing","right"],
+     "resolution-structural-concern": ["74863d2e","UNANSWERED","nothing","UNANSWERED","elsewhere","elsewhere"],
+     "resolution-type-only-import": ["59351b33","right","right","right","right","right"],
+     "resolution-discriminated-union": ["2301091b","nothing","nothing","elsewhere","nothing","nothing"],
+     "lane-local-money": ["736109ba","right","nothing","elsewhere","among_others","among_others"],
+     "lane-local-customer": ["205cd26a","right","nothing","among_others","among_others","right"],
+     "lane-local-dataset": ["3d9fd375","right","nothing","right","right","right"],
+     "lane-local-ref-prefix": ["45a71684","nothing","nothing","right","right","right"],
+     "lane-local-calculate": ["3c7c31a2","among_others","candidates","elsewhere","among_others","right"],
+     "lane-local-formatter-billing": ["64b851e7","nothing","nothing","nothing","nothing","among_others"],
+     "resolution-same-name-command-vs-job": ["cfc9e9b9","among_others","right","among_others","among_others","right"],
+     "resolution-indexed-access-type": ["d2a0bcbc","right","nothing","nothing","among_others","right"],
+     "resolution-mapped-utility-member": ["9a0613a7","right","nothing","elsewhere","among_others","right"],
+     "resolution-assertion-narrowing": ["ba7e284a","elsewhere","nothing","elsewhere","among_others","right"],
+     "resolution-utility-return-type": ["e180c4f2","right","nothing","nothing","among_others","right"],
+     "resolution-keyof-argument": ["74735e47","nothing","nothing","nothing","right","nothing"],
+     "resolution-template-index-signature": ["061a1255","nothing","nothing","nothing","nothing","nothing"],
+     "resolution-extract-union-member": ["f44baf42","nothing","nothing","nothing","elsewhere","right"],
+     "resolution-diamond-mro": ["119da382","UNANSWERED","elsewhere","UNANSWERED","elsewhere","elsewhere"]
+    },
+    "resolution/merged-member": {
+     "resolution-namespace-vs-enum": ["a401635b","right","candidates","right","right","right"],
+     "resolution-interface-merge": ["1277a803","nothing","nothing","nothing","among_others","right"],
+     "resolution-enum-merge": ["82884dff","nothing","nothing","among_others","elsewhere","right"]
+    },
+    "parse-negative/reported": {
+     "parse-negative-unclosed-class": ["1587a84f","UNSUPPORTED","","right","UNSUPPORTED","right"],
+     "parse-negative-bad-generics": ["3b0ed03a","UNSUPPORTED","","nothing","UNSUPPORTED","right"]
+    },
+    "cardinality": {
+     "card-rule-contract": ["4aa434fd","UNSCORABLE","","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "cardinality/list": {
+     "card-report-contract": ["ab241437","nothing","","UNANSWERED","UNSUPPORTED","among_others"]
+    },
+    "direction/two-sided": {
+     "dir-contract-parent": ["71756ebd","nothing","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "dir-implementor-child": ["adde39b8","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "dir-self-reference": ["d5644178","nothing","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "dir-interface-extends-class": ["f3bb8f96","nothing","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "direction/list": {
+     "dir-declaration-merge-not-inheritance": ["01bb71b7","some","","UNANSWERED","right","right"]
+    },
+    "import-precision/candidate": {
+     "imp-one-of-two-siblings": ["791a9d8d","right","nothing","right","right","right"],
+     "imp-type-only-no-value-edge": ["b0598b5a","right","right","right","right","right"],
+     "imp-namespace-one-member": ["930d3926","UNANSWERED","nothing","UNANSWERED","nothing","elsewhere"],
+     "imp-barrel-no-fanout": ["e9745570","right","nothing","among_others","among_others","right"],
+     "imp-relative-import": ["0c6ed7de","right","right","right","right","right"]
+    },
+    "multi-parent/list": {
+     "parents-contract-three": ["e9a9f1a0","nothing","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "parents-class-one-plus-two": ["f33fbd36","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "resolution": {
+     "resolution-satisfies": ["5237aac0","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "resolution/merged-name": {
+     "resolution-class-interface-merge": ["304df76a","right","some","some","right","right"]
+    },
+    "document_symbol": {
+     "docsym-repair-order": ["463a8382","UNSCORABLE","","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "document_symbol/names": {
+     "docsym-report-registry": ["9d335465","some","","right","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callees": {
+     "hierarchy-complete-chain": ["d4cc5b16","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-cross-package": ["da61553e","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callers": {
+     "hierarchy-incoming-transition": ["a5bac91b","some","","UNANSWERED","UNSUPPORTED","some"],
+     "card-complete-hub": ["a2c5e593","elsewhere","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "import-precision": {
+     "imp-glob-import": ["4fc4374a","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "resolution/dispatch": {
+     "resolution-calculate-through-binding": ["3cff956c","among_others","candidates","right","among_others","elsewhere"]
+    }
+   }
+  },
+  "javascript": {
+   "kind": "lane",
+   "language": "javascript",
+   "held_out": false,
+   "tools": {
+    "skybox-by-name": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "skybox-by-place": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "codebase-memory-mcp": {
+     "name": "codebase-memory-mcp",
+     "version": "0.12.1"
+    },
+    "name-only": {
+     "name": "name-only",
+     "version": "1"
+    },
+    "language-server": {
+     "name": "typescript-language-server",
+     "version": "6.1.0",
+     "components": {"typescript":"5.7.3"}
+    }
+   },
+   "tasks": {
+    "definition/target": {
+     "def-through-require": ["2614539b","right","nothing","among_others","right","elsewhere"],
+     "def-module-exports-object": ["9573ba98","right","right","among_others","right","right"],
+     "def-exports-assignment": ["f2ceb588","right","nothing","among_others","right","right"],
+     "def-cjs-reexport": ["3c450c82","right","nothing","among_others","right","elsewhere"],
+     "def-prototype-method": ["4cc612e7","among_others","candidates","elsewhere","among_others","right"],
+     "def-proxy-forwarded-method": ["e7aa6c65","right","candidates","right","right","elsewhere"],
+     "def-cross-crate-trait": ["584fac01","nothing","nothing","nothing","nothing","right"],
+     "def-cjs-from-esm-interop": ["90a6268f","elsewhere","nothing","elsewhere","nothing","elsewhere"],
+     "def-free-function": ["a6fbe2da","right","right","right","right","right"],
+     "def-module-const": ["f6f64d97","nothing","nothing","right","right","right"],
+     "def-assoc-const": ["b2e7573c","right","nothing","nothing","right","right"],
+     "def-static-block-init": ["9a7bf486","right","nothing","nothing","right","right"],
+     "def-getter-private-field": ["dc020e2e","right","nothing","right","right","right"],
+     "def-route-to-handler": ["f9e77926","right","right","right","right","right"],
+     "def-route-express-router": ["3e9f09af","among_others","nothing","among_others","among_others","right"],
+     "def-route-nestjs": ["ab4aba2b","UNANSWERED","nothing","UNANSWERED","nothing","nothing"],
+     "def-route-hono": ["506c07be","among_others","nothing","among_others","among_others","right"],
+     "def-route-fastify": ["d94bbe3c","among_others","nothing","among_others","among_others","right"],
+     "def-route-remix": ["671eddc4","UNANSWERED","nothing","UNANSWERED","nothing","nothing"],
+     "def-route-sveltekit": ["40faa777","UNANSWERED","nothing","UNANSWERED","nothing","nothing"],
+     "def-route-nuxt": ["d56c317a","UNANSWERED","nothing","UNANSWERED","nothing","nothing"],
+     "def-route-expo": ["edbcf51f","UNANSWERED","nothing","UNANSWERED","nothing","nothing"],
+     "def-error-subclass": ["b950e272","right","right","right","right","among_others"],
+     "def-static-factory": ["0c11134d","among_others","right","among_others","among_others","right"],
+     "def-generator-iterator": ["2b554580","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-import-alias": ["c159871d","among_others","right","among_others","among_others","right"],
+     "def-container-binding": ["dec56e48","right","right","right","right","among_others"],
+     "def-event-emitter-subclass": ["f6134dfe","right","right","right","right","among_others"],
+     "def-callback-style": ["907e8f85","among_others","right","among_others","among_others","right"],
+     "def-promise-style": ["33cb6da8","right","right","right","right","right"],
+     "def-async-function": ["b95d4b1c","right","right","right","right","right"],
+     "def-create-require": ["10f4d426","nothing","nothing","among_others","right","elsewhere"],
+     "def-jsdoc-template": ["2f14273e","right","right","right","right","right"],
+     "def-dynamic-import": ["cc50f2ad","UNANSWERED","nothing","UNANSWERED","nothing","elsewhere"],
+     "def-enum-method": ["37fe143c","among_others","candidates","among_others","among_others","right"],
+     "def-enum-variant": ["434488d1","nothing","nothing","nothing","nothing","right"],
+     "def-shadow-alias-billing": ["d5078cd6","right","candidates","among_others","right","right"],
+     "def-shadow-alias-reporting": ["5fcdc1e2","right","candidates","right","right","right"],
+     "def-trait-method-through-binding": ["311cd1e3","elsewhere","candidates","elsewhere","elsewhere","right"],
+     "def-generator-function": ["0fddac3b","right","right","right","right","right"],
+     "def-mixin-method": ["264e5a09","right","candidates","right","right","nothing"],
+     "def-setter-accessor": ["5519d0c6","among_others","nothing","right","among_others","among_others"],
+     "def-computed-method-name": ["394f2b71","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-class-field-arrow": ["28816343","right","nothing","elsewhere","among_others","right"],
+     "def-define-property-accessor": ["135b2c16","elsewhere","nothing","elsewhere","elsewhere","right"],
+     "def-default-export": ["af16a7a3","nothing","nothing","nothing","nothing","among_others"],
+     "def-dunder-format": ["b282ca55","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-tagged-template": ["206a2d77","right","right","right","right","right"],
+     "def-module-exports-class": ["08c7bffa","nothing","nothing","right","nothing","among_others"],
+     "def-parent-constructor-call": ["e5f946aa","nothing","nothing","nothing","nothing","right"],
+     "def-explicit-parent-method-call": ["390ed049","among_others","nothing","elsewhere","among_others","nothing"],
+     "def-prototype-chain-inherited": ["d757fa2f","right","candidates","right","right","right"],
+     "def-installed-prototype-field": ["9bfae5ea","nothing","nothing","nothing","right","nothing"],
+     "def-jsdoc-callback": ["2501cd90","nothing","nothing","nothing","nothing","right"],
+     "def-jsdoc-import-tag": ["c9624df7","nothing","nothing","nothing","nothing","right"],
+     "def-module-exports-member": ["ae3cf2a5","UNANSWERED","nothing","UNANSWERED","among_others","elsewhere"],
+     "def-jsdoc-this-tag": ["e4fcd0fa","elsewhere","nothing","elsewhere","elsewhere","right"],
+     "def-cjs-named-import": ["13e00ad8","nothing","nothing","elsewhere","right","right"],
+     "def-exports-condition-import": ["e101b34b","among_others","right","elsewhere","among_others","right"],
+     "def-exports-condition-require": ["5259f160","among_others","elsewhere","among_others","among_others","right"],
+     "def-module-exports-reassigned": ["32ee9864","elsewhere","nothing","elsewhere","elsewhere","among_others"],
+     "def-module-this-export": ["e3599033","nothing","nothing","right","nothing","nothing"],
+     "def-exports-define-property": ["3a537259","nothing","nothing","nothing","nothing","right"],
+     "def-callable-module-property": ["7bab4fda","nothing","nothing","right","right","right"],
+     "def-esmodule-flag-ignored": ["83f76e69","among_others","candidates","nothing","right","nothing"],
+     "def-name-mangling": ["2c4cb6eb","right","nothing","nothing","right","right"],
+     "def-first-class-callable": ["ab96ac63","among_others","nothing","among_others","among_others","right"],
+     "def-new-in-initializer": ["524af641","elsewhere","elsewhere","elsewhere","elsewhere","right"],
+     "def-nullsafe-chain": ["ff292506","among_others","candidates","elsewhere","among_others","right"],
+     "def-typed-dict-key": ["ea60f951","nothing","nothing","nothing","nothing","right"],
+     "def-closure-field": ["135fb8d5","right","nothing","nothing","right","right"],
+     "def-readonly-promoted": ["edfd1932","nothing","nothing","nothing","nothing","among_others"],
+     "def-generic-pinned-method": ["f9e5307d","among_others","right","among_others","among_others","right"]
+    },
+    "direction/two-sided": {
+     "dir-object-create-parent": ["5ec4d619","nothing","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "dir-contract-parent": ["08bd1c06","nothing","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "dir-implementor-child": ["f297094d","nothing","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "dir-self-reference": ["d07bb2c6","nothing","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "definition": {
+     "def-dynamic-require": ["7ceb8945","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "resolution/dispatch": {
+     "resolution-calculate-through-binding": ["b835da01","right","candidates","right","right","elsewhere"]
+    },
+    "references/sites": {
+     "refs-transition-to": ["039514ab","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-consumed-quantity": ["aa3ebe68","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-dataset-seeded": ["00844073","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-money-class": ["84ad9e4d","some","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-row-from-cents": ["525a396e","some","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-report-registry": ["076e3747","nothing","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-string-event-name": ["c3f64495","nothing","","UNANSWERED","UNSUPPORTED","elsewhere"],
+     "refs-format-reference": ["ee4e5e05","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-trait-usage": ["0b68be10","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-jsdoc-typedef": ["85c5b2cb","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "resolution/candidate": {
+     "resolution-this-rebinding": ["a8593f12","right","nothing","nothing","right","right"],
+     "resolution-shadow-alias-cjs": ["18858f27","among_others","nothing","among_others","among_others","right"],
+     "resolution-structural-concern": ["d5d24a95","UNANSWERED","nothing","UNANSWERED","elsewhere","elsewhere"],
+     "lane-local-money": ["cf3a5ea2","right","right","among_others","right","among_others"],
+     "lane-local-customer": ["3c41b00e","right","nothing","among_others","right","right"],
+     "lane-local-dataset": ["91c50abc","right","nothing","among_others","right","elsewhere"],
+     "lane-local-ref-prefix": ["cf312d9f","nothing","nothing","right","right","right"],
+     "lane-local-calculate": ["9ba5561b","among_others","candidates","among_others","among_others","right"],
+     "lane-local-formatter-billing": ["adcecc69","among_others","right","among_others","among_others","right"],
+     "resolution-same-name-command-vs-job": ["1a088bf1","among_others","right","among_others","among_others","right"],
+     "resolution-shadow-type-billing": ["0996b628","nothing","nothing","nothing","nothing","right"],
+     "resolution-shadow-type-reporting": ["ef387cec","nothing","nothing","elsewhere","nothing","right"],
+     "resolution-prototype-override": ["6f6e04e0","among_others","right","among_others","among_others","right"],
+     "resolution-mixin-source-order": ["672667e2","among_others","candidates","among_others","among_others","nothing"],
+     "resolution-jsdoc-import-alias": ["8525ca3e","among_others","nothing","among_others","among_others","right"],
+     "resolution-diamond-mro": ["46a78e0b","UNANSWERED","elsewhere","UNANSWERED","elsewhere","elsewhere"]
+    },
+    "cardinality": {
+     "card-rule-contract": ["e72b2ccb","UNSCORABLE","","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "cardinality/list": {
+     "card-report-contract": ["39db0c48","nothing","","UNANSWERED","UNSUPPORTED","elsewhere"]
+    },
+    "import-precision/candidate": {
+     "imp-one-of-two-siblings": ["7913f681","right","right","right","right","right"],
+     "imp-type-only-no-value-edge": ["1fc78a8d","nothing","nothing","nothing","nothing","right"],
+     "imp-barrel-no-fanout": ["7c5ca4a3","right","nothing","right","right","right"],
+     "imp-namespace-one-member": ["ea4794ac","UNANSWERED","nothing","UNANSWERED","nothing","elsewhere"],
+     "imp-relative-import": ["4f17503c","right","right","right","right","right"]
+    },
+    "multi-parent/list": {
+     "parents-contract-three": ["18b6fc02","some","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "parents-class-one-plus-two": ["136870fa","some","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "hover/contains": {
+     "hover-frozen-seed": ["29dd2c5f","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-proxy-forwarding": ["acbe7b79","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-free-function": ["77cf404d","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-setter-clamp": ["89368861","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-prototype-method": ["5c20e563","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-exports-assignment": ["e7cd3d43","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "parse-negative/reported": {
+     "parse-negative-bad-destructure": ["ef0d8ae9","UNSUPPORTED","","nothing","UNSUPPORTED","right"],
+     "parse-negative-unclosed-class": ["b2e28433","UNSUPPORTED","","right","UNSUPPORTED","right"],
+     "parse-negative-ts-syntax-in-js": ["509c52ff","UNSUPPORTED","","right","UNSUPPORTED","right"]
+    },
+    "implementation/list": {
+     "impl-invoice-calculator": ["f660b713","nothing","","UNANSWERED","UNSUPPORTED","elsewhere"],
+     "impl-notifier-contract": ["050c5101","nothing","","UNANSWERED","UNSUPPORTED","nothing"],
+     "impl-report-contract": ["e3a81d9c","nothing","","UNANSWERED","UNSUPPORTED","elsewhere"],
+     "impl-repository-generic": ["6276a6ea","nothing","","UNANSWERED","UNSUPPORTED","elsewhere"],
+     "impl-exporter-contract": ["009cfb11","nothing","","UNANSWERED","UNSUPPORTED","nothing"],
+     "impl-abstract-report": ["dbae1723","elsewhere","","UNANSWERED","UNSUPPORTED","elsewhere"]
+    },
+    "document_symbol": {
+     "docsym-repair-order": ["79afa9ba","UNSCORABLE","","UNSCORABLE","UNSCORABLE","UNSCORABLE"],
+     "docsym-report-registry": ["f3710c1e","UNSCORABLE","","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "call_hierarchy/callees": {
+     "hierarchy-complete-chain": ["b3469705","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-cross-package": ["2c2c1727","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callers": {
+     "hierarchy-incoming-transition": ["c704e5e5","some","","UNANSWERED","UNSUPPORTED","some"],
+     "card-complete-hub": ["4f834602","elsewhere","","UNANSWERED","UNSUPPORTED","nothing"]
+    },
+    "import-precision": {
+     "imp-glob-import": ["e2cae455","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "definition/string-key": {
+     "def-string-key-require": ["1e94c6ea","nothing","nothing","nothing","nothing","elsewhere"]
+    }
+   }
+  },
+  "python": {
+   "kind": "lane",
+   "language": "python",
+   "held_out": false,
+   "tools": {
+    "skybox-by-name": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "skybox-by-place": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "codebase-memory-mcp": {
+     "name": "codebase-memory-mcp",
+     "version": "0.12.1"
+    },
+    "name-only": {
+     "name": "name-only",
+     "version": "1"
+    },
+    "language-server": {
+     "name": "pyright",
+     "version": "1.1.414"
+    }
+   },
+   "tasks": {
+    "definition/target": {
+     "def-enum-method": ["ab5eee83","right","candidates","right","right","right"],
+     "def-enum-variant": ["3011443d","nothing","nothing","nothing","right","right"],
+     "def-free-function": ["5292169b","elsewhere","among_others","right","among_others","among_others"],
+     "def-module-const": ["26f937f9","nothing","nothing","right","right","right"],
+     "def-assoc-const": ["ca059b1c","nothing","nothing","nothing","right","right"],
+     "def-shadow-alias-billing": ["ec7eef7e","among_others","candidates","among_others","among_others","right"],
+     "def-shadow-alias-reporting": ["31772e56","right","candidates","right","right","right"],
+     "def-trait-method-through-binding": ["7ac86822","among_others","candidates","among_others","among_others","right"],
+     "def-mixin-method": ["2da049a5","among_others","candidates","among_others","among_others","right"],
+     "def-setattr-mixin": ["bbdfa9cd","among_others","candidates","among_others","among_others","nothing"],
+     "def-proxy-forwarded-method": ["f205e8b7","right","candidates","among_others","among_others","nothing"],
+     "def-through-barrel": ["e5f9b5a4","right","nothing","right","right","right"],
+     "def-error-subclass": ["130daf2c","right","nothing","right","right","right"],
+     "def-route-to-handler": ["37d37fe7","right","right","right","right","right"],
+     "def-route-fastapi": ["166603cd","UNANSWERED","nothing","UNANSWERED","nothing","nothing"],
+     "def-route-django": ["7bfcf459","right","nothing","right","right","right"],
+     "def-container-binding": ["4207fac1","right","nothing","right","right","right"],
+     "def-static-factory": ["5f594457","among_others","right","among_others","among_others","right"],
+     "def-import-alias": ["644d3812","among_others","right","among_others","among_others","right"],
+     "def-decorator": ["a721682f","among_others","right","right","right","right"],
+     "def-property": ["b784f85b","right","nothing","elsewhere","right","right"],
+     "def-dataclass-field": ["c9a6a16a","right","nothing","right","right","right"],
+     "def-namedtuple-field": ["ed4e4c45","right","nothing","right","right","right"],
+     "def-typed-dict-key": ["2d9f1da3","right","nothing","right","right","right"],
+     "def-init-subclass-registry": ["f673a24c","elsewhere","elsewhere","elsewhere","elsewhere","elsewhere"],
+     "def-descriptor": ["3b59afc4","nothing","nothing","elsewhere","elsewhere","elsewhere"],
+     "def-name-mangling": ["4c4ff882","nothing","nothing","nothing","nothing","among_others"],
+     "def-singledispatch": ["dcb94be3","elsewhere","elsewhere","elsewhere","elsewhere","elsewhere"],
+     "def-context-manager": ["1d76ba6b","right","candidates","right","right","right"],
+     "def-generator-function": ["87c88185","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-async-function": ["8d3509dd","right","right","right","right","right"],
+     "def-callback-style": ["daf48e87","among_others","right","among_others","among_others","right"],
+     "def-future-style": ["b1d6c563","right","right","right","right","right"],
+     "def-match-class-pattern": ["fee60945","right","nothing","right","right","right"],
+     "def-generic-pep695": ["ce7ac2a9","right","right","right","right","right"],
+     "def-module-getattr": ["9b47acfc","nothing","nothing","elsewhere","elsewhere","nothing"],
+     "def-metaclass-method": ["01e79103","right","candidates","right","right","right"],
+     "def-enum-missing-hook": ["4b1318d2","elsewhere","nothing","elsewhere","elsewhere","elsewhere"],
+     "def-post-init": ["16924972","elsewhere","nothing","elsewhere","elsewhere","elsewhere"],
+     "def-dunder-new": ["6cc27a17","elsewhere","nothing","elsewhere","elsewhere","elsewhere"],
+     "def-with-enter": ["24043db6","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-enter-as-target": ["a151ba67","among_others","candidates","among_others","among_others","right"],
+     "def-async-enter": ["bbe78354","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-dict-missing": ["6b5281a3","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-dunder-contains": ["f7ea50d8","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-dunder-bool": ["918b56a2","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-dunder-format": ["516d19dd","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-reflected-radd": ["416176fe","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-total-ordering": ["ae85a1f3","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-set-name-hook": ["401a5425","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-metaclass-call": ["55b651eb","elsewhere","nothing","elsewhere","elsewhere","elsewhere"],
+     "def-class-getitem": ["f648d4ff","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-subclass-hook": ["c05c5cf7","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-dunder-reversed": ["3cf9953c","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-string-forward-annotation": ["414ff4ea","right","nothing","right","right","right"],
+     "def-class-keyword": ["d9778a7c","elsewhere","nothing","nothing","elsewhere","nothing"],
+     "def-prepare-namespace": ["54fdffdc","nothing","nothing","nothing","nothing","nothing"],
+     "def-truth-len-fallback": ["38f6305e","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-getitem-iteration": ["4e86cccc","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-walrus-scope": ["a4c4ef9b","nothing","nothing","nothing","nothing","right"],
+     "def-enum-auto-value": ["fdd27eff","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-descriptor-delete": ["bd2ce6ea","nothing","nothing","nothing","elsewhere","elsewhere"],
+     "def-first-class-callable": ["68168c20","among_others","nothing","among_others","among_others","right"],
+     "def-operator-overload": ["aacd4a07","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-closure-field": ["4e1fcaac","right","nothing","nothing","right","right"],
+     "def-readonly-promoted": ["a502cf7a","nothing","nothing","nothing","nothing","elsewhere"],
+     "def-static-block-init": ["dfdf11dc","elsewhere","nothing","nothing","elsewhere","elsewhere"],
+     "def-cross-crate-trait": ["4e3b0958","right","right","right","right","right"],
+     "def-generic-pinned-method": ["98359e6b","among_others","candidates","among_others","among_others","right"],
+     "def-new-in-initializer": ["ec0bb235","elsewhere","nothing","elsewhere","elsewhere","elsewhere"]
+    },
+    "definition": {
+     "def-overload": ["dec750a3","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"],
+     "def-dynamic-import-module": ["c1b377c6","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"],
+     "def-super-cooperative": ["959ec699","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "references/sites": {
+     "refs-decorator-usage": ["4a9abaf3","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-transition-to": ["e0f9e79d","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-consumed-quantity": ["ba764526","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-dataset-seeded": ["0b6daf48","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-money-class": ["45f23c32","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-row-from-cents": ["a10a8547","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-report-registry": ["a5cc59d6","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-string-event-name": ["e8fe26d8","nothing","","UNANSWERED","UNSUPPORTED","nothing"],
+     "refs-dunder-call": ["207bae3e","nothing","","UNANSWERED","UNSUPPORTED","nothing"],
+     "refs-cached-property": ["435679ec","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-init-subclass-hook": ["9aef1b08","nothing","","UNANSWERED","UNSUPPORTED","nothing"],
+     "refs-trait-usage": ["ebd4dfc8","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-format-reference": ["8aafbf6c","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "resolution/candidate": {
+     "resolution-same-name-command-vs-job": ["cd8693c9","among_others","right","among_others","among_others","right"],
+     "resolution-shadow-type-billing": ["223800ab","nothing","nothing","nothing","nothing","right"],
+     "resolution-shadow-type-reporting": ["93e292c9","nothing","nothing","nothing","nothing","right"],
+     "resolution-structural-concern": ["cbd38f91","UNANSWERED","nothing","UNANSWERED","elsewhere","elsewhere"],
+     "resolution-type-only-import": ["1f6ec2c0","right","right","right","among_others","right"],
+     "resolution-diamond-mro": ["1dee5e2a","UNANSWERED","elsewhere","UNANSWERED","elsewhere","elsewhere"],
+     "lane-local-money": ["37ea4536","right","nothing","among_others","right","right"],
+     "lane-local-customer": ["ec00f56c","right","nothing","right","right","right"],
+     "lane-local-dataset": ["b04bb67b","right","nothing","right","right","right"],
+     "lane-local-ref-prefix": ["e0eb37af","nothing","nothing","right","right","right"],
+     "lane-local-calculate": ["3b62cdb7","among_others","candidates","among_others","among_others","right"],
+     "lane-local-formatter-billing": ["515c0054","nothing","nothing","nothing","nothing","right"],
+     "resolution-property-setter": ["2668dd53","among_others","nothing","right","among_others","among_others"],
+     "resolution-sqlalchemy-foreign-key": ["c105f205","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "resolution-pydantic-field-validator": ["bb9cd250","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "resolution-this-rebinding": ["9ee68672","right","nothing","right","right","right"]
+    },
+    "definition/string-key": {
+     "def-string-key-dispatch": ["ed7c5b9b","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "definition/candidate": {
+     "def-string-key-exporter": ["106eff5a","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "implementation/list": {
+     "impl-invoice-calculator": ["4581b886","nothing","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "impl-report-contract": ["0e2eecbf","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "impl-repository-generic": ["1ca356d4","nothing","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "impl-notifier-contract": ["80728fc6","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "impl-intake-contract": ["960f24b9","some","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "impl-abstract-report": ["b8bf47ef","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "hover/contains": {
+     "hover-free-function": ["6f6e9832","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-frozen-seed": ["59f7468f","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-proxy-forwarding": ["4b77a588","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-cached-property": ["de34c5c1","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "parse-negative/reported": {
+     "parse-negative-unclosed-class": ["bc8dc8ff","UNSUPPORTED","","right","UNSUPPORTED","right"],
+     "parse-negative-bad-indent": ["75fd1ae8","UNSUPPORTED","","nothing","UNSUPPORTED","right"]
+    },
+    "cardinality": {
+     "card-rule-contract": ["9d10148b","UNSCORABLE","","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "cardinality/list": {
+     "card-report-contract": ["6afcd541","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "direction/two-sided": {
+     "dir-contract-parent": ["c28a2d4a","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "dir-implementor-child": ["94476fde","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "dir-self-reference": ["e673349b","nothing","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "direction": {
+     "dir-mro-linearization": ["a510faa0","UNSCORABLE","","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "import-precision/candidate": {
+     "imp-one-of-two-siblings": ["80c2b35d","right","right","right","right","right"],
+     "imp-type-only-no-value-edge": ["3c33f587","right","right","right","among_others","right"],
+     "imp-namespace-one-member": ["a405b8f5","UNANSWERED","nothing","UNANSWERED","nothing","elsewhere"],
+     "imp-barrel-no-fanout": ["988a2ae0","right","nothing","right","right","right"],
+     "imp-relative-import": ["830129fa","right","right","right","right","right"]
+    },
+    "import-precision": {
+     "imp-glob-import": ["7deb7e26","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "multi-parent/list": {
+     "parents-contract-three": ["658618e2","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "parents-class-one-plus-two": ["0e38ac78","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "document_symbol": {
+     "docsym-repair-order": ["7078f316","UNSCORABLE","","UNSCORABLE","UNSCORABLE","UNSCORABLE"],
+     "docsym-report-registry": ["7123967a","UNSCORABLE","","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "call_hierarchy/callees": {
+     "hierarchy-complete-chain": ["90e53d4f","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-cross-package": ["3c30361f","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callers": {
+     "hierarchy-incoming-transition": ["87dca072","right","","UNANSWERED","UNSUPPORTED","right"],
+     "card-complete-hub": ["cb5cfc4d","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "resolution/dispatch": {
+     "resolution-calculate-through-binding": ["181615cb","among_others","candidates","among_others","among_others","elsewhere"]
+    }
+   }
+  },
+  "go": {
+   "kind": "lane",
+   "language": "go",
+   "held_out": false,
+   "tools": {
+    "skybox-by-name": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "skybox-by-place": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "codebase-memory-mcp": {
+     "name": "codebase-memory-mcp",
+     "version": "0.12.1"
+    },
+    "name-only": {
+     "name": "name-only",
+     "version": "1"
+    },
+    "language-server": {
+     "name": "gopls",
+     "version": "0.24.0"
+    }
+   },
+   "tasks": {
+    "definition/target": {
+     "def-free-function": ["abe7d8ee","right","nothing","right","right","right"],
+     "def-static-factory": ["d8f89ca7","right","candidates","right","right","right"],
+     "def-enum-variant": ["e29c8162","right","nothing","right","right","right"],
+     "def-enum-method": ["2cc5d34e","right","right","right","right","right"],
+     "def-assoc-const": ["1be9235a","right","nothing","right","right","right"],
+     "def-module-const": ["4c57ff91","right","right","right","right","right"],
+     "def-package-var-block": ["158e2284","nothing","nothing","nothing","right","right"],
+     "def-container-binding": ["b4672a18","right","candidates","right","right","right"],
+     "def-trait-method-through-binding": ["367d5927","among_others","elsewhere","elsewhere","among_others","elsewhere"],
+     "def-route-to-handler": ["9752a703","right","right","right","right","right"],
+     "def-route-default-mux": ["99e7fc57","right","right","right","right","right"],
+     "def-route-gorilla-mux": ["deb37ef6","among_others","right","among_others","among_others","right"],
+     "def-route-chi": ["7b6d667a","among_others","right","among_others","among_others","right"],
+     "def-route-gin": ["81a10544","among_others","right","among_others","among_others","right"],
+     "def-route-echo": ["db23ac28","among_others","right","among_others","among_others","right"],
+     "def-route-fiber": ["af7312d8","among_others","right","among_others","among_others","right"],
+     "def-shadow-alias-billing": ["ec748a1c","among_others","candidates","among_others","among_others","right"],
+     "def-shadow-alias-reporting": ["c6064b21","among_others","candidates","among_others","among_others","right"],
+     "def-import-alias": ["e6f08144","among_others","candidates","among_others","among_others","right"],
+     "def-mixin-method": ["681675d6","among_others","nothing","among_others","among_others","right"],
+     "def-embedded-promotion-four-levels": ["12fbeb1e","among_others","nothing","among_others","among_others","right"],
+     "def-proxy-forwarded-method": ["f461583c","right","right","right","right","right"],
+     "def-shadowing-promoted-method": ["60be7151","among_others","right","elsewhere","among_others","right"],
+     "def-first-class-callable": ["8341d00f","right","nothing","right","among_others","right"],
+     "def-method-expression": ["075666c0","right","nothing","right","among_others","right"],
+     "def-func-type-implements-interface": ["e454f1ab","nothing","nothing","right","right","right"],
+     "def-generic-constraint-union": ["1ba8613f","right","nothing","right","right","right"],
+     "def-generic-two-params": ["98f907cd","right","nothing","right","right","right"],
+     "def-generic-struct-method": ["07385ec4","right","nothing","right","right","right"],
+     "def-generic-free-function-extra-param": ["280f6c1f","right","nothing","right","right","right"],
+     "def-generic-registry-instantiation": ["0cffa1e3","right","candidates","right","right","right"],
+     "def-init-registration": ["805595db","among_others","right","among_others","among_others","right"],
+     "def-generated-file": ["316253c0","among_others","right","elsewhere","among_others","right"],
+     "def-embedded-asset": ["bc42e5ee","nothing","nothing","among_others","right","right"],
+     "def-build-tag-gated": ["8c5d4c86","among_others","candidates","elsewhere","among_others","right"],
+     "def-defer-recover": ["8215f5e1","right","nothing","right","right","right"],
+     "def-named-result-deferred": ["54a74b3c","nothing","nothing","nothing","nothing","right"],
+     "def-callback-style": ["412729f8","right","nothing","right","right","right"],
+     "def-channel-job": ["2bf4048e","right","nothing","right","right","right"],
+     "def-goroutine-select": ["d5d1cf5e","right","nothing","right","right","right"],
+     "def-generator-function": ["eafb16f2","right","right","right","right","right"],
+     "def-type-switch": ["15cbecef","right","nothing","right","right","right"],
+     "def-anonymous-struct": ["24b55602","right","nothing","right","right","right"],
+     "def-error-subclass": ["2032203c","right","nothing","right","right","right"],
+     "def-error-sentinel": ["3756cad1","nothing","nothing","right","right","right"],
+     "def-struct-tag": ["9436f1bb","nothing","nothing","among_others","nothing","nothing"],
+     "def-vendored-package-name": ["a1f22253","right","nothing","right","right","right"],
+     "def-select-receive-ok": ["8bb9c839","nothing","nothing","nothing","nothing","right"],
+     "def-type-switch-guard-binding": ["6fb20ada","nothing","nothing","nothing","nothing","right"],
+     "def-short-var-redeclaration": ["97f8ed81","nothing","nothing","nothing","nothing","right"],
+     "def-promotion-depth-over-order": ["f5cd70b3","among_others","right","among_others","among_others","right"],
+     "def-embedded-interface-method": ["35882444","among_others","right","among_others","among_others","right"],
+     "def-goos-file-suffix": ["c7586d6a","among_others","candidates","elsewhere","among_others","right"],
+     "def-struct-tag-embedded-flatten": ["4b7ac77b","nothing","nothing","among_others","nothing","nothing"],
+     "def-generate-directive-package": ["7bac8f3b","elsewhere","nothing","elsewhere","nothing","nothing"],
+     "def-embed-directive-file": ["6b4317f1","elsewhere","nothing","nothing","nothing","right"],
+     "def-dunder-format": ["b2e37387","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED","UNSUPPORTED"],
+     "def-cross-crate-trait": ["8d8baacd","right","nothing","right","right","right"],
+     "def-closure-field": ["8504c6b0","nothing","nothing","among_others","among_others","right"],
+     "def-generic-pinned-method": ["6720f206","among_others","nothing","elsewhere","among_others","right"],
+     "def-typed-dict-key": ["1116254b","right","right","right","right","right"],
+     "def-match-class-pattern": ["39077347","right","nothing","among_others","among_others","right"],
+     "def-defined-type-over-int": ["b696c775","nothing","nothing","right","right","right"]
+    },
+    "implementation/list": {
+     "impl-report-contract": ["c3cb33f5","elsewhere","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-notifier-contract": ["0d642efb","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-invoice-calculator": ["fde0157a","some","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-repository-generic": ["a335b423","right","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-structural-no-assertion": ["959b3370","right","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-exporter-contract": ["abd26457","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-through-embedded-interface": ["f683c340","right","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-sealed-unexported-method": ["b277b5bf","among_others","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-abstract-report": ["d805685d","elsewhere","","UNANSWERED","UNSUPPORTED","elsewhere"]
+    },
+    "references/sites": {
+     "refs-consumed-quantity": ["2ea5a78d","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-transition-to": ["98f5160a","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-dataset-seeded": ["5bd34568","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-row-from-cents": ["029dfb59","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-report-registry": ["8683d485","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-rule-registry": ["3ee90df3","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-string-event-name": ["30674d1a","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-promoted-method-call": ["ff80d212","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-func-type-handler": ["7766625c","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-money-class": ["ee6de5de","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-short-var-redeclaration": ["a4b70f12","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-promotion-depth-loser": ["f9897a2d","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-type-switch-guard": ["672a0c62","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-trait-usage": ["1ae41aba","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-format-reference": ["ede59a59","some","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "hover/contains": {
+     "hover-free-function": ["977853d5","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-frozen-seed": ["784ff848","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-proxy-forwarding": ["775da880","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-generated-marker": ["68d7283e","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-receive-only-channel": ["bdf8d285","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-struct-tag": ["52af4da4","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "resolution/candidate": {
+     "resolution-shadow-type-billing": ["0b68e1a6","among_others","candidates","among_others","among_others","right"],
+     "resolution-shadow-type-reporting": ["5fdc1560","among_others","candidates","among_others","among_others","right"],
+     "resolution-structural-concern": ["50248d64","UNANSWERED","nothing","UNANSWERED","elsewhere","elsewhere"],
+     "resolution-same-name-command-vs-job": ["50f3338f","among_others","elsewhere","among_others","among_others","right"],
+     "resolution-same-name-package-support": ["92c67c83","right","nothing","right","right","right"],
+     "resolution-package-path-vs-name": ["7463295b","right","nothing","among_others","right","right"],
+     "resolution-receiver-pointer-vs-value": ["76a4d16f","right","nothing","right","right","right"],
+     "resolution-embedded-field-name": ["690d8d3d","elsewhere","nothing","elsewhere","among_others","right"],
+     "resolution-init-ordering": ["2ff239ca","UNANSWERED","elsewhere","UNANSWERED","elsewhere","elsewhere"],
+     "resolution-diamond-mro": ["51a6e09b","UNANSWERED","elsewhere","UNANSWERED","elsewhere","elsewhere"]
+    },
+    "resolution": {
+     "resolution-shadowed-stdlib-package": ["5042eeb0","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"],
+     "resolution-arity-parameter-groups": ["066919f5","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"],
+     "lane-local-money": ["f7b5c25b","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"],
+     "lane-local-customer": ["b0ca04e7","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"],
+     "lane-local-dataset": ["e3813021","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"],
+     "lane-local-ref-prefix": ["5bc484e0","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"],
+     "lane-local-calculate": ["fbe94904","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"],
+     "lane-local-formatter-billing": ["dd3ddc3d","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "parse-negative/reported": {
+     "parse-negative-unclosed-class": ["5d9bc9aa","UNSUPPORTED","","right","UNSUPPORTED","nothing"],
+     "parse-negative-bad-receiver": ["fbb757c5","UNSUPPORTED","","right","UNSUPPORTED","nothing"]
+    },
+    "diagnostics/loud": {
+     "broken-syntax-degradation": ["76b546e1","UNSUPPORTED","","nothing","UNSUPPORTED","nothing"]
+    },
+    "cardinality/list": {
+     "card-report-contract": ["5acb3d96","elsewhere","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "cardinality": {
+     "card-rule-contract": ["a64fa808","UNSCORABLE","","UNSCORABLE","UNSCORABLE","UNSCORABLE"],
+     "card-embedded-promotion": ["9a20f215","UNSCORABLE","","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "direction/two-sided": {
+     "dir-contract-parent": ["c5585fc0","elsewhere","","UNANSWERED","UNSUPPORTED","right"],
+     "dir-implementor-child": ["58fc5bea","nothing","","UNANSWERED","UNSUPPORTED","elsewhere"],
+     "dir-self-reference": ["22d98d99","nothing","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "dir-interface-embeds-interface": ["dcb33464","nothing","","UNANSWERED","UNSUPPORTED","elsewhere"]
+    },
+    "import-precision/candidate": {
+     "imp-one-of-two-siblings": ["a04628a7","UNANSWERED","nothing","UNANSWERED","nothing","elsewhere"],
+     "imp-glob-import": ["3237c052","UNANSWERED","nothing","UNANSWERED","nothing","elsewhere"],
+     "imp-namespace-one-member": ["d364d8a2","UNANSWERED","nothing","UNANSWERED","nothing","elsewhere"],
+     "imp-barrel-no-fanout": ["3d99cc90","UNANSWERED","nothing","UNANSWERED","nothing","elsewhere"],
+     "imp-type-only-no-value-edge": ["f5a8a525","UNANSWERED","nothing","UNANSWERED","nothing","elsewhere"]
+    },
+    "import-precision": {
+     "imp-blank-import-side-effect": ["9455b54c","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"],
+     "imp-internal-package": ["c59e31e2","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE","UNSCORABLE"]
+    },
+    "multi-parent/list": {
+     "parents-contract-three": ["f4c82e01","right","","UNANSWERED","UNSUPPORTED","right"],
+     "parents-class-one-plus-two": ["c15a33b5","some","","UNANSWERED","UNSUPPORTED","elsewhere"]
+    },
+    "document_symbol/names": {
+     "docsym-repair-order": ["676b9169","some","","some","UNSUPPORTED","right"],
+     "docsym-report-registry": ["37430b09","some","","right","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callees": {
+     "hierarchy-complete-chain": ["8736d1ee","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-promoted-callee": ["70cb8d0c","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-init-outgoing": ["58e0a4e3","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-cross-package": ["cee8e868","among_others","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callers": {
+     "hierarchy-incoming-transition": ["4fb83cd4","some","","UNANSWERED","UNSUPPORTED","right"],
+     "card-complete-hub": ["e0b249fd","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "resolution/dispatch": {
+     "resolution-calculate-through-binding": ["a23a993f","among_others","elsewhere","some","among_others","elsewhere"]
+    }
+   }
+  },
+  "express": {
+   "kind": "real",
+   "language": "javascript",
+   "held_out": false,
+   "tools": {
+    "skybox-by-name": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "skybox-by-place": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "codebase-memory-mcp": {
+     "name": "codebase-memory-mcp",
+     "version": "0.12.1"
+    },
+    "name-only": {
+     "name": "name-only",
+     "version": "1"
+    },
+    "language-server": {
+     "name": "typescript-language-server",
+     "version": "6.1.0",
+     "components": {"typescript":"5.7.3"}
+    }
+   },
+   "tasks": {
+    "definition/target": {
+     "def-express-factory": ["c69c415e","nothing","nothing","nothing","nothing","right"],
+     "def-app-handle-mixin": ["61fd73bd","right","candidates","right","nothing","nothing"],
+     "def-app-init-mixin": ["ee5bf65e","right","candidates","right","nothing","nothing"],
+     "def-app-set": ["5199a4d8","among_others","candidates","right","nothing","nothing"],
+     "def-app-get-verb": ["729da967","elsewhere","candidates","nothing","nothing","nothing"],
+     "def-res-get": ["26450a55","among_others","candidates","nothing","nothing","nothing"],
+     "def-res-type-chained": ["8a1a1f2d","right","candidates","nothing","nothing","nothing"],
+     "def-req-fresh-getter": ["6f3cd4cd","nothing","nothing","nothing","nothing","nothing"],
+     "def-req-protocol-getter": ["98f3c1e8","nothing","nothing","right","nothing","nothing"],
+     "def-res-format": ["ff841aa1","among_others","candidates","elsewhere","elsewhere","nothing"],
+     "def-view-lookup": ["10496b19","right","candidates","right","right","right"],
+     "def-view-resolve-method": ["fef286d8","right","candidates","among_others","among_others","right"],
+     "def-view-resolve-variable": ["2902ba8d","elsewhere","nothing","elsewhere","among_others","among_others"],
+     "def-utils-wetag": ["ced9874e","nothing","nothing","nothing","right","right"],
+     "def-compile-trust": ["67159eaf","right","nothing","elsewhere","right","right"],
+     "def-middleware-factory": ["d8f36840","right","right","right","right","right"],
+     "def-handler-post-list": ["c3afeee4","among_others","nothing","elsewhere","among_others","right"],
+     "def-resource-show": ["02006ac3","elsewhere","nothing","nothing","elsewhere","nothing"]
+    },
+    "references/sites": {
+     "refs-define-getter": ["9d4efbb0","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-normalize-type": ["a1fcce0c","some","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-set-charset": ["f03933c0","some","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-should-skip-query": ["77d05f8e","some","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-send-status": ["eb96a41f","nothing","","UNANSWERED","UNSUPPORTED","nothing"],
+     "refs-github-view": ["87793aca","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-trust-proxy-symbol": ["d8068e1f","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "implementation/list": {
+     "impl-controller-before": ["77469af1","nothing","","UNANSWERED","UNSUPPORTED","nothing"],
+     "impl-controller-engine": ["234c6b0f","nothing","","UNANSWERED","UNSUPPORTED","nothing"]
+    },
+    "call_hierarchy/callees": {
+     "calls-from-redirect": ["6a4051c0","right","","UNANSWERED","UNSUPPORTED","nothing"],
+     "calls-from-send-status": ["14f482d1","right","","UNANSWERED","UNSUPPORTED","nothing"],
+     "calls-from-download": ["d66de1a2","right","","UNANSWERED","UNSUPPORTED","nothing"]
+    },
+    "call_hierarchy/callers": {
+     "callers-of-enabled": ["b0f51436","right","","UNANSWERED","UNSUPPORTED","nothing"],
+     "callers-of-app-render": ["f2b65a1e","elsewhere","","UNANSWERED","UNSUPPORTED","nothing"]
+    },
+    "hover/contains": {
+     "hover-send-status": ["74e58614","nothing","","UNANSWERED","UNSUPPORTED","elsewhere"],
+     "hover-app-engine": ["ba95a67f","nothing","","UNANSWERED","UNSUPPORTED","elsewhere"],
+     "hover-req-range": ["d5f814aa","nothing","","UNANSWERED","UNSUPPORTED","elsewhere"],
+     "hover-try-stat": ["218a8d65","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    }
+   }
+  },
+  "gin": {
+   "kind": "real",
+   "language": "go",
+   "held_out": false,
+   "tools": {
+    "skybox-by-name": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "skybox-by-place": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "codebase-memory-mcp": {
+     "name": "codebase-memory-mcp",
+     "version": "0.12.1"
+    },
+    "name-only": {
+     "name": "name-only",
+     "version": "1"
+    },
+    "language-server": {
+     "name": "gopls",
+     "version": "0.24.0"
+    }
+   },
+   "tasks": {
+    "definition/target": {
+     "def-engine-get-promoted": ["911aa391","among_others","candidates","among_others","among_others","right"],
+     "def-engine-use-override": ["979d9fc3","among_others","candidates","among_others","among_others","right"],
+     "def-group-use-qualified": ["c26a2eed","among_others","right","elsewhere","among_others","right"],
+     "def-engine-add-route": ["b1eaf358","among_others","right","right","among_others","right"],
+     "def-node-add-route": ["3130d738","among_others","right","elsewhere","among_others","right"],
+     "def-method-trees-get": ["57839c94","right","right","among_others","right","right"],
+     "def-combine-handlers-promoted": ["5dc777d6","right","right","right","right","right"],
+     "def-writer-reset": ["449c2ec5","among_others","right","elsewhere","among_others","right"],
+     "def-html-render-instance": ["bc95a802","right","right","right","right","right"],
+     "def-writer-status-interface": ["0e76b9d6","among_others","right","among_others","among_others","right"],
+     "def-writer-status-concrete": ["281cac80","among_others","right","elsewhere","among_others","right"],
+     "def-errors-last": ["2fe367ee","among_others","right","right","among_others","right"],
+     "def-error-json": ["5b4635be","among_others","right","elsewhere","among_others","right"],
+     "def-handlers-last": ["014cf339","among_others","right","elsewhere","among_others","right"],
+     "def-codec-marshal": ["20019402","right","right","right","right","right"],
+     "def-aliased-filesystem": ["94ee59fa","right","nothing","among_others","among_others","right"],
+     "def-generic-get-typed": ["b6bbd5f1","right","nothing","right","right","right"],
+     "def-field-no-route": ["f76e9250","nothing","nothing","among_others","right","right"]
+    },
+    "references/sites": {
+     "refs-errors-last": ["1f38e5d1","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-handlers-last": ["cd1ac840","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-combine-handlers": ["0039c643","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-request-header": ["ef9a70c9","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-error-type-bind": ["1f0016ad","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-only-files-fs": ["30a25c69","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "implementation/list": {
+     "impl-render": ["922d657b","some","","UNANSWERED","UNSUPPORTED","among_others"],
+     "impl-html-render": ["8fcf885e","right","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-form-setter": ["ea2719a9","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-router-interface": ["5276d2a5","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callees": {
+     "calls-from-serve-http": ["d38affdd","right","","UNANSWERED","UNSUPPORTED","right"],
+     "calls-from-abort-with-error": ["ce25d2e5","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callers": {
+     "callers-of-engine-add-route": ["1a171562","right","","UNANSWERED","UNSUPPORTED","right"],
+     "callers-of-is-trusted-proxy": ["60e54032","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "hover/contains": {
+     "hover-engine-use": ["452bfa64","elsewhere","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-context-next": ["b1f7cf27","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-client-ip": ["c69afb1b","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-clean-path": ["919ba7f3","right","","UNANSWERED","UNSUPPORTED","right"]
+    }
+   }
+  },
+  "django": {
+   "kind": "real",
+   "language": "python",
+   "held_out": false,
+   "tools": {
+    "skybox-by-name": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "skybox-by-place": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "codebase-memory-mcp": {
+     "name": "codebase-memory-mcp",
+     "version": "0.12.1"
+    },
+    "name-only": {
+     "name": "name-only",
+     "version": "1"
+    },
+    "language-server": {
+     "name": "pyright",
+     "version": "1.1.414"
+    }
+   },
+   "tasks": {
+    "definition/target": {
+     "def-manager-inherits-filter": ["44c85d06","among_others","nothing","among_others","among_others","nothing"],
+     "def-manager-all": ["7468b0b9","among_others","candidates","among_others","among_others","nothing"],
+     "def-queryset-all": ["ae50245e","among_others","candidates","among_others","among_others","nothing"],
+     "def-custom-manager-method": ["315ac39a","right","candidates","right","right","nothing"],
+     "def-content-type-clear-cache": ["7fff0541","among_others","candidates","among_others","among_others","nothing"],
+     "def-signal-connect": ["b3036020","among_others","candidates","among_others","among_others","right"],
+     "def-model-signal-connect": ["10e37549","among_others","candidates","among_others","among_others","right"],
+     "def-model-signal-send": ["50b3b44c","among_others","candidates","among_others","among_others","right"],
+     "def-super-context-data": ["82f0c47e","among_others","right","among_others","among_others","right"],
+     "def-router-db-for-read": ["9d3585b2","elsewhere","candidates","elsewhere","among_others","right"],
+     "def-gettext-alias": ["c602462e","nothing","nothing","nothing","nothing","right"],
+     "def-reverse-lazy": ["35fca3fd","nothing","nothing","right","right","right"],
+     "def-reexported-set-urlconf": ["9bd1105d","right","right","right","right","right"],
+     "def-managers-map": ["37070f80","right","nothing","right","right","nothing"],
+     "def-rendered-content": ["23c36a98","right","nothing","right","right","right"],
+     "def-content-setter": ["aa01a6e8","among_others","nothing","among_others","among_others","right"],
+     "def-metaclass-add-to-class": ["235830b1","right","candidates","right","right","right"],
+     "def-auth-get-user": ["409a4385","among_others","candidates","among_others","among_others","right"],
+     "def-middleware-get-user": ["ac76d3aa","among_others","right","among_others","among_others","right"]
+    },
+    "references/sites": {
+     "refs-class-property": ["a3b43bd0","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-base-connection-handler": ["1a0e2fc5","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-empty-manager": ["b6c626b0","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-model-signal": ["b549c184","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-make-model-tuple": ["2e23d05f","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-lazy-model-operation": ["4868736a","right","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-managers-map": ["6a7d2cbd","nothing","","UNANSWERED","UNSUPPORTED","some"]
+    },
+    "implementation/list": {
+     "impl-base-cache": ["05bbe266","nothing","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "impl-base-email-backend": ["32da4dc2","some","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "impl-lazy-object": ["fdb85b8a","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "impl-base-constraint": ["29ef8505","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "call_hierarchy/callees": {
+     "calls-from-get-response": ["940244eb","right","","UNANSWERED","UNSUPPORTED","right"],
+     "calls-from-load-middleware": ["992b337a","right","","UNANSWERED","UNSUPPORTED","right"],
+     "calls-from-login": ["c668e979","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callers": {
+     "callers-of-lazy-model-operation": ["30051cf4","right","","UNANSWERED","UNSUPPORTED","some"],
+     "callers-of-reverse-manager-factory": ["9d382c7c","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "hover/contains": {
+     "hover-class-property": ["5c987f18","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-simple-lazy-object": ["07dcea5f","nothing","","UNANSWERED","UNSUPPORTED","elsewhere"],
+     "hover-user-passes-test": ["c18d22e3","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-get-current": ["b9198646","nothing","","UNANSWERED","UNSUPPORTED","elsewhere"]
+    }
+   }
+  },
+  "laravel": {
+   "kind": "real",
+   "language": "php",
+   "held_out": false,
+   "tools": {
+    "skybox-by-name": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "skybox-by-place": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "codebase-memory-mcp": {
+     "name": "codebase-memory-mcp",
+     "version": "0.12.1"
+    },
+    "name-only": {
+     "name": "name-only",
+     "version": "1"
+    },
+    "language-server": {
+     "name": "phpactor",
+     "version": "2026.11.22.0"
+    }
+   },
+   "tasks": {
+    "definition/target": {
+     "def-facade-hash-check": ["51bac741","among_others","nothing","among_others","among_others","elsewhere"],
+     "def-facade-gate-policy": ["16aa7fdd","among_others","nothing","among_others","among_others","elsewhere"],
+     "def-facade-route-has": ["06629738","among_others","nothing","among_others","among_others","elsewhere"],
+     "def-facade-crypt-decrypt-string": ["4a0ef0b3","among_others","nothing","among_others","among_others","elsewhere"],
+     "def-facade-chain-serve": ["368ebe46","right","nothing","right","right","nothing"],
+     "def-scope-unread": ["e2b92988","elsewhere","nothing","elsewhere","elsewhere","nothing"],
+     "def-string-key-cache-binding": ["b11c0f9c","elsewhere","nothing","elsewhere","elsewhere","nothing"],
+     "def-trait-create-user-provider": ["01b89d36","right","right","right","right","right"],
+     "def-macroable-has-macro": ["69890ec1","among_others","right","among_others","among_others","right"],
+     "def-parent-constructor-redis-lock": ["6a0cd4c9","elsewhere","right","ERROR","among_others","right"],
+     "def-global-helper-tap": ["84c824d1","among_others","candidates","among_others","among_others","right"],
+     "def-provider-contract-rehash": ["ef9f4980","among_others","right","among_others","among_others","right"],
+     "def-router-property-gather": ["89688544","among_others","right","among_others","among_others","right"]
+    },
+    "resolution/candidate": {
+     "resolution-gate-contract-alias": ["41f06d81","nothing","nothing","nothing","nothing","right"],
+     "resolution-gate-concrete": ["30e4fe78","among_others","elsewhere","among_others","among_others","right"],
+     "resolution-scheduling-event": ["37f8f307","among_others","nothing","among_others","among_others","right"]
+    },
+    "references/sites": {
+     "refs-gather-route-middleware": ["9f2faa47","some","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-cookie-value-prefix": ["3e4e3b8b","nothing","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-array-maintenance-mode": ["8cf3fbf0","some","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-resolves-route-dependencies": ["2541fce5","nothing","","UNANSWERED","UNSUPPORTED","among_others"],
+     "refs-session-guard-rehash": ["5105e6af","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "implementation/list": {
+     "impl-maintenance-mode": ["be1e509d","right","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-auth-guard": ["5da6a793","right","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-failed-job-provider": ["bac4b539","right","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-cache-lock-contract": ["2417808b","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "multi-parent/list": {
+     "parents-session-guard": ["d6dddbe9","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "parents-hash-manager": ["8ad65d07","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "call_hierarchy/callees": {
+     "hierarchy-run-route": ["8a3e1758","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "hierarchy-gate-raw": ["6f7bcfc7","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "call_hierarchy/callers": {
+     "hierarchy-incoming-gather-middleware": ["bba2c740","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "hierarchy-incoming-policy-facade": ["8ca88087","some","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "hover/contains": {
+     "hover-gather-route-middleware": ["66db4ddf","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-resolve-auth-callback": ["b77faaa6","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-trait-create-user-provider": ["6b89d052","right","","UNANSWERED","UNSUPPORTED","elsewhere"],
+     "hover-facade-is-hashed": ["07782788","right","","UNANSWERED","UNSUPPORTED","elsewhere"]
+    }
+   }
+  },
+  "nest": {
+   "kind": "real",
+   "language": "typescript",
+   "held_out": false,
+   "tools": {
+    "skybox-by-name": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "skybox-by-place": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "codebase-memory-mcp": {
+     "name": "codebase-memory-mcp",
+     "version": "0.12.1"
+    },
+    "name-only": {
+     "name": "name-only",
+     "version": "1"
+    },
+    "language-server": {
+     "name": "typescript-language-server",
+     "version": "6.1.0",
+     "components": {"typescript":"5.9.3"}
+    }
+   },
+   "tasks": {
+    "definition/target": {
+     "def-exception-filters-create": ["296b2795","elsewhere","right","among_others","among_others","right"],
+     "def-exceptions-filter-interface": ["80ba37b5","elsewhere","right","elsewhere","among_others","right"],
+     "def-inherited-create-context": ["d68c8502","among_others","candidates","among_others","among_others","right"],
+     "def-barrel-is-request-method-all": ["f03144f7","right","right","right","right","right"],
+     "def-static-config-proxy": ["4786dcff","right","nothing","nothing","right","among_others"],
+     "def-cross-package-is-undefined": ["65bd559c","right","right","right","right","right"],
+     "def-getter-instance-links-host": ["94ea4607","among_others","nothing","among_others","among_others","right"],
+     "def-optional-chain-is-cycle": ["3cf12b51","right","right","right","right","right"],
+     "def-injected-service-find-all": ["8d20e7ba","among_others","right","among_others","among_others","right"],
+     "def-string-key-injection-token": ["2c6720e5","elsewhere","elsewhere","elsewhere","elsewhere","nothing"],
+     "def-destructured-routes-mapper": ["1d65fadc","right","right","right","right","right"],
+     "def-chained-method-factory-get": ["d073fd3a","elsewhere","right","among_others","among_others","right"],
+     "def-static-sort": ["0dfd7b0d","right","right","right","right","right"],
+     "def-decorator-use-guards": ["80edc005","among_others","candidates","right","right","right"],
+     "def-decorator-from-reflector": ["bc071c22","elsewhere","candidates","among_others","among_others","right"]
+    },
+    "resolution/candidate": {
+     "resolution-local-parse-int-pipe": ["e8aa9997","among_others","right","among_others","among_others","right"],
+     "resolution-rpc-exception-filters-context": ["b7167a27","among_others","nothing","among_others","among_others","right"],
+     "resolution-cross-package-logger": ["758f2d59","among_others","candidates","among_others","among_others","right"]
+    },
+    "references/sites": {
+     "refs-get-class-scope": ["b8f99e53","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-map-to-exclude-route": ["18fd39b6","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-is-route-excluded": ["36df4e4e","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-ws-exception-filters-context": ["a8d08bd9","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-silent-logger": ["5c47d515","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-resolve-constructor-params": ["e7451bfb","some","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "implementation/list": {
+     "impl-module-opaque-key-factory": ["d4ecb956","right","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-repl-function": ["61ff6367","right","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-context-creator": ["87f5d133","right","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-web-socket-adapter": ["a6b7e415","nothing","","UNANSWERED","UNSUPPORTED","nothing"],
+     "impl-http-server": ["0a8b205d","nothing","","UNANSWERED","UNSUPPORTED","nothing"]
+    },
+    "multi-parent/list": {
+     "parents-nest-application": ["f65ac4ab","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"],
+     "parents-nest-application-context": ["c8608614","right","","UNANSWERED","UNSUPPORTED","UNSUPPORTED"]
+    },
+    "call_hierarchy/callees": {
+     "hierarchy-create-callback-proxy": ["05be3b0d","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-explore-routes": ["ee65c02b","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callers": {
+     "hierarchy-incoming-load-instance": ["21cc0f1c","elsewhere","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-incoming-get-class-scope": ["8920b844","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "hover/contains": {
+     "hover-register-resolved-route": ["dd9058e1","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-is-cycle": ["915c5149","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-settlement-error": ["5601d2d0","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-use-guards": ["34eef781","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    }
+   }
+  },
+  "actix-web": {
+   "kind": "real",
+   "language": "rust",
+   "held_out": false,
+   "tools": {
+    "skybox-by-name": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "skybox-by-place": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "codebase-memory-mcp": {
+     "name": "codebase-memory-mcp",
+     "version": "0.12.1"
+    },
+    "name-only": {
+     "name": "name-only",
+     "version": "1"
+    },
+    "language-server": {
+     "name": "rust-analyzer",
+     "version": "1.96.0"
+    }
+   },
+   "tasks": {
+    "definition/target": {
+     "def-request-url-for": ["cb982c1f","among_others","candidates","among_others","among_others","right"],
+     "def-service-request-match-name": ["604c10d0","among_others","right","among_others","among_others","right"],
+     "def-request-match-name": ["95812f4b","among_others","candidates","among_others","among_others","right"],
+     "def-extractor-trait-method": ["c6906100","among_others","nothing","among_others","among_others","right"],
+     "def-handler-into-parts": ["1551d3bb","among_others","right","among_others","among_others","right"],
+     "def-handler-respond-to": ["567f618c","elsewhere","candidates","among_others","among_others","right"],
+     "def-multipart-json-config": ["76513054","among_others","right","among_others","among_others","right"],
+     "def-handler-service": ["0e06f032","right","right","right","right","right"],
+     "def-ensure-leading-slash": ["b85616db","right","right","right","right","right"],
+     "def-router-recognize-fn": ["caf6dc02","right","right","right","right","right"],
+     "def-guard-ctx": ["361a94a3","right","candidates","right","right","right"],
+     "def-boxed-service-register": ["413debee","among_others","candidates","among_others","among_others","right"],
+     "def-wrapped-factory-register": ["80f88279","among_others","candidates","among_others","among_others","right"],
+     "def-app-add-guards": ["2a9c33f3","right","right","right","right","right"],
+     "def-web-to": ["583a3ace","among_others","candidates","among_others","among_others","right"],
+     "def-customize-with-status": ["63a1c2b5","among_others","candidates","among_others","among_others","right"],
+     "def-route-attribute-get": ["6208256d","elsewhere","nothing","elsewhere","elsewhere","right"]
+    },
+    "resolution/candidate": {
+     "resolution-router-path": ["729509c6","among_others","right","among_others","among_others","right"],
+     "resolution-files-service-factory": ["cda3bf1c","right","right","right","right","right"],
+     "resolution-resource-def": ["a13bc041","among_others","nothing","right","right","right"]
+    },
+    "references/sites": {
+     "refs-ensure-leading-slash": ["d78cf6e5","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-app-init-service-state": ["6f8b3c16","some","","UNANSWERED","UNSUPPORTED","among_others"],
+     "refs-app-routing": ["ce0d1553","elsewhere","","UNANSWERED","UNSUPPORTED","among_others"],
+     "refs-url-generation-error": ["6ee2df8d","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-normalize-path-function": ["4475c1fc","right","","UNANSWERED","UNSUPPORTED","nothing"]
+    },
+    "implementation/list": {
+     "impl-router-resource": ["83630fa0","elsewhere","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-http-message": ["4cc6d685","elsewhere","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-field-reader": ["ebb288cb","elsewhere","","UNANSWERED","UNSUPPORTED","some"],
+     "impl-resource-path": ["e2d0d4a4","elsewhere","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callees": {
+     "hierarchy-app-route": ["0bbf93de","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-connection-info": ["89315707","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-web-service-register": ["059ae56e","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callers": {
+     "hierarchy-incoming-ensure-leading-slash": ["fdf16097","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-incoming-route-check": ["7529274d","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "hover/contains": {
+     "hover-recognize-fn": ["f66b40cb","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-resource-map-match-name": ["b9649067","elsewhere","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-trailing-slash": ["f9cb2c0b","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-service-request": ["b8dfe79a","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    }
+   }
+  },
+  "laravel-rust-demo": {
+   "kind": "real",
+   "language": "rust",
+   "held_out": false,
+   "tools": {
+    "skybox-by-name": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "skybox-by-place": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "codebase-memory-mcp": {
+     "name": "codebase-memory-mcp",
+     "version": "0.12.1"
+    },
+    "name-only": {
+     "name": "name-only",
+     "version": "1"
+    },
+    "language-server": {
+     "name": "rust-analyzer",
+     "version": "1.96.0"
+    }
+   },
+   "tasks": {
+    "definition/target": {
+     "def-model-method-translated": ["d2d1c1ef","right","candidates","among_others","right","right"],
+     "def-model-is-published": ["4cd0710e","right","right","right","right","right"],
+     "def-route-handler-blog-show": ["fbc038dc","among_others","nothing","among_others","among_others","right"],
+     "def-route-handler-sessions-store": ["1dfacd8f","among_others","nothing","among_others","among_others","right"],
+     "def-route-handler-role-update": ["8d7a6163","among_others","nothing","among_others","among_others","right"],
+     "def-permission-middleware": ["c5a7fefc","among_others","right","right","among_others","right"],
+     "def-policy-in-attribute": ["ded66058","right","nothing","among_others","among_others","right"],
+     "def-policy-delete": ["35c9ff38","right","nothing","right","right","right"],
+     "def-policy-create": ["68920cbe","among_others","nothing","among_others","among_others","right"],
+     "def-free-function-tag-names": ["2ee97e8d","among_others","right","among_others","among_others","right"],
+     "def-model-method-tag-names": ["2460f341","among_others","right","among_others","among_others","right"],
+     "def-listener-audit": ["7ca0922d","right","candidates","right","right","right"],
+     "def-redirect-macro-route": ["c8b9fa7e","among_others","nothing","among_others","among_others","right"],
+     "def-scheduled-callback": ["5d434270","right","nothing","right","right","right"],
+     "def-seeder-roles": ["ae9e7d17","among_others","right","among_others","among_others","right"],
+     "def-path-attribute-seeder": ["3470695c","among_others","nothing","among_others","among_others","right"],
+     "def-web-routes": ["bcb5dc0c","among_others","nothing","among_others","among_others","right"],
+     "def-testing-configure": ["3b6e880f","among_others","candidates","among_others","among_others","right"],
+     "def-admin-role-constant": ["f6c1c447","right","right","among_others","right","right"],
+     "def-avatar-url": ["74d77ed6","right","candidates","among_others","among_others","right"]
+    },
+    "resolution/candidate": {
+     "resolution-inertia-middleware": ["018788cf","right","nothing","right","right","right"],
+     "resolution-user-model": ["91cd0b30","right","right","among_others","right","right"],
+     "resolution-config-media": ["442defba","right","right","right","right","right"]
+    },
+    "references/sites": {
+     "refs-post-abilities": ["b47901ea","some","","UNANSWERED","UNSUPPORTED","among_others"],
+     "refs-bad-request": ["888c1d9a","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-post-status": ["0fe6bc15","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-avatar-error": ["35cc7daf","some","","UNANSWERED","UNSUPPORTED","among_others"],
+     "refs-config-media": ["cf1d77bd","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-post-summary": ["925439f7","some","","UNANSWERED","UNSUPPORTED","among_others"]
+    },
+    "implementation/list": {
+     "impl-activity-model": ["fe75e665","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-http-middleware": ["b02922ba","nothing","","UNANSWERED","UNSUPPORTED","among_others"]
+    },
+    "call_hierarchy/callees": {
+     "hierarchy-blog-show": ["843f2416","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-avatar-replace": ["3ae9088d","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callers": {
+     "hierarchy-incoming-record": ["b7a69b37","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-incoming-translated": ["d90caf51","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-incoming-logged-in": ["cc75bf6a","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "hover/contains": {
+     "hover-translated": ["3d53bdc7","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-permission": ["a46aee22","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-title-contains": ["9bca1226","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-post-abilities": ["459777b6","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    }
+   }
+  },
+  "koel": {
+   "kind": "real",
+   "language": "vue",
+   "held_out": false,
+   "tools": {
+    "skybox-by-name": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "skybox-by-place": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "codebase-memory-mcp": {
+     "name": "codebase-memory-mcp",
+     "version": "0.12.1"
+    },
+    "name-only": {
+     "name": "name-only",
+     "version": "1"
+    },
+    "language-server": {
+     "name": "vue-language-server",
+     "version": "3.4.4",
+     "components": {"typescript-language-server":"6.1.0","@vue/typescript-plugin":"3.4.4","typescript":"5.8.3"}
+    }
+   },
+   "tasks": {
+    "definition/target": {
+     "def-template-handler": ["0de0092d","right","right","right","right","right"],
+     "def-exposed-method": ["444e8eea","right","candidates","right","right","right"],
+     "def-emitted-event": ["b00ab9b6","elsewhere","nothing","elsewhere","elsewhere","elsewhere"],
+     "def-prop-from-attribute": ["e2f9cd22","nothing","nothing","nothing","nothing","right"],
+     "def-v-model-argument": ["fe8439cd","nothing","nothing","nothing","nothing","right"],
+     "def-composable-function": ["4ff6ae90","nothing","nothing","right","nothing","elsewhere"],
+     "def-store-method": ["7db27b2d","elsewhere","candidates","among_others","elsewhere","right"],
+     "def-named-slot": ["458c71ca","elsewhere","nothing","elsewhere","elsewhere","right"],
+     "def-global-component": ["1ba3d205","nothing","nothing","elsewhere","nothing","nothing"],
+     "def-global-directive": ["04d12a8a","nothing","nothing","nothing","nothing","nothing"],
+     "def-abstract-method": ["7b014ad8","among_others","candidates","elsewhere","among_others","right"],
+     "def-renamed-import": ["841260f6","nothing","nothing","nothing","nothing","right"],
+     "def-type-from-component": ["74704e14","nothing","nothing","right","right","right"],
+     "def-slot-prop": ["b8ba4ee7","nothing","nothing","elsewhere","elsewhere","right"],
+     "def-renamed-slot-prop": ["df608225","nothing","nothing","elsewhere","nothing","right"],
+     "def-slot-prop-on-v-for": ["fd6c7718","nothing","nothing","elsewhere","elsewhere","elsewhere"],
+     "def-slot-through-slots-object": ["388c4061","nothing","nothing","elsewhere","elsewhere","nothing"],
+     "def-directive-object": ["1a5f3c42","elsewhere","nothing","among_others","among_others","right"],
+     "def-default-v-model": ["33d8a87c","nothing","nothing","nothing","nothing","elsewhere"],
+     "def-v-model-by-hand": ["cbb9bd0f","nothing","nothing","nothing","nothing","right"],
+     "def-method-through-use-template-ref": ["90b0406a","among_others","candidates","among_others","among_others","right"],
+     "def-template-ref-by-string": ["658c0f50","nothing","nothing","elsewhere","elsewhere","nothing"],
+     "def-component-type-parameter": ["239cd4c0","nothing","nothing","nothing","nothing","right"],
+     "def-bus-event-by-string": ["d69d4f24","nothing","nothing","elsewhere","right","nothing"],
+     "def-static-method-through-composable": ["822a1e2c","among_others","nothing","among_others","among_others","elsewhere"],
+     "def-route-by-name": ["94984beb","nothing","nothing","nothing","nothing","nothing"],
+     "def-as-const-member": ["589a6f27","nothing","nothing","nothing","nothing","right"],
+     "def-re-export": ["b5a0d498","right","nothing","right","right","right"],
+     "def-prop-from-shorthand-attribute": ["fca2aeff","nothing","nothing","nothing","nothing","among_others"],
+     "def-function-in-second-script": ["62407583","right","right","right","right","right"],
+     "def-destructured-prop": ["fbbcbfeb","elsewhere","nothing","among_others","elsewhere","right"],
+     "def-inject-by-string": ["8a0f8eb3","elsewhere","nothing","elsewhere","elsewhere","nothing"],
+     "def-component-in-render-function": ["e340fb2c","nothing","nothing","nothing","nothing","right"],
+     "def-directive-in-options": ["bbba15f5","nothing","nothing","right","right","elsewhere"],
+     "def-prop-through-this": ["cc91d88e","elsewhere","nothing","elsewhere","elsewhere","nothing"],
+     "def-binding-in-style-block": ["32d4ef68","nothing","nothing","right","right","right"],
+     "def-setup-return": ["e0e88d7a","elsewhere","nothing","elsewhere","elsewhere","nothing"],
+     "def-event-of-async-component": ["893f0c31","nothing","nothing","nothing","nothing","elsewhere"],
+     "def-member-of-injected-value": ["b5ea3e16","nothing","nothing","nothing","right","right"],
+     "def-directive-of-options-in-template": ["541274eb","UNANSWERED","nothing","UNANSWERED","nothing","nothing"],
+     "def-prop-in-render-function": ["2703a8b1","nothing","nothing","nothing","right","elsewhere"],
+     "def-field-of-reactive-store": ["7aa9aa5e","elsewhere","nothing","elsewhere","elsewhere","right"]
+    },
+    "resolution/candidate": {
+     "resolution-handler-beside-event": ["23f094e2","among_others","right","among_others","among_others","right"],
+     "resolution-wrapped-library-function": ["6bc9a775","right","right","right","right","right"],
+     "resolution-ambient-type": ["26815f96","among_others","nothing","among_others","among_others","right"],
+     "resolution-service-by-key": ["93b39760","among_others","candidates","among_others","among_others","right"],
+     "resolution-v-for-alias": ["3213251c","nothing","nothing","elsewhere","elsewhere","right"],
+     "resolution-parameter-over-ref": ["3704d1ec","nothing","nothing","elsewhere","elsewhere","right"],
+     "resolution-local-over-exports": ["3288320e","elsewhere","nothing","elsewhere","elsewhere","right"],
+     "resolution-store-method-through-this": ["051b66dc","among_others","candidates","among_others","among_others","right"],
+     "resolution-store-state": ["2d34deac","elsewhere","nothing","elsewhere","elsewhere","right"],
+     "resolution-prop-in-bound-object": ["b046cb75","nothing","nothing","nothing","among_others","elsewhere"],
+     "resolution-prop-through-recursive-tag": ["5df999aa","elsewhere","nothing","elsewhere","elsewhere","right"]
+    },
+    "references/sites": {
+     "refs-component-hook-slot": ["5a0fd1d1","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-component-with-closing-tags": ["b30656e1","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-composable-use-download": ["5c407616","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-force-reload-window": ["46cad4f0","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-function-from-template": ["9f67c814","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-emitted-event": ["7aefdb09","nothing","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-prop-points": ["bd96db64","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-type-from-component": ["9d67729a","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-store-method": ["b47f7c70","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-named-slot": ["239e9dfa","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-injection-key": ["b2c2b3c0","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-injection-key-of-composable": ["44ec9cab","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-injection-key-two-providers": ["40260f5b","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-directive-by-string": ["39f73d1b","nothing","","UNANSWERED","UNSUPPORTED","nothing"],
+     "refs-bus-event": ["1a2ce0a8","nothing","","UNANSWERED","UNSUPPORTED","nothing"],
+     "refs-prop-read-by-shorthand": ["79bfa9aa","nothing","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-async-component": ["17a187f0","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-component-in-dynamic-table": ["2869e701","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-key-provided-by-application": ["7b299491","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-destructured-prop": ["deaa8579","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "implementation/list": {
+     "impl-playback-service": ["3873df71","right","","UNANSWERED","UNSUPPORTED","among_others"],
+     "impl-rotate-repeat-mode": ["a923c314","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-rewind": ["9e10301c","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callers": {
+     "callers-of-exposed-method": ["db1f82d0","right","","UNANSWERED","UNSUPPORTED","nothing"],
+     "callers-of-clear-silently": ["512f8b04","elsewhere","","UNANSWERED","UNSUPPORTED","right"],
+     "callers-of-replace-playables": ["ac4636af","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callees": {
+     "calls-from-apply-selection": ["5683f6af","some","","UNANSWERED","UNSUPPORTED","some"],
+     "calls-from-confirm-delete": ["48d15cbf","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "hover/contains": {
+     "hover-exposed-method": ["0b1884e1","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-force-reload-window": ["92ea33db","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-renamed-import": ["592e4c39","nothing","","UNANSWERED","UNSUPPORTED","elsewhere"],
+     "hover-function-in-template": ["1b1d7818","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    }
+   }
+  },
+  "mybatis": {
+   "kind": "real",
+   "language": "java",
+   "held_out": false,
+   "tools": {
+    "skybox-by-name": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "skybox-by-place": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "codebase-memory-mcp": {
+     "name": "codebase-memory-mcp",
+     "version": "0.12.1"
+    },
+    "name-only": {
+     "name": "name-only",
+     "version": "1"
+    },
+    "language-server": {
+     "name": "jdtls",
+     "version": "1.64.0"
+    }
+   },
+   "tasks": {
+    "definition/target": {
+     "def-query-six-argument-overload": ["bad07edc","among_others","candidates","elsewhere","among_others","right"],
+     "def-delegate-query-interface": ["e4cce4e9","among_others","nothing","elsewhere","among_others","right"],
+     "def-register-array-overload": ["89afcd5c","elsewhere","candidates","elsewhere","among_others","right"],
+     "def-get-type-handler-by-jdbc-type": ["2a39f88b","elsewhere","nothing","elsewhere","among_others","right"],
+     "def-create-sql-source-from-node": ["0e3d6f4a","among_others","candidates","elsewhere","among_others","right"],
+     "def-super-create-sql-source": ["c051ceca","elsewhere","candidates","elsewhere","among_others","right"],
+     "def-nullable-result-by-index": ["925c58f9","elsewhere","candidates","elsewhere","among_others","right"],
+     "def-load-pair-load": ["d1c7b3be","among_others","nothing","elsewhere","among_others","right"],
+     "def-static-import-placeholder": ["87bcf770","nothing","nothing","right","right","right"],
+     "def-result-map-builder-build": ["6055c59b","among_others","candidates","among_others","among_others","right"],
+     "def-sql-where-varargs": ["b1ff30fb","elsewhere","candidates","among_others","among_others","right"],
+     "def-enclosing-class-configuration": ["5e01fcfd","elsewhere","nothing","among_others","among_others","right"],
+     "def-inherited-resolve-class": ["cdf57af1","among_others","right","among_others","among_others","right"],
+     "def-method-reference-nullable-on-foreach": ["aa2be2af","right","nothing","right","right","nothing"],
+     "def-overridden-default-method": ["c93e97e7","among_others","elsewhere","elsewhere","among_others","right"],
+     "def-annotation-element-value": ["98b1f11c","elsewhere","candidates","elsewhere","among_others","right"],
+     "def-annotation-element-in-use": ["050bad79","nothing","nothing","elsewhere","among_others","right"],
+     "def-provider-method-by-string": ["54fd520c","right","nothing","right","right","nothing"],
+     "def-signature-method-by-string": ["6aa73c07","among_others","nothing","among_others","among_others","nothing"],
+     "def-signature-method-element": ["8a23abd9","nothing","nothing","elsewhere","among_others","right"],
+     "def-enclosing-instance-field": ["5b8623fc","nothing","nothing","right","right","right"],
+     "def-local-class": ["4d5c7e00","among_others","nothing","elsewhere","among_others","right"],
+     "def-type-parameter-of-class": ["6127da2a","nothing","nothing","nothing","nothing","right"],
+     "def-bounded-generic-method-by-arity": ["860e15c7","among_others","candidates","elsewhere","among_others","right"],
+     "def-type-parameter-intersection-bound": ["c98d4f1c","nothing","nothing","nothing","nothing","right"],
+     "def-local-class-in-bound": ["72c81dbb","right","nothing","elsewhere","right","right"],
+     "def-this-call-by-arity": ["bd19b9f5","nothing","nothing","nothing","nothing","right"],
+     "def-this-call-object-argument": ["76b6c7c1","nothing","nothing","nothing","nothing","right"],
+     "def-this-call-cast-argument": ["2ce0a83e","nothing","nothing","nothing","nothing","right"],
+     "def-static-import-method": ["8812ab4e","among_others","candidates","among_others","among_others","right"],
+     "def-record-canonical-constructor": ["a6cf8478","nothing","nothing","nothing","nothing","nothing"],
+     "def-record-accessor": ["88386624","elsewhere","nothing","elsewhere","elsewhere","right"],
+     "def-select-with-lambda": ["cbe76998","among_others","candidates","elsewhere","among_others","right"],
+     "def-method-on-lambda-parameter": ["09cba0e1","among_others","candidates","among_others","among_others","right"],
+     "def-method-on-generic-lambda-parameter": ["1d46d7c2","right","candidates","right","right","right"],
+     "def-constructor-reference": ["a3950858","nothing","nothing","nothing","nothing","nothing"],
+     "def-unbound-method-reference": ["af784a86","elsewhere","nothing","among_others","among_others","nothing"],
+     "def-method-source-by-string": ["c670ee66","right","nothing","right","right","nothing"],
+     "def-enum-constant-in-case-label": ["bb4f3fb3","nothing","nothing","right","right","right"],
+     "def-pattern-variable-after-if": ["e2963d38","nothing","nothing","elsewhere","elsewhere","right"],
+     "def-type-variable-member": ["8199f184","elsewhere","candidates","among_others","among_others","right"],
+     "def-this-method-reference": ["1747a975","right","nothing","right","right","nothing"],
+     "def-interface-constant": ["1dd86234","nothing","nothing","nothing","right","right"],
+     "def-generic-override-handle-result": ["7e3133b3","among_others","right","elsewhere","among_others","right"],
+     "def-inferred-receiver": ["fece06fb","elsewhere","candidates","elsewhere","among_others","right"],
+     "def-static-overload-get-log": ["06e89000","right","nothing","elsewhere","among_others","right"],
+     "def-enum-constant-select": ["7a818ff7","elsewhere","nothing","among_others","among_others","right"]
+    },
+    "resolution/candidate": {
+     "resolution-cglib-proxy-factory": ["4745047e","among_others","nothing","elsewhere","among_others","right"],
+     "resolution-nested-token-handler": ["46f49852","among_others","nothing","among_others","among_others","right"],
+     "resolution-parameter-beside-method": ["f4ade0a4","elsewhere","nothing","elsewhere","elsewhere","right"],
+     "resolution-nested-container-annotation": ["c32dac42","nothing","nothing","elsewhere","among_others","right"],
+     "resolution-nested-statement-type": ["f84edae5","among_others","nothing","among_others","among_others","right"],
+     "resolution-class-literal-result-map": ["bbfa1100","elsewhere","nothing","elsewhere","among_others","right"],
+     "resolution-strict-map": ["06c2d8a7","among_others","nothing","elsewhere","among_others","right"],
+     "resolution-nested-field-local-cache": ["f4779b11","nothing","nothing","among_others","among_others","right"],
+     "resolution-local-over-field-result-handler": ["74158797","nothing","nothing","elsewhere","elsewhere","right"],
+     "resolution-parameter-over-field": ["acee90ce","nothing","nothing","elsewhere","elsewhere","right"],
+     "resolution-super-method-reference": ["03471204","among_others","nothing","elsewhere","among_others","nothing"],
+     "resolution-apply-if-supplier": ["882868f5","elsewhere","candidates","among_others","among_others","right"],
+     "resolution-xpath-parser-constructor": ["03b90a1d","elsewhere","nothing","elsewhere","among_others","right"],
+     "resolution-nested-vfs": ["3c5649e4","among_others","nothing","among_others","among_others","right"],
+     "resolution-superclass-vfs": ["a4a31264","among_others","elsewhere","among_others","among_others","right"],
+     "resolution-outer-constant-write-replace": ["b778b9e5","nothing","nothing","among_others","among_others","right"]
+    },
+    "references/sites": {
+     "refs-apply-current-namespace": ["c924a552","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-param-map": ["54a56360","elsewhere","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-null-cache-key": ["d96fb92c","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-get-mapped-statement-names": ["fc00e75d","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-flush-statements-with-flag": ["7253dad7","among_others","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-executor-create-cache-key": ["32acf071","right","","UNANSWERED","UNSUPPORTED","among_others"],
+     "refs-cglib-proxy-factory": ["b221fb7f","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-default-method-user": ["57fec212","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-map-key-annotation": ["14bde336","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-options-use-generated-keys": ["8df023e9","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-do-action": ["1c9453d4","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-statement-type-prepared": ["b2060183","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "implementation/list": {
+     "impl-sql-node": ["e1b3f68c","right","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-node-handler": ["2ff7f93b","right","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-executor": ["fe5faef0","right","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-sql-session": ["92515e32","some","","UNANSWERED","UNSUPPORTED","some"],
+     "impl-object-factory": ["f6ba0eb5","right","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-invocation-handler": ["92607900","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-do-query-cursor": ["d080efbb","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-enum-constant-bodies": ["a15b4935","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-some-interface": ["ea055225","some","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-base-wrapper": ["9678faaa","right","","UNANSWERED","UNSUPPORTED","right"],
+     "impl-set-owner": ["5925a1fd","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "multi-parent/list": {
+     "parents-parameter-mapping-token-handler": ["54801bef","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callees": {
+     "hierarchy-query-from-database": ["aa92f6b8","some","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-load-pair-load": ["651f132f","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callers": {
+     "hierarchy-incoming-resolve-return-type": ["4988a223","some","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-incoming-wrap-to-map": ["78161c15","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-incoming-intercept": ["ac53053c","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "hover/contains": {
+     "hover-get-named-params": ["5ffcccd6","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-log-factory-marker": ["437e9596","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-resolve-method": ["07d98776","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-apply-transaction-timeout": ["a914567a","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    }
+   }
+  },
+  "petclinic": {
+   "kind": "real",
+   "language": "java",
+   "held_out": false,
+   "tools": {
+    "skybox-by-name": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "skybox-by-place": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "codebase-memory-mcp": {
+     "name": "codebase-memory-mcp",
+     "version": "0.12.1"
+    },
+    "name-only": {
+     "name": "name-only",
+     "version": "1"
+    },
+    "language-server": {
+     "name": "jdtls",
+     "version": "1.64.0"
+    }
+   },
+   "tasks": {
+    "definition/target": {
+     "def-injected-query-method": ["0aeae32e","right","right","elsewhere","right","right"],
+     "def-derived-query-method": ["4700343c","right","right","right","right","right"],
+     "def-find-by-id-redeclared": ["9169c44f","right","right","right","right","right"],
+     "def-mocked-paged-find-all": ["128a7452","among_others","nothing","elsewhere","among_others","right"],
+     "def-injected-repository-type": ["fab8363c","right","nothing","right","right","right"],
+     "def-inherited-id-on-owner": ["472ca920","right","nothing","right","right","right"],
+     "def-same-name-pagination-model": ["db3eafdb","among_others","right","among_others","among_others","right"],
+     "def-validator-in-binder": ["8065bde5","right","nothing","among_others","right","right"],
+     "def-method-named-like-variable": ["f47d4802","right","right","right","right","right"],
+     "def-view-name-owners-list": ["49415c61","UNANSWERED","nothing","UNANSWERED","nothing","nothing"],
+     "def-route-in-annotation": ["ee746f68","UNANSWERED","nothing","UNANSWERED","nothing","nothing"],
+     "def-route-get-not-post": ["ba7bb7fb","UNANSWERED","nothing","UNANSWERED","nothing","nothing"],
+     "def-route-with-class-prefix": ["3e451d81","UNANSWERED","nothing","UNANSWERED","nothing","nothing"],
+     "def-route-with-value": ["6081def6","UNANSWERED","nothing","UNANSWERED","nothing","nothing"],
+     "def-route-in-redirect": ["7099a519","UNANSWERED","nothing","UNANSWERED","nothing","nothing"],
+     "def-entity-in-query-string": ["3ec651cc","right","nothing","elsewhere","right","right"]
+    },
+    "references/sites": {
+     "refs-find-by-last-name": ["d10a91e9","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-get-pet-by-id": ["6240e212","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-get-pet-by-name": ["f2bd9296","elsewhere","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-is-new": ["dfd7a63c","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-pet-validator": ["7649ec12","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-owner-repository": ["66d2a4f3","elsewhere","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-pet-add-visit": ["e88483a1","right","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-set-last-name": ["eab3fbfb","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-find-all-vets": ["f68a9a4c","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "implementation/list": {
+     "impl-person": ["881d94d3","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "multi-parent/list": {
+     "parents-vet": ["cf869a73","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callees": {
+     "hierarchy-load-pet-with-visit": ["f40fda5f","some","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-update-pet-details": ["2177e9cd","some","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-process-find-form": ["83d4dc20","some","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "call_hierarchy/callers": {
+     "hierarchy-incoming-find-pet-types": ["d5ffaed3","right","","UNANSWERED","UNSUPPORTED","right"],
+     "hierarchy-incoming-specialties-internal": ["d7b95861","right","","UNANSWERED","UNSUPPORTED","right"]
+    },
+    "hover/contains": {
+     "hover-update-pet-details": ["fb9ff2ac","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-get-pet-ignore-new": ["9834ff24","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-entity-utils-get-by-id": ["81598513","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-locale-resolver-bean": ["a9b1bd45","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-cache-configuration": ["f91b9e6a","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    }
+   }
+  },
+  "soybean-admin": {
+   "kind": "real",
+   "language": "vue",
+   "held_out": false,
+   "tools": {
+    "skybox-by-name": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "skybox-by-place": {
+     "name": "skybox",
+     "version": "0.12.2"
+    },
+    "codebase-memory-mcp": {
+     "name": "codebase-memory-mcp",
+     "version": "0.12.1"
+    },
+    "name-only": {
+     "name": "name-only",
+     "version": "1"
+    },
+    "language-server": {
+     "name": "vue-language-server",
+     "version": "3.4.4",
+     "components": {"typescript-language-server":"6.1.0","@vue/typescript-plugin":"3.4.4","typescript":"6.0.3-bridge.19.tsgo.7.0.2"}
+    }
+   },
+   "tasks": {
+    "definition/target": {
+     "def-store-state-under-another-name": ["a372fd5a","nothing","nothing","elsewhere","nothing","elsewhere"],
+     "def-store-getter": ["34dc094d","nothing","nothing","nothing","nothing","elsewhere"],
+     "def-store-action-destructured": ["02dd2aea","right","candidates","right","right","right"],
+     "def-store-used-by-store": ["1a078f91","right","candidates","among_others","right","right"],
+     "def-store-state-from-hook": ["27af3c0d","nothing","nothing","nothing","nothing","elsewhere"],
+     "def-store-imported-function": ["69d22c3f","right","nothing","right","right","right"],
+     "def-injected-context-function": ["b58c0746","right","candidates","among_others","right","right"],
+     "def-route-by-name": ["9e960459","elsewhere","nothing","elsewhere","elsewhere","nothing"],
+     "def-route-view": ["bbf2442e","nothing","nothing","nothing","nothing","nothing"],
+     "def-kebab-case-tag": ["59c14538","nothing","nothing","nothing","nothing","right"],
+     "def-constant-of-workspace-package": ["bb01e470","nothing","nothing","among_others","among_others","right"],
+     "def-slot-typed-by-define-slots": ["e7b124a3","nothing","nothing","elsewhere","elsewhere","elsewhere"],
+     "def-event-kebab-case": ["d3de3c0f","nothing","nothing","nothing","nothing","elsewhere"]
+    },
+    "definition/string-key": {
+     "def-i18n-key": ["366c5d78","nothing","nothing","nothing","nothing","nothing"]
+    },
+    "resolution/candidate": {
+     "resolution-same-action-in-three-stores": ["35a345ab","among_others","candidates","among_others","among_others","right"],
+     "resolution-global-namespace-type": ["0e955052","right","nothing","among_others","among_others","right"],
+     "resolution-route-meta-field": ["84734eb9","elsewhere","nothing","elsewhere","right","right"]
+    },
+    "references/sites": {
+     "refs-store-state": ["1cb2a631","nothing","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-store-action": ["ca994481","some","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-plugin-registered-component": ["96e07e9d","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-kebab-case-tag": ["f4479255","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-inject-hook": ["8af07dbc","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-injected-context-value": ["7a02496f","nothing","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-hook-of-workspace-package": ["af6bb884","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-prop-kebab-case": ["14fa4d92","nothing","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-named-slot": ["37b69c7f","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-emitted-event": ["9f216bab","nothing","","UNANSWERED","UNSUPPORTED","some"],
+     "refs-generated-function": ["b9616e84","some","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-type-and-component-of-one-name": ["9f4b4884","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "refs-i18n-key": ["0a08a192","nothing","","UNANSWERED","UNSUPPORTED","nothing"],
+     "refs-function-called-in-templates": ["a96b8c19","nothing","","UNANSWERED","UNSUPPORTED","some"]
+    },
+    "implementation/list": {
+     "impl-request-instance": ["0e6ef60a","nothing","","UNANSWERED","UNSUPPORTED","some"],
+     "impl-service-config": ["015d2b8a","nothing","","UNANSWERED","UNSUPPORTED","among_others"]
+    },
+    "call_hierarchy/callers": {
+     "callers-of-clear-tabs": ["29382288","some","","UNANSWERED","UNSUPPORTED","some"],
+     "callers-of-reset-route-cache": ["21400e9d","right","","UNANSWERED","UNSUPPORTED","nothing"]
+    },
+    "call_hierarchy/callees": {
+     "calls-from-handle-routes": ["473de507","right","","UNANSWERED","UNSUPPORTED","right"],
+     "calls-from-login": ["e4cc39f6","right","","UNANSWERED","UNSUPPORTED","some"]
+    },
+    "hover/contains": {
+     "hover-hook-of-workspace-package": ["e719efed","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-colour-function": ["9f0935b6","nothing","","UNANSWERED","UNSUPPORTED","right"],
+     "hover-route-meta-field": ["9a992244","nothing","","UNANSWERED","UNSUPPORTED","right"]
+    }
+   }
+  }
+ }
+}

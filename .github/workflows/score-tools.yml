@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       skybox_version:
-        description: "skybox version under test, exact x.y.z (empty: 0.9.0)"
+        description: "skybox version under test, exact x.y.z (empty: 0.9.0; the weekly run takes npm's latest)"
         required: false
         type: string
       baseline_version:
@@ -40,14 +40,41 @@ defaults:
     shell: bash
 
 # One version per tool for the whole run: the lane jobs and the real-repository jobs score the same.
+# That of skybox comes from the version job.
 env:
-  # An input reaches the scripts only through env. Empty on a schedule: 0.9.0.
-  SKYBOX_VERSION: ${{ inputs.skybox_version || '0.9.0' }}
   CBM_VERSION: "0.12.1"
 
 jobs:
+  # Asked once, before any other job: a release in the middle of a run cannot split it over two versions.
+  version:
+    name: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      skybox: ${{ steps.pick.outputs.skybox }}
+    steps:
+      # A schedule scores what npm calls latest now. A manual run scores its input, 0.9.0 when that is empty.
+      - name: Pick the skybox version of this run
+        id: pick
+        env:
+          GIVEN: ${{ inputs.skybox_version }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            version=$(npm view @skylence-ai/skybox dist-tags.latest)
+          else
+            version=${GIVEN:-0.9.0}
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::the skybox version must be an exact x.y.z, not '$version'"
+            exit 1
+          fi
+          echo "skybox $version"
+          echo "Every job of this run scores skybox $version." >> "$GITHUB_STEP_SUMMARY"
+          echo "skybox=$version" >> "$GITHUB_OUTPUT"
+
   skybox:
     name: skybox (${{ matrix.lane }})
+    needs: version
     runs-on: ubuntu-24.04
     # 20 for the scored part, 15 for the measurement after it.
     timeout-minutes: 35
@@ -56,6 +83,7 @@ jobs:
       matrix:
         lane: [php, rust, typescript, javascript, python, go]
     env:
+      SKYBOX_VERSION: ${{ needs.version.outputs.skybox }}
       # Empty on a schedule: no baseline.
       BASELINE_VERSION: ${{ inputs.baseline_version }}
       LANE: ${{ matrix.lane }}
@@ -425,6 +453,7 @@ jobs:
   # A language server gets those the repository's own lock file pins (bench/real/README.md).
   real:
     name: real (${{ matrix.tool }}, ${{ matrix.repo }})
+    needs: version
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -447,6 +476,7 @@ jobs:
           - { tool: lsp-stock, repo: petclinic, lane: java, server: jdtls }
           - { tool: lsp-stock, repo: soybean-admin, lane: vue, server: vue-language-server }
     env:
+      SKYBOX_VERSION: ${{ needs.version.outputs.skybox }}
       TOOL: ${{ matrix.tool }}
       REPO: ${{ matrix.repo }}
       SERVER: ${{ matrix.server }}
@@ -593,6 +623,7 @@ jobs:
   # A version without the tool (before 0.12.0) is skipped, which the adapter decides from the server's tools/list.
   skybox-place:
     name: skybox-place (${{ matrix.lane || matrix.repo }})
+    needs: version
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -617,6 +648,7 @@ jobs:
           - { repo: petclinic, out: real-skybox-place-petclinic }
           - { repo: soybean-admin, out: real-skybox-place-soybean-admin }
     env:
+      SKYBOX_VERSION: ${{ needs.version.outputs.skybox }}
       LANE: ${{ matrix.lane }}
       REPO: ${{ matrix.repo }}
       OUT: ${{ matrix.out }}
@@ -747,6 +779,7 @@ jobs:
   # bench/adapters/measure/repositories.json. No questions and no keys.
   scale:
     name: scale (${{ matrix.tool }}, ${{ matrix.repository }})
+    needs: version
     runs-on: ubuntu-24.04
     # One index run may take 60 minutes (SCALE_INDEX_LIMIT_MS in measure/run.mjs), and a slower one is recorded.
     timeout-minutes: 75
@@ -756,6 +789,7 @@ jobs:
         tool: [skybox, codebase-memory-mcp]
         repository: [vercel/next.js, symfony/symfony, filamentphp/filament, django/django, laravel/framework, nestjs/nest]
     env:
+      SKYBOX_VERSION: ${{ needs.version.outputs.skybox }}
       TOOL: ${{ matrix.tool }}
       REPOSITORY: ${{ matrix.repository }}
     steps:
@@ -834,3 +868,48 @@ jobs:
         with:
           name: measurements
           path: measurements.md
+
+  # The page of bench/results and the verdicts behind it, from the reports of the jobs above. A job that
+  # failed is named on the page. Nothing is committed here: a pull request commits the artifact's files.
+  results:
+    name: results (page and verdicts)
+    needs: [version, skybox, codebase-memory-mcp, lsp-stock, name-only, real, skybox-place]
+    if: ${{ !cancelled() && needs.version.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      SKYBOX_VERSION: ${{ needs.version.outputs.skybox }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Node 22
+        uses: actions/setup-node@v7.0.0
+        with:
+          node-version: "22"
+
+      # One directory per artifact, which make.mjs expects: a report of a baseline keeps its own name.
+      - name: Collect the reports
+        uses: actions/download-artifact@v8.0.1
+        with:
+          pattern: "{skybox,cbm,lsp-stock,name-only,real}-*"
+          path: collected
+
+      - name: Make the page and the verdicts
+        run: |
+          node bench/results/make.mjs --artifacts collected --version "$SKYBOX_VERSION" --run "$GITHUB_RUN_ID" --commit "$GITHUB_SHA" --out results
+
+      - name: Keep the page and the verdicts
+        id: keep
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: results
+          path: results
+
+      # The page's links are relative to bench/results, and a summary has no such place. The files of this
+      # version are in no commit yet, so those links go to the artifact.
+      - name: Show the page in the summary
+        env:
+          KEPT: ${{ steps.keep.outputs.artifact-url }}
+        run: |
+          bench="https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/bench"
+          sed -E -e "s#\]\(\.\./#]($bench/#g" -e "s#\]\(make\.mjs\)#]($bench/results/make.mjs)#g" -e "s#\]\([0-9.]+\.(md|json)\)#]($KEPT)#g" results/README.md >> "$GITHUB_STEP_SUMMARY"
