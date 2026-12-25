@@ -19,13 +19,18 @@ function isAbove(a, b) {
     return index !== -1 && left[index] > right[index];
 }
 
+/** Whether skybox `version` is measured blind on a repository with this `held_out_for_skybox`. */
+export function isHeldOut(heldOut, version) {
+    return heldOut !== false && !isAbove(version, heldOut.up_to);
+}
+
 /** The label of a score of skybox `version` on a repository with this `held_out_for_skybox`. */
 export function heldOutLabel(heldOut, version) {
     if (heldOut === false) {
         return "Not held out for skybox: this repository was already indexed in an earlier skybox query-quality audit (decision on issue #242).";
     }
     const { up_to: upTo, checked } = heldOut;
-    if (isAbove(version, upTo)) {
+    if (!isHeldOut(heldOut, version)) {
         return `Not held out for skybox ${version}: the repository was held out up to ${upTo} (checked ${checked}). Its tasks are public from their publication on, so a later version is not measured blind here.`;
     }
     return `Held out for skybox ${version}: no record of the repository's use in developing skybox up to ${upTo} (checked ${checked}).`;
