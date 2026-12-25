@@ -1,8 +1,8 @@
 // The committed form of a run's results, bench/results/<version>.json, and the form the scripts work on.
 //
-// Worked on: sets[set].tasks[id] = { surface, rule, class, <run>: { protocol, verdict, outcome }, ... }.
-// Committed: one short row per task, under its set and its rule, with one word per run in the order of
-// `runs`. The word is the outcome of an answer that was judged and the verdict of one that was not, so
+// Worked on: sets[set].tasks[id] = { surface, digest, rule, class, <run>: { protocol, verdict, outcome }, ... }.
+// Committed: one short row per task, under its set and its rule: the digest of its key (make.mjs), then one
+// word per run in the order of `runs`. The word is the outcome of an answer that was judged and the verdict of one that was not, so
 // each says the other: `right` is PASS, the other outcomes are FAIL, UNSUPPORTED is not_asked. "" is a run
 // that has no part in the task. The class of a rule and the protocol each run asks it by are in `rules`.
 // A task no rule scores stands under its surface.
@@ -25,10 +25,10 @@ export function encode({ sets, ...doc }, runs) {
                     }
                 }
             }
-            (tasks[task.rule ?? task.surface] ??= {})[id] = runs.map((run) => {
+            (tasks[task.rule ?? task.surface] ??= {})[id] = [task.digest, ...runs.map((run) => {
                 const cell = task[run];
                 return cell === undefined ? "" : UNJUDGED[cell.verdict] === undefined ? cell.outcome : cell.verdict;
-            });
+            })];
         }
         out[name] = { ...set, tasks };
     }
@@ -42,8 +42,8 @@ export function decode({ runs, rules, sets, ...doc }) {
         const tasks = {};
         for (const [key, rows] of Object.entries(set.tasks)) {
             const rule = rules[key];
-            for (const [id, words] of Object.entries(rows)) {
-                tasks[id] = rule === undefined ? { surface: key } : { surface: rule.surface, rule: key, class: rule.class };
+            for (const [id, [digest, ...words]] of Object.entries(rows)) {
+                tasks[id] = rule === undefined ? { surface: key, digest } : { surface: rule.surface, digest, rule: key, class: rule.class };
                 for (const [index, word] of words.entries()) {
                     if (word !== "") {
                         tasks[id][runs[index]] = {

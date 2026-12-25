@@ -1,6 +1,6 @@
-# Results: skybox 0.12.1
+# Results: skybox 0.12.2
 
-Made by [`make.mjs`](make.mjs) from [run 51649269797](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/actions/runs/51649269797) of the `score-tools` workflow, on corpus commit [`453fe52`](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/tree/453fe5201c2fdfbd0e30646951421baff2af230a). `node bench/results/make.mjs --page bench/results/0.12.1.json` makes it again. Do not edit it by hand.
+Made by [`make.mjs`](make.mjs) from [run 51804024733](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/actions/runs/51804024733) of the `score-tools` workflow, on corpus commit [`5f523a8`](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/tree/5f523a807a8598e082658a4d6f47cbafba05a538). `node bench/results/make.mjs --page bench/results/0.12.2.json` makes it again. Do not edit it by hand.
 
 ## What was asked
 
@@ -14,7 +14,7 @@ Tools that answer questions about source code were asked questions whose answers
 | name matcher | the name alone | the floor: a text matcher that returns every line declaring the name |
 | language server | the file, the line and the column | the reference: the server an editor runs for the language. It alone is given installed packages |
 
-**By name and by place are two different questions.** A tool that is told only the name cannot know which of ten declarations is meant. So the tables below keep the two apart. By place, skybox may answer that it cannot decide and list candidates; that counts as *nothing*.
+**By name and by place are two different questions.** A tool that is told only the name cannot know which of ten declarations is meant. So the tables below keep the two apart. By place, skybox may also answer that it cannot decide and list candidates.
 
 | What came back | Meaning |
 | --- | --- |
@@ -22,6 +22,7 @@ Tools that answer questions about source code were asked questions whose answers
 | right among others | the right place is there, with more than the key allows: the reader still has to choose |
 | some of them | for a question whose answer is a list: part of the list |
 | other place only | something came back, and the answer is not in it (a result without a file and line included) |
+| candidates only | skybox by place alone: it said that it could not decide, and listed candidates. Whether the right place is among them is not judged; the scorer counts it as `nothing` |
 | nothing | an empty answer |
 | not asked | the tool has no way to be asked this, or its adapter does not ask it |
 
@@ -29,9 +30,9 @@ Only *right* counts as passed. The exact definitions are in [the scorer's README
 
 ## How to read this page
 
-Start with the first two pairs of tables. *Told the name only* sets skybox and another code-graph tool beside the matcher, the floor. *Told the place* sets skybox beside the language server, the reference. Read along a row, not down a column. Next to *right* stands *among others*: answers that had the place and did not single it out. The section after that takes the same questions one by one, since two tools with the same count can be right on different questions.
+Start with the first two pairs of tables. *Told the name only* sets skybox and another code-graph tool beside the matcher, the floor. *Told the place* sets skybox beside the language server, the reference. Read along a row, not down a column. Where a tool was asked fewer questions than the set has, *asked* says how many, and its counts are out of those. Next to *right* stands *among others*: answers that had the place and did not single it out. The section after that takes the same questions one by one, since two tools with the same count can be right on different questions.
 
-[`0.12.1.md`](0.12.1.md) has every tool on every kind of question, set by set.
+[`0.12.2.md`](0.12.2.md) has every tool on every kind of question, set by set.
 
 ## Where is it declared?
 
@@ -41,43 +42,45 @@ The same questions in all four tables: surfaces `definition`, `resolution` and `
 
 **The lanes**
 
-| Set | Questions | skybox, by name: right | among others | codebase-memory-mcp: right | among others | name matcher: right | among others |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| php | 89 | 36 | 18 | 20 | 23 | 38 | 16 |
-| rust | 82 | 24 | 27 | 31 | 24 | 36 | 26 |
-| typescript | 104 | 41 | 19 | 40 | 18 | 47 | 33 |
-| javascript | 96 | 33 | 23 | 25 | 26 | 39 | 24 |
-| python | 94 | 30 | 15 | 31 | 15 | 32 | 18 |
-| go | 79 | 32 | 23 | 33 | 22 | 34 | 28 |
+| Set | Questions | skybox, by name: asked | right | among others | codebase-memory-mcp: asked | right | among others | name matcher: asked | right | among others |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| php | 89 | 83 | 36 | 18 | 83 | 20 | 23 | 81 | 38 | 16 |
+| rust | 82 | 69 | 24 | 27 | 69 | 31 | 24 | 78 | 36 | 26 |
+| typescript | 104 | 94 | 41 | 19 | 94 | 40 | 18 | 103 | 47 | 33 |
+| javascript | 96 | 83 | 33 | 23 | 83 | 25 | 26 | 93 | 39 | 24 |
+| python | 94 | 69 | 30 | 15 | 69 | 31 | 15 | 73 | 32 | 18 |
+| go | 79 | 70 | 32 | 23 | 70 | 33 | 22 | 78 | 34 | 28 |
+
+The name matcher is scored on 83 of the 89 questions of php, and *asked* counts among those. The other 6 have their answer inside an installed package, which its job does not have.
 
 **The open-source repositories**
 
-| Set | Questions | skybox, by name: right | among others | codebase-memory-mcp: right | among others | name matcher: right | among others |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| express | 18 | 7 | 4 | 6 | 1 | 4 | 3 |
-| gin | 18 | 6 | 11 | 6 | 6 | 6 | 12 |
-| django | 19 | 5 | 11 | 6 | 11 | 6 | 12 |
-| laravel | 16 | 2 | 10 | 2 | 10 | 2 | 11 |
-| nest | 18 | 6 | 7 | 6 | 9 | 7 | 10 |
-| actix-web | 20 | 6 | 12 | 7 | 12 | 7 | 12 |
-| laravel-rust-demo | 23 | 11 | 12 | 7 | 16 | 9 | 14 |
-| koel | 53 | 5 | 7 | 9 | 9 | 11 | 9 |
-| mybatis | 63 | 7 | 21 | 8 | 17 | 10 | 41 |
-| petclinic | 16 | 8 | 2 | 5 | 2 | 8 | 2 |
-| soybean-admin | 17 | 5 | 1 | 2 | 5 | 5 | 3 |
+| Set | Questions | skybox, by name: asked | right | among others | codebase-memory-mcp: asked | right | among others | name matcher: right | among others |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| express | 18 | 18 | 7 | 4 | 18 | 6 | 1 | 4 | 3 |
+| gin | 18 | 18 | 6 | 11 | 18 | 6 | 6 | 6 | 12 |
+| django | 19 | 19 | 5 | 11 | 19 | 6 | 11 | 6 | 12 |
+| laravel | 16 | 16 | 2 | 10 | 16 | 2 | 10 | 2 | 11 |
+| nest | 18 | 18 | 6 | 7 | 18 | 6 | 9 | 7 | 10 |
+| actix-web | 20 | 20 | 6 | 12 | 20 | 7 | 12 | 7 | 12 |
+| laravel-rust-demo | 23 | 23 | 11 | 12 | 23 | 7 | 16 | 9 | 14 |
+| koel | 53 | 52 | 5 | 7 | 52 | 9 | 9 | 11 | 9 |
+| mybatis | 63 | 63 | 7 | 21 | 63 | 8 | 17 | 10 | 41 |
+| petclinic | 16 | 10 | 8 | 2 | 10 | 5 | 2 | 8 | 2 |
+| soybean-admin | 17 | 17 | 5 | 1 | 17 | 2 | 5 | 5 | 3 |
 
 ### Told the place
 
 **The lanes**
 
-| Set | Questions | skybox, by place: right | among others | language server: right | among others |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| php | 89 | 18 | 0 | 40 | 0 |
-| rust | 82 | 24 | 0 | 61 | 3 |
-| typescript | 104 | 18 | 1 | 82 | 6 |
-| javascript | 96 | 22 | 0 | 60 | 9 |
-| python | 94 | 14 | 1 | 49 | 3 |
-| go | 79 | 17 | 0 | 65 | 0 |
+| Set | Questions | skybox, by place: asked | right | among others | language server: asked | right | among others |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| php | 89 | 87 | 18 | 0 | 87 | 40 | 0 |
+| rust | 82 | 78 | 24 | 0 | 78 | 61 | 3 |
+| typescript | 104 | 103 | 18 | 1 | 103 | 82 | 6 |
+| javascript | 96 | 93 | 22 | 0 | 93 | 60 | 9 |
+| python | 94 | 73 | 14 | 1 | 73 | 49 | 3 |
+| go | 79 | 78 | 17 | 0 | 78 | 65 | 0 |
 
 **The open-source repositories**
 
@@ -110,7 +113,7 @@ By name:
 | python | 30 | 15 | 10 | 14 | 25 |
 | go | 32 | 23 | 3 | 12 | 9 |
 
-0 in every set: *some of them*, *error*.
+0 in every set: *some of them*, *candidates only*, *error*.
 
 **The open-source repositories**
 
@@ -128,38 +131,38 @@ By name:
 | petclinic | 8 | 2 | 0 | 0 | 6 |
 | soybean-admin | 5 | 1 | 2 | 9 | 0 |
 
-0 in every set: *some of them*, *error*.
+0 in every set: *some of them*, *candidates only*, *error*.
 
 By place:
 
 **The lanes**
 
-| Set | right | right among others | some of them | other place only | nothing | not asked |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| php | 18 | 0 | 0 | 3 | 66 | 2 |
-| rust | 24 | 0 | 0 | 9 | 45 | 4 |
-| typescript | 18 | 1 | 1 | 3 | 80 | 1 |
-| javascript | 22 | 0 | 0 | 3 | 68 | 3 |
-| python | 14 | 1 | 0 | 3 | 55 | 21 |
-| go | 17 | 0 | 0 | 5 | 56 | 1 |
+| Set | right | right among others | some of them | other place only | candidates only | nothing | not asked |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| php | 18 | 0 | 0 | 3 | 10 | 56 | 2 |
+| rust | 24 | 0 | 0 | 9 | 12 | 33 | 4 |
+| typescript | 18 | 1 | 1 | 3 | 13 | 67 | 1 |
+| javascript | 22 | 0 | 0 | 3 | 13 | 55 | 3 |
+| python | 14 | 1 | 0 | 3 | 13 | 42 | 21 |
+| go | 17 | 0 | 0 | 5 | 10 | 46 | 1 |
 
 0 in every set: *error*.
 
 **The open-source repositories**
 
-| Set | right | other place only | nothing |
-| --- | ---: | ---: | ---: |
-| express | 1 | 0 | 17 |
-| gin | 13 | 0 | 5 |
-| django | 3 | 0 | 16 |
-| laravel | 5 | 1 | 10 |
-| nest | 10 | 1 | 7 |
-| actix-web | 9 | 0 | 11 |
-| laravel-rust-demo | 8 | 0 | 15 |
-| koel | 4 | 0 | 49 |
-| mybatis | 2 | 2 | 59 |
-| petclinic | 5 | 0 | 11 |
-| soybean-admin | 0 | 0 | 17 |
+| Set | right | other place only | candidates only | nothing |
+| --- | ---: | ---: | ---: | ---: |
+| express | 1 | 0 | 9 | 8 |
+| gin | 13 | 0 | 2 | 3 |
+| django | 3 | 0 | 10 | 6 |
+| laravel | 5 | 1 | 1 | 9 |
+| nest | 10 | 1 | 4 | 3 |
+| actix-web | 9 | 0 | 8 | 3 |
+| laravel-rust-demo | 8 | 0 | 4 | 11 |
+| koel | 4 | 0 | 6 | 43 |
+| mybatis | 2 | 2 | 16 | 43 |
+| petclinic | 5 | 0 | 0 | 11 |
+| soybean-admin | 0 | 0 | 4 | 13 |
 
 0 in every set: *right among others*, *some of them*, *not asked*, *error*.
 
@@ -181,6 +184,8 @@ All three are told the name only.
 | javascript | 1 | 7 | 14 | 6 |
 | python | 3 | 5 | 4 | 5 |
 | go | 3 | 5 | 2 | 3 |
+
+php: the pair with the matcher is over 83 of the 89 questions, those that the matcher is scored on.
 
 **The open-source repositories**
 
@@ -213,6 +218,8 @@ The server is told the place as well. The matcher is told less than skybox here,
 | python | 0 | 35 | 6 | 24 |
 | go | 0 | 48 | 10 | 27 |
 
+php: the pair with the matcher is over 83 of the 89 questions, those that the matcher is scored on.
+
 **The open-source repositories**
 
 | Set | skybox, not server | server, not skybox | skybox, not matcher | matcher, not skybox |
@@ -233,7 +240,7 @@ The server is told the place as well. The matcher is told less than skybox here,
 
 Asked of skybox and the language server, both told the place. The other tools are not asked these. *References* and *implementations* want the whole list and nothing else (rule class exact). *Calls* and *hover* are recall-only: they pass when what the key lists is there, whatever else came back, so a pass there means less.
 
-Each cell: **skybox right / server right / questions**. A `-` stands for a tool that cannot be asked.
+Each cell: **skybox right / server right / questions**. A `-` stands for a tool that cannot be asked, or has no report in this run.
 
 **The lanes**
 
@@ -291,11 +298,11 @@ Each cell: **skybox right and the server not / the server right and skybox not**
 | petclinic | 0 / 7 | 0 / 0 | 0 / 3 | 0 / 5 |
 | soybean-admin | 0 / 7 | 0 / 0 | 2 / 0 | 0 / 3 |
 
-The lanes ask a few more kinds of question, too few per set for a table here. They are only in [`0.12.1.md`](0.12.1.md).
+The lanes ask a few more kinds of question, too few per set for a table here. They are only in [`0.12.2.md`](0.12.2.md).
 
 ## What each can be asked
 
-`in part`: some questions of the kind, or not in every language. `cannot`: the tool offers no such question. `not put`: [its adapter](../adapters/README.md) does not ask it. `-`: no part of the run by place.
+`in part`: some questions of the kind, or not in every language. `cannot`: the tool offers no such question. `not put`: [its adapter](../adapters/README.md) does not ask it. `-`: no part of the run by place, or no report.
 
 | Kind of question | skybox, by name | skybox, by place | codebase-memory-mcp | name matcher | language server |
 | --- | --- | --- | --- | --- | --- |
@@ -313,17 +320,17 @@ The lanes ask a few more kinds of question, too few per set for a table here. Th
 | `parse-negative` | cannot | - | yes | cannot | yes |
 | `diagnostics` | cannot | - | yes | cannot | yes |
 
-## What changed since 0.12.0
+## What changed since 0.12.1
 
-Against [run 51587125627](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/actions/runs/51587125627) on corpus commit `24fae6a`, task by task, for skybox alone.
+Against [run 51649269797](https://github.com/Skybox-Code-Repository-Knowledge-Graph/atelier-bench-corpus/actions/runs/51649269797) on corpus commit `453fe52`, task by task, for skybox alone.
 
 Nothing: every compared answer has the outcome it had.
 
 ## The sets
 
-*Held out*: there is no record that the repository was used in developing skybox up to 0.12.1 ([how that is known](../real/README.md#what-this-set-is-not)). The lanes are public and are not held out. codebase-memory-mcp is 0.12.1 in every set.
+*Held out*: there is no record that the repository was used in developing skybox up to 0.12.2 ([how that is known](../real/README.md#what-this-set-is-not)). The lanes are public and are not held out. codebase-memory-mcp is 0.12.1 in every set.
 
-| Set | Language | Kind | Questions | No rule scores | Held out for 0.12.1 | Language server |
+| Set | Language | Kind | Questions | No rule scores | Held out for 0.12.2 | Language server |
 | --- | --- | --- | ---: | ---: | --- | --- |
 | php | php | lane | 132 | 4 | no | phpactor 2026.11.22.0 |
 | rust | rust | lane | 126 | 7 | no | rust-analyzer 1.96.0 |
@@ -343,6 +350,6 @@ Nothing: every compared answer has the outcome it had.
 | petclinic | java | open source | 37 | 0 | no | jdtls 1.64.0 |
 | soybean-admin | vue | open source | 40 | 0 | no | vue-language-server 3.4.4, typescript-language-server 6.1.0, @vue/typescript-plugin 3.4.4, typescript 6.0.3-bridge.19.tsgo.7.0.2 |
 
-**Questions no rule scores: 42.** Their key does not say which answer is right in a way a rule can read. They are in no number above; [the scorer's README](../score/README.md#key-shapes-no-rule-scores) gives the reasons.
+*No rule scores*: questions whose key does not say which answer is right in a way a rule can read. The column *Questions* counts them, no other table does; [the scorer's README](../score/README.md#key-shapes-no-rule-scores) gives the reasons.
 
 **Keys under `vendor/`.** 6 questions of php have their answer inside an installed package, and the job of the name matcher does not install packages, so they are not scored for it. The other tools are scored on them, though only the language server is given the packages.

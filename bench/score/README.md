@@ -180,6 +180,7 @@ What the key requires depends on the question:
   that an excluded one came back.
 - **`direction`, asked both ways**: the candidate, in the direction asked. `among_others` means that it also came
   back in the opposite direction, that the opposite direction was not asked, or that an excluded one came back.
+  An answer with nothing in the direction asked is `nothing`, also when the opposite direction is filled.
 - **`document_symbol`**: every name of the file.
 - **`hover`**: the text; one without the string is `elsewhere`. **`parse-negative`, `diagnostics`**: a failure
   reported for the asked file; one for other files only is `elsewhere`.

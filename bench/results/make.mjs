@@ -6,16 +6,24 @@
 //   node bench/results/make.mjs --page bench/results/0.12.1.json        # both pages again, from the JSON alone
 //
 // <dir> holds one directory per artifact, as "gh run download" and actions/download-artifact lay them
-// out. Of each only <artifact>/<artifact>.report.json is read: the skybox jobs keep the report of a
-// baseline version in the same directory, and reading every report there would mix two versions. As a
-// second guard every skybox report must be of --version. --out <dir> writes somewhere else than here.
+// out. Of each only <artifact>/<artifact>.report.json is read, and for skybox by place its answer file
+// <artifact>.json: the skybox jobs keep the report of a baseline version in the same directory, and reading
+// every report there would mix two versions. As a second guard every skybox report must be of --version.
+// The keys are read with git, as they are at --commit, from the checkout this file is in or from --corpus
+// <dir>. A commit that is not there has to be fetched first. --out <dir> writes somewhere else than here.
+//
+// When a version is added, the <version>.json and <version>.md of every earlier one stay as they are, and
+// README.md becomes the page of the new one. So make an earlier version again with --out, or before the latest.
 //
 // The reports of a run before issue #291 state no outcome. Score that run's answers again first, with
 // bench/score/score.mjs --format json, each into the place of its report: 0.12.0 and 0.12.1 were made so.
 //
-// Exit 2, with one line on stderr, when the input cannot be used. A report that is not there is no
-// error: it is listed in the JSON and on the page. Node built-ins only, run from anywhere.
+// Exit 2, with one line on stderr, when the input cannot be used. A report that is not there or cannot be
+// read is no error: it is named with the reason in the JSON and on the page. Node built-ins only, run from
+// anywhere.
 
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,6 +49,11 @@ const RUNS = {
     "name-only": { tool: "name-only", lane: "name-only-", real: "real-name-only-" },
     "language-server": { tool: null, lane: "lsp-stock-", real: "real-lsp-stock-" },
 };
+const artifactOf = (key, kind, set) => `${RUNS[key][kind]}${set}`;
+
+// The adapter of the place protocol begins the note of an answer with the status of the reply. This is
+// the one in which skybox says that it could not decide and lists candidates (bench/adapters/README.md).
+const CANDIDATES = /^candidates\b/;
 
 /** The sets a run scores: the lanes, then the repositories of bench/real. */
 function plannedSets(version) {
@@ -55,24 +68,52 @@ function plannedSets(version) {
     ];
 }
 
-/** Read the reports of one run into the committed form. Returns { doc } or { problem }. */
-export function collect({ artifacts, version, run, commit }) {
+/**
+ * The report of one artifact, or the reason why there is none to use. That of skybox by place comes with
+ * the answers: the scorer counts a list of candidates as an empty answer, and only they tell the two apart.
+ */
+function readReport(artifacts, artifact, key) {
+    const file = (name) => join(artifacts, artifact, name);
+    if (!existsSync(file(`${artifact}.report.json`))) {
+        return { reason: "no report" };
+    }
+    const { value: report, problem } = readJson(file(`${artifact}.report.json`));
+    // readJson names the path on this machine, which says nothing to a reader of the page.
+    const reason = problem ? "not valid JSON" : reportProblem(report);
+    if (reason || key !== "skybox-by-place") {
+        return { report, reason };
+    }
+    const answers = readJson(file(`${artifact}.json`)).value?.answers;
+    return answers ? { report, answers } : { reason: "its answer file cannot be read" };
+}
+
+/** Per task id of a set, a short digest of what is asked and what is expected. Returns { digests } or { problem }. */
+function readKeys(corpus, commit, { name, kind }) {
+    const path = `${kind === "lane" ? "" : "bench/real/"}${name}/bench/tasks.json`;
+    const { status, stdout } = spawnSync("git", ["-C", corpus, "show", `${commit}:${path}`], { encoding: "utf8", maxBuffer: 2 ** 28 });
+    if (status !== 0) {
+        return { problem: `${name}: cannot read ${path} at ${commit}; is that commit fetched?` };
+    }
+    const digest = ({ surface, from, expect }) => createHash("sha256").update(JSON.stringify([surface, from, expect])).digest("hex").slice(0, 8);
+    return { digests: new Map(JSON.parse(stdout).tasks.map((task) => [task.id, digest(task)])) };
+}
+
+/** Read the reports of one run into the form data.mjs describes. Returns { doc } or { problem }. */
+export function collect({ artifacts, version, run, commit, corpus = resolve(HERE, "../..") }) {
     const sets = {};
-    const missing = [];
+    const missing = {};
     for (const { name, ...set } of plannedSets(version)) {
         const tools = {};
         const tasks = {};
         let first = null;
-        for (const [key, { tool, [set.kind]: prefix }] of Object.entries(RUNS)) {
-            const artifact = `${prefix}${name}`;
-            const path = join(artifacts, artifact, `${artifact}.report.json`);
-            if (!existsSync(path)) {
-                missing.push(artifact);
+        for (const [key, { tool }] of Object.entries(RUNS)) {
+            const artifact = artifactOf(key, set.kind, name);
+            const { report, answers, reason } = readReport(artifacts, artifact, key);
+            if (reason) {
+                missing[artifact] = reason;
                 continue;
             }
-            const read = readJson(path);
-            const report = read.value;
-            const problem = read.problem ?? reportProblem(report) ?? mismatch(report, { tool, version, name });
+            const problem = mismatch(report, { tool, version, name });
             if (problem) {
                 return { problem: `${artifact}: ${problem}` };
             }
@@ -92,11 +133,20 @@ export function collect({ artifacts, version, run, commit }) {
                 // The report of a place run lists the surfaces that protocol does not ask as UNANSWERED.
                 // They are asked in the run by name, and are no part of this one.
                 if (key !== "skybox-by-place" || result.protocol === "place") {
-                    task[key] = { protocol: result.protocol, verdict: result.verdict, outcome: result.outcome };
+                    const listed = result.outcome === "nothing" && CANDIDATES.test(answers?.[result.id]?.note ?? "");
+                    task[key] = { protocol: result.protocol, verdict: result.verdict, outcome: listed ? "candidates" : result.outcome };
                 }
             }
         }
         if (first !== null) {
+            const { digests, problem } = readKeys(corpus, commit, { name, ...set });
+            const unknown = problem ? undefined : Object.keys(tasks).find((id) => !digests.has(id));
+            if (problem || unknown !== undefined) {
+                return { problem: problem ?? `${name}: ${unknown} has no key at ${commit}` };
+            }
+            for (const [id, task] of Object.entries(tasks)) {
+                task.digest = digests.get(id);
+            }
             sets[name] = { ...set, tools, tasks };
         }
     }
@@ -122,23 +172,31 @@ function mismatch(report, { tool, version, name }) {
 
 /**
  * What a skybox version changed against the one before it: every task whose outcome differs, per set and
- * way of asking. An outcome says the verdict, but for the two verdicts of a task that was not asked. A task whose rule, class or protocol differs, or that one side does not
- * have, was changed by the key or the adapter and is counted apart.
+ * way of asking. An outcome says the verdict, but for the two verdicts of a task that was not asked.
+ * Two kinds of task are not compared and are counted apart: `no_report`, where one of the two runs has no
+ * report of the set, and `changed`, where it is not the same question: its key, rule, class or protocol
+ * differs, or one side does not have the task.
  */
 export function changesSince(before, after) {
     const changes = [];
     let compared = 0;
-    let notCompared = 0;
+    const notCompared = { no_report: 0, changed: 0 };
     for (const key of ["skybox-by-name", "skybox-by-place"]) {
         for (const set of new Set([...Object.keys(before.sets), ...Object.keys(after.sets)])) {
             const [was, now] = [before, after].map((doc) => doc.sets[set]?.tasks ?? {});
+            const artifact = artifactOf(key, (after.sets[set] ?? before.sets[set]).kind, set);
+            const noReport = [before, after].some((doc) => Object.hasOwn(doc.missing, artifact));
             for (const id of new Set([...Object.keys(was), ...Object.keys(now)])) {
                 const [left, right] = [was[id]?.[key], now[id]?.[key]];
                 if (left === undefined && right === undefined) {
                     continue;
                 }
-                if (left === undefined || right === undefined || was[id].rule !== now[id].rule || was[id].class !== now[id].class || (was[id].rule !== undefined && left.protocol !== right.protocol)) {
-                    notCompared += 1;
+                if (noReport) {
+                    notCompared.no_report += 1;
+                    continue;
+                }
+                if (left === undefined || right === undefined || ["digest", "rule", "class"].some((field) => was[id][field] !== now[id][field]) || (was[id].rule !== undefined && left.protocol !== right.protocol)) {
+                    notCompared.changed += 1;
                     continue;
                 }
                 compared += 1;
@@ -172,7 +230,7 @@ function main(args) {
     const options = { out: HERE };
     for (let index = 0; index < args.length; index += 2) {
         const flag = args[index]?.slice(2);
-        if (!args[index].startsWith("--") || !["artifacts", "version", "run", "commit", "out", "page"].includes(flag) || args[index + 1] === undefined) {
+        if (!args[index].startsWith("--") || !["artifacts", "version", "run", "commit", "corpus", "out", "page"].includes(flag) || args[index + 1] === undefined) {
             return fail(`unknown argument, or one without a value: ${args[index]}`);
         }
         options[flag] = args[index + 1];
@@ -190,9 +248,9 @@ function main(args) {
     }
 
     if (!options.artifacts || !VERSION.test(options.version ?? "") || !/^\d+$/.test(options.run ?? "") || !/^[0-9a-f]{40}$/.test(options.commit ?? "")) {
-        return fail("usage: make.mjs --artifacts <dir> --version <x.y.z> --run <run id> --commit <full sha> [--out <dir>] | --page <version.json> [--out <dir>]");
+        return fail("usage: make.mjs --artifacts <dir> --version <x.y.z> --run <run id> --commit <full sha> [--corpus <dir>] [--out <dir>] | --page <version.json> [--out <dir>]");
     }
-    const { doc, problem } = collect({ ...options, artifacts: resolve(options.artifacts) });
+    const { doc, problem } = collect({ ...options, artifacts: resolve(options.artifacts), ...(options.corpus && { corpus: resolve(options.corpus) }) });
     if (problem) {
         return fail(problem);
     }
