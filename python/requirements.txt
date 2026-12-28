@@ -2,7 +2,7 @@
 # Every transitive dependency is pinned too, resolved for CPython 3.12 (no platform-marked
 # dependency applies on Linux or macOS at these versions).
 Flask==3.1.1
-Werkzeug==3.1.8
+Werkzeug==3.1.9
 Jinja2==3.1.6
 MarkupSafe==3.0.3
 itsdangerous==2.2.0
